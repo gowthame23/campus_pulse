@@ -49,7 +49,6 @@ services:
   - type: web
     name: campuspulse-frontend
     runtime: static
-    region: singapore
     plan: free
     autoDeploy: true
     rootDir: Frontend
