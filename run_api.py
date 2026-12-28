@@ -10,6 +10,7 @@ import run_api
 
 if __name__ == "__main__":
     import uvicorn
+
     host = os.environ.get("HOST", "0.0.0.0")
     raw_port = os.environ.get("PORT", "8000")
     try:

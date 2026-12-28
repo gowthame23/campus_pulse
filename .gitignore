@@ -18,9 +18,18 @@ Backend/.pytest_cache/
 *.db-journal
 *.db-wal
 *.db-shm
+analytics/data/campus_pulse_warehouse.db
+analytics/data/institutes/
+analytics/data/synthetic_tenants/
+analytics/dashboard/bi_exports/fact_*.csv
 *.log
+*.stackdump
 logs/
 Backend/logs/
+Backend/storage/digests/
+Backend/storage/institutes/
+Backend/storage/test_attachments/
+playwright-report/
 storage/attachments/
 Backend/storage/attachments/
 storage/backups/
@@ -36,9 +45,6 @@ dist/
 
 # Local development and debug material
 scratch/
-.agents/
-.codex/
-.claude/
 
 # IDE and operating system files
 .vscode/
@@ -60,10 +66,13 @@ CampusPulse_Idea_Blueprint.pptx
 CampusPulse_Pitch_Deck.*
 CampusPulse_Presentation.*
 
-# Local test run dumps
+# Coverage & local test run dumps
+.coverage
+.coverage.*
+coverage/
+htmlcov/
 Backend/test_run_*.txt
 test_run_*.txt
-
 
 # Local session notes
 /session.md
@@ -74,16 +83,5 @@ test_run_*.txt
 *.pptx
 *.ppt
 
-
 # Generated media and pitch decks
-*.pdf
-*.pptx
-*.ppt
 pdf_preview/
-
-# Local test suites kept local only
-
-# Keep documents and presentations local only
-*.pdf
-*.pptx
-*.ppt

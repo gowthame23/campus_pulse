@@ -31,12 +31,12 @@ echo "--> [1/7] Updating system packages..."
 apt-get update -y
 apt-get install -y curl git build-essential nginx ufw python3 python3-pip python3-venv sqlite3
 
-# 2. Install Node.js 20 LTS if missing (via signed GPG repository)
+# 2. Install Node.js 24 LTS if missing (via signed GPG repository)
 if ! command -v node >/dev/null 2>&1; then
-    echo "--> [2/7] Installing Node.js 20 LTS with signed GPG verification..."
+    echo "--> [2/7] Installing Node.js 24 LTS with signed GPG verification..."
     mkdir -p /etc/apt/keyrings
     curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --dearmor -o /etc/apt/keyrings/nodesource.gpg
-    echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_20.x nodistro main" > /etc/apt/sources.list.d/nodesource.list
+    echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_24.x nodistro main" > /etc/apt/sources.list.d/nodesource.list
     apt-get update -y
     apt-get install -y nodejs
 fi
@@ -74,7 +74,7 @@ Group=www-data
 WorkingDirectory=${BACKEND_DIR}
 Environment="PATH=${BACKEND_DIR}/venv/bin:/usr/local/bin:/usr/bin"
 Environment="PYTHONPATH=${BACKEND_DIR}"
-Environment="ENV=production"
+Environment="ENVIRONMENT=production"
 ExecStart=${BACKEND_DIR}/venv/bin/gunicorn api.main:app -w 4 -k uvicorn.workers.UvicornWorker -b 127.0.0.1:8000 --timeout 120 --graceful-timeout 30
 Restart=always
 RestartSec=5
