@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>CampusPulse analytics dashboard</title>
+  <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; margin: 0; background: #0f172a; color: #f8fafc; }
+    .header { padding: 24px 32px; background: #1e293b; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; }
+    .header h1 { margin: 0; font-size: 24px; color: #38bdf8; }
+    .badge { background: #dc2626; color: #fff; padding: 4px 10px; border-radius: 9999px; font-size: 12px; font-weight: bold; }
+    .container { padding: 32px; max-width: 1400px; margin: 0 auto; }
+    .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 30px; }
+    .kpi-card { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 20px; text-align: center; }
+    .kpi-val { font-size: 32px; font-weight: bold; color: #38bdf8; margin: 8px 0; }
+    .kpi-lbl { font-size: 13px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 30px; }
+    .chart-box { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 20px; min-height: 420px; }
+    .footer { text-align: center; padding: 20px; color: #64748b; font-size: 13px; border-top: 1px solid #334155; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1>CampusPulse complaint analytics</h1>
+      <span style="color: #94a3b8; font-size: 14px;">Campus operations analytics (5 synthetic colleges)</span>
+    </div>
+    <span class="badge">SYNTHETIC DATA</span>
+  </div>
+  <div class="container">
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="kpi-lbl">Complaints</div>
+        <div class="kpi-val">50,000</div>
+        <div style="font-size: 12px; color: #10b981;">5 colleges</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Missed deadline</div>
+        <div class="kpi-val" style="color: #f43f5e;">27.8%</div>
+        <div style="font-size: 12px; color: #94a3b8;">13,902 late complaints</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Median time to fix</div>
+        <div class="kpi-val">11.3h</div>
+        <div style="font-size: 12px; color: #38bdf8;">Mean: 18.9h | P90: 36.7h</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Late-complaint model ROC-AUC</div>
+        <div class="kpi-val" style="color: #10b981;">0.799</div>
+        <div style="font-size: 12px; color: #94a3b8;">Random forest</div>
+      </div>
+    </div>
+    
+    <div class="chart-grid">
+      <div class="chart-box" id="deptChart"></div>
+      <div class="chart-box" id="funnelChart"></div>
+    </div>
+    
+    <div class="chart-grid">
+      <div class="chart-box" id="instChart"></div>
+      <div class="chart-box" id="featChart"></div>
+    </div>
+  </div>
+  
+  <div class="footer">
+    CampusPulse analytics &bull; synthetic data &bull; SQLite warehouse
+  </div>
+
+  <script>
+    const darkLayout = {
+      paper_bgcolor: '#1e293b',
+      plot_bgcolor: '#1e293b',
+      font: { color: '#f8fafc', family: 'sans-serif' },
+      margin: { t: 40, b: 40, l: 60, r: 20 }
+    };
+
+    // Dept Chart
+    const deptNames = ["Catering & Mess Operations", "Civil Infrastructure & Carpentry", "Electrical Maintenance", "Housekeeping & Hygiene", "IT & Wi-Fi Network", "Plumbing & Water Supply"];
+    const deptRates = [23.58, 67.52, 28.17, 20.68, 18.75, 22.53];
+    Plotly.newPlot('deptChart', [{
+      x: deptNames,
+      y: deptRates,
+      type: 'bar',
+      marker: { color: '#38bdf8' }
+    }], {
+      ...darkLayout,
+      title: '<b>SLA Breach Rate by Department (%)</b>',
+      yaxis: { title: 'Breach Rate (%)' }
+    });
+
+    // Funnel Chart
+    Plotly.newPlot('funnelChart', [{
+      type: 'funnel',
+      y: ['Raised', 'Going On', 'Fixed', 'Closed'],
+      x: [50000, 49160, 44000, 37414],
+      textinfo: 'value+percent initial',
+      marker: { color: ['#3b82f6', '#06b6d4', '#10b981', '#6366f1'] }
+    }], {
+      ...darkLayout,
+      title: '<b>Institutional Resolution Funnel</b>'
+    });
+
+    // Institute Breakdown Chart
+    const instNames = ["Engineering (INST_1)", "Medical (INST_2)", "Arts & Sci (INST_3)", "Business (INST_4)", "Residential (INST_5)"];
+    const instVols = [22000, 7000, 6000, 4000, 11000];
+    Plotly.newPlot('instChart', [{
+      labels: instNames,
+      values: instVols,
+      type: 'pie',
+      hole: 0.45,
+      marker: { colors: ['#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6'] }
+    }], {
+      ...darkLayout,
+      title: '<b>Complaint Volume Share Across Campuses</b>'
+    });
+
+    // Feature Importance Chart
+    const feats = ["category_name_Window Glass Crack", "category_name_Door Latch Broken", "Priority: High", "category_name_Roof Seepage", "Priority: Low", "Priority: Medium", "Dept: Civil Infrastructure & Carpentry", "Priority: Critical"];
+    const imps = [2.71, 3.32, 3.54, 3.58, 4.09, 7.53, 13.84, 50.89];
+    Plotly.newPlot('featChart', [{
+      x: imps,
+      y: feats,
+      type: 'bar',
+      orientation: 'h',
+      marker: { color: '#10b981' }
+    }], {
+      ...darkLayout,
+      title: '<b>Top Predictors of SLA Breaches (Feature Importance %)</b>',
+      xaxis: { title: 'Relative Importance (%)' }
+    });
+  </script>
+</body>
+</html>

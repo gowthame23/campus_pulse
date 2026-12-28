@@ -1,0 +1,9 @@
+// Tableau calculated fields (campuspulse-ops-analytics)
+Complaints:        COUNTD([complaint_id])
+SLA Breach Rate:   SUM([is_breached]) / COUNTD([complaint_id])
+Avg Resolution:    AVG([resolution_duration_hours])
+P90 Resolution:    PERCENTILE([resolution_duration_hours], 0.9)
+Reopen Rate:       SUM(IF [reopen_count] > 0 THEN 1 ELSE 0 END) / COUNTD([complaint_id])
+Escalation Rate:   SUM([escalated]) / COUNTD([complaint_id])
+Open Backlog:      SUM(IF NOT CONTAINS('Closed,Closed (Auto Closed),Resolved', [status]) THEN 1 ELSE 0 END)
+Relate (not join) the three smaller facts to fact_complaints on complaint_id; always filter institute_id.

@@ -1,0 +1,5 @@
+funnel_stage,complaints_count,retention_pct,dropoff_pct
+1. Complaint Raised,50000,100.0,0.0
+2. Going On (Assigned / In Progress),49160,98.32,1.68
+3. Fixed (Resolved / Awaiting Verification),44000,88.0,10.32
+4. Closed (Verified / Auto-Closed),37414,74.83,13.17

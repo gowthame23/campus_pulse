@@ -1,0 +1,36 @@
+table dim_department
+	lineageTag: afd522c1-dbaf-48d8-82ea-e197447bdd41
+
+	column department_key
+		dataType: int64
+		lineageTag: da1f6861-415d-4a36-abda-36857f1a5f88
+		summarizeBy: none
+		sourceColumn: department_key
+
+	column institute_id
+		dataType: string
+		lineageTag: afa88f9f-d80b-478e-8ed7-e5bccfd20d39
+		summarizeBy: none
+		sourceColumn: institute_id
+
+	column department_id
+		dataType: string
+		lineageTag: 6c68dd86-428a-4414-a0b1-c89c539ae0d9
+		summarizeBy: none
+		sourceColumn: department_id
+
+	column department_name
+		dataType: string
+		lineageTag: 7753d829-cdbc-4e0c-90c8-f9826689a932
+		summarizeBy: none
+		sourceColumn: department_name
+
+	partition dim_department = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\dim_department.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumns(Promoted, {{"department_key", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}})
+				in
+				    Typed

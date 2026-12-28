@@ -1,0 +1,42 @@
+table dim_coordinator
+	lineageTag: c1f75b0a-8958-48d6-8371-0bfa6ecb269d
+
+	column coordinator_key
+		dataType: int64
+		lineageTag: dc43399a-18c5-4765-b4e0-81efc2e51673
+		summarizeBy: none
+		sourceColumn: coordinator_key
+
+	column institute_id
+		dataType: string
+		lineageTag: 5953e1e6-bb39-4603-9980-4c0d5599b88e
+		summarizeBy: none
+		sourceColumn: institute_id
+
+	column coordinator_id
+		dataType: string
+		lineageTag: d6bf2abe-73de-4b92-95c3-33161b1b21e8
+		summarizeBy: none
+		sourceColumn: coordinator_id
+
+	column coordinator_name
+		dataType: string
+		lineageTag: 6b3183e4-14e0-47bf-9317-49656a0d3964
+		summarizeBy: none
+		sourceColumn: coordinator_name
+
+	column department_id
+		dataType: string
+		lineageTag: 27cea22b-31e4-48c8-9afc-25918b15307b
+		summarizeBy: none
+		sourceColumn: department_id
+
+	partition dim_coordinator = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\dim_coordinator.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumns(Promoted, {{"coordinator_key", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}})
+				in
+				    Typed

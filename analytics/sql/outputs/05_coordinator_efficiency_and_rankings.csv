@@ -1,0 +1,13 @@
+coordinator_name,department_id,total_assigned,resolved_count,total_breaches,sla_compliance_pct,avg_resolution_hours,operational_tier
+Coordinator Electr 1,DEPT_ELEC,6993,6152,1888,73.0,18.4,Needs Operational Support
+Coordinator Electr 2,DEPT_ELEC,6854,6001,2020,70.5,20.7,Needs Operational Support
+Coordinator Plumbi 2,DEPT_PLUMB,6216,5462,1434,76.9,14.9,Needs Operational Support
+Coordinator Plumbi 1,DEPT_PLUMB,6213,5505,1367,78.0,11.7,Needs Operational Support
+Coordinator IT & W 1,DEPT_IT,4930,4326,907,81.6,5.9,Satisfactory
+Coordinator IT & W 2,DEPT_IT,4879,4294,938,80.8,6.4,Satisfactory
+Coordinator Housek 2,DEPT_HOUSE,2979,2617,614,79.4,8.1,Needs Operational Support
+Coordinator Housek 1,DEPT_HOUSE,2909,2560,599,79.4,7.5,Needs Operational Support
+Coordinator Civil  1,DEPT_CIVIL,2544,2236,1832,28.0,77.9,Needs Operational Support
+Coordinator Civil  2,DEPT_CIVIL,2543,2249,1603,37.0,59.7,Needs Operational Support
+Coordinator Cateri 1,DEPT_MESS,1225,1093,270,78.0,13.7,Needs Operational Support
+Coordinator Cateri 2,DEPT_MESS,1214,1055,307,74.7,14.6,Needs Operational Support

@@ -1,0 +1,30 @@
+category_key,category_name
+1,AC Breakdown
+2,LAN Port Fault
+3,Geyser Malfunction
+4,Pest Infestation
+5,Slow Bandwidth
+6,Router Reboot
+7,Ceiling Fan
+8,Flush Valve
+9,Roof Seepage
+10,Tap Broken
+11,Switchboard Spark
+12,Water Cooler
+13,Power Outage
+14,Clogged Drain
+15,Window Glass Crack
+16,Dishwashing
+17,Stairwell Spills
+18,Door Latch Broken
+19,Food Quality
+20,Cupboard Hinge
+21,Corridor Garbage
+22,Portal Login
+23,Streetlight
+24,Pipe Leakage
+25,Hygiene Breach
+26,Drinking Water Supply
+27,Washroom Uncleaned
+28,Wi-Fi SSID Offline
+29,Low Water Pressure

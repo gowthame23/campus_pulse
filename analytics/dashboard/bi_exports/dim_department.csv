@@ -1,0 +1,31 @@
+department_key,institute_id,department_id,department_name
+1,INST_3,DEPT_IT,IT & Wi-Fi Network
+2,INST_2,DEPT_IT,IT & Wi-Fi Network
+3,INST_4,DEPT_ELEC,Electrical Maintenance
+4,INST_5,DEPT_MESS,Catering & Mess Operations
+5,INST_5,DEPT_IT,IT & Wi-Fi Network
+6,INST_1,DEPT_PLUMB,Plumbing & Water Supply
+7,INST_3,DEPT_MESS,Catering & Mess Operations
+8,INST_2,DEPT_MESS,Catering & Mess Operations
+9,INST_5,DEPT_PLUMB,Plumbing & Water Supply
+10,INST_1,DEPT_CIVIL,Civil Infrastructure & Carpentry
+11,INST_3,DEPT_PLUMB,Plumbing & Water Supply
+12,INST_4,DEPT_HOUSE,Housekeeping & Hygiene
+13,INST_2,DEPT_PLUMB,Plumbing & Water Supply
+14,INST_5,DEPT_CIVIL,Civil Infrastructure & Carpentry
+15,INST_3,DEPT_CIVIL,Civil Infrastructure & Carpentry
+16,INST_1,DEPT_HOUSE,Housekeeping & Hygiene
+17,INST_1,DEPT_ELEC,Electrical Maintenance
+18,INST_4,DEPT_IT,IT & Wi-Fi Network
+19,INST_3,DEPT_ELEC,Electrical Maintenance
+20,INST_2,DEPT_CIVIL,Civil Infrastructure & Carpentry
+21,INST_5,DEPT_ELEC,Electrical Maintenance
+22,INST_4,DEPT_PLUMB,Plumbing & Water Supply
+23,INST_4,DEPT_MESS,Catering & Mess Operations
+24,INST_2,DEPT_HOUSE,Housekeeping & Hygiene
+25,INST_1,DEPT_IT,IT & Wi-Fi Network
+26,INST_2,DEPT_ELEC,Electrical Maintenance
+27,INST_3,DEPT_HOUSE,Housekeeping & Hygiene
+28,INST_5,DEPT_HOUSE,Housekeeping & Hygiene
+29,INST_4,DEPT_CIVIL,Civil Infrastructure & Carpentry
+30,INST_1,DEPT_MESS,Catering & Mess Operations

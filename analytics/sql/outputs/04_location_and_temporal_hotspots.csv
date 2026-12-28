@@ -1,0 +1,27 @@
+location_name,location_type,total_complaints,complaint_share_pct,total_breaches,breach_rate_pct,total_reopens,multi_reopened_complaints
+Engineering Block A,Academic,2817,5.63,779,27.65,313,105
+Central Technical Library,Academic,2751,5.5,757,27.52,253,82
+Advanced Computing Facility,Facility,2721,5.44,778,28.59,280,94
+Mandakini Hostel (Old Block),Hostel,2692,5.38,783,29.09,259,90
+Central Dining Hall,Facility,2687,5.37,764,28.43,315,101
+Engineering Block B,Academic,2678,5.36,776,28.98,285,89
+Brahmaputra Hostel,Hostel,2677,5.35,789,29.47,268,90
+Kaveri Hostel,Hostel,2620,5.24,728,27.79,304,95
+Central Lecture Complex,Academic,1849,3.7,509,27.53,191,65
+Oak Ridge Hostel,Hostel,1816,3.63,501,27.59,188,64
+Maple Court Hostel,Hostel,1805,3.61,521,28.86,190,61
+Cedar Grove Hostel,Hostel,1804,3.61,500,27.72,214,73
+Pine Valley Hostel,Hostel,1792,3.58,498,27.79,188,62
+Student Activity Center,Facility,1769,3.54,498,28.15,193,68
+Humanities Complex,Academic,1513,3.03,384,25.38,160,54
+Marian Hall (Hostel),Hostel,1503,3.01,410,27.28,138,45
+Main Auditorium & Quad,Facility,1456,2.91,376,25.82,156,53
+Natural Sciences Wing,Academic,1444,2.89,416,28.81,126,38
+Nurses Hostel,Hostel,1406,2.81,365,25.96,153,53
+Pathology & Research Labs,Facility,1385,2.77,367,26.5,150,53
+Postgraduate Residences,Hostel,1382,2.76,353,25.54,133,39
+Clinical Sciences Wing,Academic,1378,2.76,380,27.58,173,64
+Teaching Hospital OPD,Facility,1374,2.75,372,27.07,144,48
+Doctors Residence Block,Hostel,1347,2.69,382,28.36,148,49
+Innovation & Incubator Hub,Facility,1315,2.63,379,28.82,145,54
+Executive MBA Center,Academic,1238,2.48,327,26.41,127,41

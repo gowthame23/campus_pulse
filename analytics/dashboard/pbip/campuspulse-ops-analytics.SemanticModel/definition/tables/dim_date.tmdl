@@ -1,0 +1,88 @@
+table dim_date
+	lineageTag: 27b6f828-5b19-49df-acb3-6d51c95f3644
+	dataCategory: Time
+
+	column date_key
+		dataType: int64
+		lineageTag: f8327746-34d4-4b75-80de-3872562a24a8
+		summarizeBy: none
+		sourceColumn: date_key
+
+	column full_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 3c082a4b-5952-457f-a6d4-cb6e40410f29
+		summarizeBy: none
+		isKey
+		sourceColumn: full_date
+
+	column year
+		dataType: int64
+		lineageTag: 6e99e846-c9ab-4728-8a49-babb8cd976da
+		summarizeBy: none
+		sourceColumn: year
+
+	column quarter
+		dataType: int64
+		lineageTag: 019f6715-1409-4786-97f8-108dc0d43b49
+		summarizeBy: none
+		sourceColumn: quarter
+
+	column month
+		dataType: int64
+		lineageTag: 91e66717-2ecf-45ca-8024-8c6191bf7b02
+		summarizeBy: none
+		sourceColumn: month
+
+	column month_name
+		dataType: string
+		lineageTag: da0c7c52-f402-4258-a67e-1b0f883373a8
+		summarizeBy: none
+		sortByColumn: month
+		sourceColumn: month_name
+
+	column day
+		dataType: int64
+		lineageTag: ca5e9c26-f9e3-4bf6-a85b-b8f7f0dcd56c
+		summarizeBy: none
+		sourceColumn: day
+
+	column day_of_week
+		dataType: int64
+		lineageTag: 5bf751ee-0412-4d24-be54-476715d74b82
+		summarizeBy: none
+		sourceColumn: day_of_week
+
+	column day_name
+		dataType: string
+		lineageTag: e406a3e0-b46b-41f4-a721-ebfad3f95f37
+		summarizeBy: none
+		sourceColumn: day_name
+
+	column is_weekend
+		dataType: int64
+		lineageTag: 21e34f92-72d1-4035-9d50-e796a9068fdb
+		summarizeBy: none
+		sourceColumn: is_weekend
+
+	column academic_term
+		dataType: string
+		lineageTag: d9c6a581-a741-42e2-bdca-23a4a44d3e39
+		summarizeBy: none
+		sourceColumn: academic_term
+
+	column is_exam_period
+		dataType: int64
+		lineageTag: 958d2c8b-72ec-4faf-a1c5-a17573e5a5c9
+		summarizeBy: none
+		sourceColumn: is_exam_period
+
+	partition dim_date = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\dim_date.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumns(Promoted, {{"date_key", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}, {"full_date", each try Date.FromText(_, [Culture="en-US"]) otherwise null, type nullable date}, {"year", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}, {"quarter", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}, {"month", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}, {"day", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}, {"day_of_week", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}, {"is_weekend", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}, {"is_exam_period", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}})
+				in
+				    Typed

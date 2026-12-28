@@ -1,0 +1,60 @@
+table fact_coordinator_daily_workload
+	lineageTag: 861a5d2d-a803-41ea-8b39-db03ffa123b8
+
+	column workload_key
+		dataType: int64
+		lineageTag: ba3cdbed-f4ec-496d-9a13-902769e463c8
+		summarizeBy: none
+		sourceColumn: workload_key
+
+	column institute_id
+		dataType: string
+		lineageTag: 7a4c09e6-b0f7-48e4-ba62-21d658fe0bed
+		summarizeBy: none
+		sourceColumn: institute_id
+
+	column date_key
+		dataType: int64
+		lineageTag: 9be1ee2e-71f5-4925-b353-3382b5ab017f
+		summarizeBy: none
+		sourceColumn: date_key
+
+	column coordinator_key
+		dataType: int64
+		lineageTag: ace3a27f-a55c-4ba8-b475-d8fbffffc368
+		summarizeBy: none
+		sourceColumn: coordinator_key
+
+	column coordinator_id
+		dataType: string
+		lineageTag: 93d08692-be54-4519-b863-8a6d04bfd3c8
+		summarizeBy: none
+		sourceColumn: coordinator_id
+
+	column active_workload_count
+		dataType: int64
+		lineageTag: d9df9f7c-9cda-477e-b773-9f04eb0dbb11
+		summarizeBy: none
+		sourceColumn: active_workload_count
+
+	column assigned_count
+		dataType: int64
+		lineageTag: 5bac4137-e8c5-46fc-ab2d-2779db1acd44
+		summarizeBy: none
+		sourceColumn: assigned_count
+
+	column resolved_count
+		dataType: int64
+		lineageTag: c7475e88-9e60-4b39-a00b-020d80ae90bc
+		summarizeBy: none
+		sourceColumn: resolved_count
+
+	partition fact_coordinator_daily_workload = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\fact_coordinator_daily_workload.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumns(Promoted, {{"workload_key", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}, {"date_key", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}, {"coordinator_key", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}, {"active_workload_count", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}, {"assigned_count", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}, {"resolved_count", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}})
+				in
+				    Typed

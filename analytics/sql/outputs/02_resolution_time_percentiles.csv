@@ -1,0 +1,6 @@
+priority,total_complaints,resolved_count,mean_resolution_hours,min_resolution_hours,max_resolution_hours,target_sla_hours,breach_rate_pct
+Critical,4967,4435,18.5,-23.4,364.1,4,93.2
+High,12259,10715,18.2,-23.1,460.9,24,28.4
+Medium,24471,21520,19.0,-23.9,614.8,48,18.1
+Unassigned,983,870,19.4,-5.9,230.7,48,28.0
+Low,7320,6460,18.6,-23.3,599.1,72,14.7

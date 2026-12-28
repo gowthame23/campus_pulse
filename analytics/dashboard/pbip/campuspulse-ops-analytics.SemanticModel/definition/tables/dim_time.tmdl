@@ -1,0 +1,42 @@
+table dim_time
+	lineageTag: a5e77737-77b6-420b-9cd2-d705e3bdb031
+
+	column time_key
+		dataType: int64
+		lineageTag: e90826db-7be6-4d9b-92c3-24cbcce8e25b
+		summarizeBy: none
+		sourceColumn: time_key
+
+	column hour
+		dataType: int64
+		lineageTag: 80d2658a-c9c8-4c9e-91c1-609e5ab38c6d
+		summarizeBy: none
+		sourceColumn: hour
+
+	column minute
+		dataType: int64
+		lineageTag: 8f95a330-0a88-459b-9441-cc2d2fcb69d6
+		summarizeBy: none
+		sourceColumn: minute
+
+	column hour_block_4h
+		dataType: string
+		lineageTag: d710c522-7cb3-41ec-bd67-19e25c7c6a04
+		summarizeBy: none
+		sourceColumn: hour_block_4h
+
+	column is_business_hours
+		dataType: int64
+		lineageTag: 2a4747d2-05c9-41a5-834d-3af76cc13765
+		summarizeBy: none
+		sourceColumn: is_business_hours
+
+	partition dim_time = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\dim_time.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumns(Promoted, {{"time_key", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}, {"hour", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}, {"minute", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}, {"is_business_hours", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}})
+				in
+				    Typed

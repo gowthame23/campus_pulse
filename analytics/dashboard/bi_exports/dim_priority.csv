@@ -1,0 +1,6 @@
+priority_key,priority_name,sla_hours,escalation_threshold_hours
+1,Critical,4,6
+2,High,24,36
+3,Medium,48,72
+4,Low,72,108
+5,Unassigned,48,72

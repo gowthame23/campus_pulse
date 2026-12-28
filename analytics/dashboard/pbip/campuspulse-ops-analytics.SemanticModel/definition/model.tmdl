@@ -1,0 +1,18 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+
+expression DataFolder = "C:\path\to\campuspulse\analytics\dashboard\bi_exports" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: fe7f4766-b6db-4cae-b059-beb27dc3a446
+
+ref table dim_category
+ref table dim_coordinator
+ref table dim_date
+ref table dim_department
+ref table dim_location
+ref table dim_priority
+ref table dim_time
+ref table fact_complaints
+ref table fact_coordinator_daily_workload
+ref table fact_sla_events
+ref table fact_status_transitions

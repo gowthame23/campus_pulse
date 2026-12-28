@@ -1,0 +1,42 @@
+table dim_location
+	lineageTag: bf92dc0b-8ce5-4a55-8a66-9d5f339d3f2f
+
+	column location_key
+		dataType: int64
+		lineageTag: df6976b3-7916-42c0-9868-83615c79a97c
+		summarizeBy: none
+		sourceColumn: location_key
+
+	column institute_id
+		dataType: string
+		lineageTag: 175d4b5b-233f-4b92-b8e5-e6b5020b5d81
+		summarizeBy: none
+		sourceColumn: institute_id
+
+	column location_id
+		dataType: string
+		lineageTag: bf21d6c6-a60c-40c0-a18c-47f77f65a1fe
+		summarizeBy: none
+		sourceColumn: location_id
+
+	column location_name
+		dataType: string
+		lineageTag: b57eeb74-e996-4392-80bc-1d5e8928ee40
+		summarizeBy: none
+		sourceColumn: location_name
+
+	column location_type
+		dataType: string
+		lineageTag: afa90cc1-8bbc-4932-8df3-ec0fa5a4ec9c
+		summarizeBy: none
+		sourceColumn: location_type
+
+	partition dim_location = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\dim_location.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumns(Promoted, {{"location_key", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}})
+				in
+				    Typed

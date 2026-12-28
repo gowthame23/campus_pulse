@@ -1,0 +1,43 @@
+relationship e14ef00b-5707-4806-9ebe-f1843c95c205
+	fromColumn: fact_complaints.date_key
+	toColumn: dim_date.date_key
+
+relationship e47ceb44-eac8-4883-a86b-768cc732f20f
+	fromColumn: fact_complaints.time_key
+	toColumn: dim_time.time_key
+
+relationship 9d9bce70-61bb-4935-9e32-dd3313eb29ba
+	fromColumn: fact_complaints.location_key
+	toColumn: dim_location.location_key
+
+relationship f13cef3f-a413-487e-b388-f1435fc5a177
+	fromColumn: fact_complaints.department_key
+	toColumn: dim_department.department_key
+
+relationship 62485252-7aba-4514-85af-82fc8ee87db5
+	fromColumn: fact_complaints.coordinator_key
+	toColumn: dim_coordinator.coordinator_key
+
+relationship a5bc410c-e342-48c4-89dc-bff4a9e86810
+	fromColumn: fact_complaints.category_key
+	toColumn: dim_category.category_key
+
+relationship 1764bd4a-fa0e-444c-94ae-f80c28337140
+	fromColumn: fact_complaints.priority_key
+	toColumn: dim_priority.priority_key
+
+relationship 5fb6acc5-96d7-42e5-978d-09da906b6ded
+	fromColumn: fact_sla_events.complaint_id
+	toColumn: fact_complaints.complaint_id
+
+relationship 01e933ff-2ddf-417e-b03d-a484b540a608
+	fromColumn: fact_status_transitions.complaint_id
+	toColumn: fact_complaints.complaint_id
+
+relationship 4f11a5a9-3ad3-47e0-85cb-14b1db10aed9
+	fromColumn: fact_coordinator_daily_workload.date_key
+	toColumn: dim_date.date_key
+
+relationship de3ffeca-8ec4-4751-bba0-1ae878dc68bd
+	fromColumn: fact_coordinator_daily_workload.coordinator_key
+	toColumn: dim_coordinator.coordinator_key

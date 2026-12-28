@@ -1,0 +1,54 @@
+table fact_status_transitions
+	lineageTag: 504fd6e5-575d-4ce0-b783-9ad793c4672b
+
+	column transition_key
+		dataType: int64
+		lineageTag: d99a60f6-7b40-4ce3-97c3-f6dab7029b09
+		summarizeBy: none
+		sourceColumn: transition_key
+
+	column institute_id
+		dataType: string
+		lineageTag: ca1717f0-7424-4a32-99c7-78ee33b36538
+		summarizeBy: none
+		sourceColumn: institute_id
+
+	column complaint_id
+		dataType: string
+		lineageTag: 17f8c15f-c049-47ac-a808-2e9f93e4ed35
+		summarizeBy: none
+		sourceColumn: complaint_id
+
+	column from_status
+		dataType: string
+		lineageTag: 5f168448-da1b-44a2-85a6-93ef4ffbe204
+		summarizeBy: none
+		sourceColumn: from_status
+
+	column to_status
+		dataType: string
+		lineageTag: cbe37ffe-f9f4-4e6f-aa19-d0165d9a15f5
+		summarizeBy: none
+		sourceColumn: to_status
+
+	column transition_time
+		dataType: string
+		lineageTag: eacb843b-e941-40bd-a8f5-a7509438b6a2
+		summarizeBy: none
+		sourceColumn: transition_time
+
+	column duration_in_previous_hours
+		dataType: double
+		lineageTag: 3cf3c82d-b981-417b-93fa-669bb2892f3f
+		summarizeBy: none
+		sourceColumn: duration_in_previous_hours
+
+	partition fact_status_transitions = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\fact_status_transitions.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumns(Promoted, {{"transition_key", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}, {"duration_in_previous_hours", each try Number.FromText(_, "en-US") otherwise null, type nullable number}})
+				in
+				    Typed

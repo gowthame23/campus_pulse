@@ -1,0 +1,48 @@
+table fact_sla_events
+	lineageTag: 94dc78a8-4e1b-4fb2-bf11-e0a66126a01b
+
+	column event_key
+		dataType: int64
+		lineageTag: 2289a909-72e0-435f-a20f-1affc20d0ce1
+		summarizeBy: none
+		sourceColumn: event_key
+
+	column institute_id
+		dataType: string
+		lineageTag: 8d34768b-8765-4d0a-b0da-a3e6014bfd00
+		summarizeBy: none
+		sourceColumn: institute_id
+
+	column complaint_id
+		dataType: string
+		lineageTag: 99778e79-6b91-4997-8197-d10ec68bf56e
+		summarizeBy: none
+		sourceColumn: complaint_id
+
+	column event_type
+		dataType: string
+		lineageTag: d1c3bc8d-9fa9-4861-80a6-e49dfafb8234
+		summarizeBy: none
+		sourceColumn: event_type
+
+	column event_time
+		dataType: string
+		lineageTag: 995d4e14-1076-4529-bced-ca4576735344
+		summarizeBy: none
+		sourceColumn: event_time
+
+	column is_breached
+		dataType: int64
+		lineageTag: f4ff84de-b248-4922-a949-11ecc725a412
+		summarizeBy: none
+		sourceColumn: is_breached
+
+	partition fact_sla_events = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\fact_sla_events.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumns(Promoted, {{"event_key", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}, {"is_breached", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}})
+				in
+				    Typed

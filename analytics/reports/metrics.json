@@ -1,0 +1,109 @@
+{
+  "dataset": {
+    "type": "SYNTHETIC DATA",
+    "total_complaints": 50000,
+    "anchor_period": "2024-01-01 to 2024-12-31",
+    "institutes_count": 5,
+    "institutes_breakdown": {
+      "INST_1": {
+        "count": 22000,
+        "breach_rate_pct": 28.45
+      },
+      "INST_2": {
+        "count": 7000,
+        "breach_rate_pct": 27.06
+      },
+      "INST_3": {
+        "count": 6000,
+        "breach_rate_pct": 26.82
+      },
+      "INST_4": {
+        "count": 4000,
+        "breach_rate_pct": 26.77
+      },
+      "INST_5": {
+        "count": 11000,
+        "breach_rate_pct": 27.91
+      }
+    },
+    "overall_breach_rate_pct": 27.8,
+    "reopen_count_total": 5259,
+    "escalated_count_total": 5667
+  },
+  "data_quality": {
+    "missing_locations_cleaned": 781,
+    "inverted_timestamps_cleaned": 339,
+    "null_priorities_imputed": 983,
+    "orphaned_coordinators_flagged": 501
+  },
+  "resolution_times": {
+    "mean_hours": 18.9,
+    "median_hours": 11.3,
+    "p90_hours": 36.7
+  },
+  "department_breach_rates_pct": {
+    "Catering & Mess Operations": 23.58,
+    "Civil Infrastructure & Carpentry": 67.52,
+    "Electrical Maintenance": 28.17,
+    "Housekeeping & Hygiene": 20.68,
+    "IT & Wi-Fi Network": 18.75,
+    "Plumbing & Water Supply": 22.53
+  },
+  "predictive_model": {
+    "train_samples": 37274,
+    "test_samples": 12726,
+    "split_type": "Temporal Holdout (Jan-Sep Train, Oct-Dec Test)",
+    "logistic_regression": {
+      "roc_auc": 0.7983
+    },
+    "random_forest": {
+      "roc_auc": 0.7987,
+      "pr_auc": 0.7332,
+      "brier_score": 0.1306,
+      "precision": 0.8164,
+      "recall": 0.524,
+      "f1_score": 0.6383
+    },
+    "top_features": [
+      {
+        "feature": "priority_Critical",
+        "importance_pct": 50.89
+      },
+      {
+        "feature": "department_name_Civil Infrastructure & Carpentry",
+        "importance_pct": 13.84
+      },
+      {
+        "feature": "priority_Medium",
+        "importance_pct": 7.53
+      },
+      {
+        "feature": "priority_Low",
+        "importance_pct": 4.09
+      },
+      {
+        "feature": "category_name_Roof Seepage",
+        "importance_pct": 3.58
+      },
+      {
+        "feature": "priority_High",
+        "importance_pct": 3.54
+      },
+      {
+        "feature": "category_name_Door Latch Broken",
+        "importance_pct": 3.32
+      },
+      {
+        "feature": "category_name_Window Glass Crack",
+        "importance_pct": 2.71
+      }
+    ]
+  },
+  "funnel": {
+    "stage_1_raised": 50000,
+    "stage_2_going_on": 49160,
+    "stage_3_fixed": 44000,
+    "stage_4_closed": 37414,
+    "completion_rate_pct": 74.83
+  }
+}

@@ -1,0 +1,23 @@
+-- CampusPulse: Power BI measures (synthetic data)
+Complaints = COUNTROWS ( fact_complaints )
+Breached = CALCULATE ( [Complaints], fact_complaints[is_breached] = 1 )
+SLA Breach Rate = DIVIDE ( [Breached], [Complaints] )
+SLA Compliance = 1 - [SLA Breach Rate]
+Avg Resolution Hours = AVERAGE ( fact_complaints[resolution_duration_hours] )
+Median Resolution Hours = MEDIAN ( fact_complaints[resolution_duration_hours] )
+P90 Resolution Hours = PERCENTILE.INC ( fact_complaints[resolution_duration_hours], 0.9 )
+Reopen Rate = DIVIDE ( CALCULATE ( [Complaints], fact_complaints[reopen_count] > 0 ), [Complaints] )
+Escalation Rate = DIVIDE ( CALCULATE ( [Complaints], fact_complaints[escalated] = 1 ), [Complaints] )
+Open Backlog =
+    CALCULATE (
+        [Complaints],
+        FILTER ( fact_complaints, NOT ( fact_complaints[status] IN { "Closed", "Closed (Auto Closed)", "Resolved" } ) )
+    )
+Closed Complaints = CALCULATE ( [Complaints], fact_complaints[status] IN { "Closed", "Closed (Auto Closed)" } )
+Funnel Raised = [Complaints]
+Funnel Assigned or Later =
+    CALCULATE ( [Complaints], FILTER ( fact_complaints, fact_complaints[status] <> "Submitted" ) )
+Funnel Resolved or Closed =
+    CALCULATE ( [Complaints], fact_complaints[status] IN { "Resolved", "Closed", "Closed (Auto Closed)" } )
+Avg Open Workload = AVERAGE ( fact_coordinator_daily_workload[active_workload_count] )
+Avg Hours In Previous State = AVERAGE ( fact_status_transitions[duration_in_previous_hours] )

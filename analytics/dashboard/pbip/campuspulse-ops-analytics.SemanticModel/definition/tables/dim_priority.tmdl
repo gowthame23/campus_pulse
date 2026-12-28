@@ -1,0 +1,36 @@
+table dim_priority
+	lineageTag: c565c5e2-7d49-48e3-ae06-17eb95e81003
+
+	column priority_key
+		dataType: int64
+		lineageTag: ca041396-6d4d-4aa9-be6b-3929a1957bf4
+		summarizeBy: none
+		sourceColumn: priority_key
+
+	column priority_name
+		dataType: string
+		lineageTag: 6a7ad405-3d4b-450a-89be-b771a4304618
+		summarizeBy: none
+		sourceColumn: priority_name
+
+	column sla_hours
+		dataType: int64
+		lineageTag: e1342e5c-6867-4094-b78e-3f257d0f4b59
+		summarizeBy: none
+		sourceColumn: sla_hours
+
+	column escalation_threshold_hours
+		dataType: int64
+		lineageTag: 666ca77f-33d9-47b1-b3cf-8bccc94a3c60
+		summarizeBy: none
+		sourceColumn: escalation_threshold_hours
+
+	partition dim_priority = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\dim_priority.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumns(Promoted, {{"priority_key", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}, {"sla_hours", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}, {"escalation_threshold_hours", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}})
+				in
+				    Typed

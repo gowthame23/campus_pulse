@@ -1,0 +1,7 @@
+department_name,total_complaints,total_breaches,breach_rate_pct,avg_duration_hours,total_reopens,total_escalations
+Civil Infrastructure & Carpentry,5126,3461,67.52,68.8,526,2130
+Electrical Maintenance,14001,3944,28.17,19.5,1480,1496
+Catering & Mess Operations,2468,582,23.58,14.2,269,231
+Plumbing & Water Supply,12549,2827,22.53,13.3,1307,1057
+Housekeeping & Hygiene,5947,1230,20.68,7.8,614,381
+IT & Wi-Fi Network,9909,1858,18.75,6.1,1063,372

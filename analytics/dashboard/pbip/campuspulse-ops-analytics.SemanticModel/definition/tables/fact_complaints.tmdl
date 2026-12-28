@@ -1,0 +1,190 @@
+table fact_complaints
+	lineageTag: 99e8c68a-59e1-47b3-857c-f4c856effc33
+
+	measure 'Complaints' = COUNTROWS ( fact_complaints )
+		formatString: #,0
+		lineageTag: c1d2e91f-9d2e-4926-a2f4-76cab3e37ac0
+
+	measure 'Breached' = CALCULATE ( [Complaints], fact_complaints[is_breached] = 1 )
+		formatString: #,0
+		lineageTag: 6b764e85-81bb-45c8-a9f9-afdb55e1c7ca
+
+	measure 'SLA Breach Rate' = DIVIDE ( [Breached], [Complaints] )
+		formatString: 0.0%
+		lineageTag: 90a6319e-6989-4e90-a746-a357c68e3ec2
+
+	measure 'SLA Compliance' = 1 - [SLA Breach Rate]
+		formatString: 0.0%
+		lineageTag: 0d7ff80e-b150-4e0a-8a15-82958814e7f2
+
+	measure 'Avg Resolution Hours' = AVERAGE ( fact_complaints[resolution_duration_hours] )
+		formatString: #,0.00
+		lineageTag: 5f73ca01-4132-454f-8299-ed058e1e5e0d
+
+	measure 'Median Resolution Hours' = MEDIAN ( fact_complaints[resolution_duration_hours] )
+		formatString: #,0.00
+		lineageTag: 86d18a1f-7c99-4b19-9d12-44807b58893b
+
+	measure 'P90 Resolution Hours' = PERCENTILE.INC ( fact_complaints[resolution_duration_hours], 0.9 )
+		formatString: #,0.00
+		lineageTag: 54ca3c03-191d-47fa-b1d2-c97f0f555d22
+
+	measure 'Reopen Rate' = DIVIDE ( CALCULATE ( [Complaints], fact_complaints[reopen_count] > 0 ), [Complaints] )
+		formatString: 0.0%
+		lineageTag: dd9f2bea-5282-4541-934c-4db94ab8b7a0
+
+	measure 'Escalation Rate' = DIVIDE ( CALCULATE ( [Complaints], fact_complaints[escalated] = 1 ), [Complaints] )
+		formatString: 0.0%
+		lineageTag: 48186d6e-81f9-4eb9-92d4-f3fbbaf7bcfe
+
+	measure 'Open Backlog' = CALCULATE ( [Complaints], FILTER ( fact_complaints, NOT ( fact_complaints[status] IN { "Closed", "Closed (Auto Closed)", "Resolved" } ) ) )
+		formatString: #,0
+		lineageTag: b8e929df-dc36-4f90-9914-9c95d571d199
+
+	measure 'Closed Complaints' = CALCULATE ( [Complaints], fact_complaints[status] IN { "Closed", "Closed (Auto Closed)" } )
+		formatString: #,0
+		lineageTag: ca43b52c-bbc4-438e-b38f-ad3fbde44907
+
+	measure 'Funnel Raised' = [Complaints]
+		formatString: #,0
+		lineageTag: fc3568e5-abef-4a7f-aa22-94df34c85f96
+
+	measure 'Funnel Assigned or Later' = CALCULATE ( [Complaints], FILTER ( fact_complaints, fact_complaints[status] <> "Submitted" ) )
+		formatString: #,0
+		lineageTag: 24502a19-6555-47ce-af0b-b8bbbaaf6c81
+
+	measure 'Funnel Resolved or Closed' = CALCULATE ( [Complaints], fact_complaints[status] IN { "Resolved", "Closed", "Closed (Auto Closed)" } )
+		formatString: #,0
+		lineageTag: 6457e481-e0da-4374-8088-bda65caf8028
+
+	measure 'Avg Open Workload' = AVERAGE ( fact_coordinator_daily_workload[active_workload_count] )
+		formatString: #,0.00
+		lineageTag: 3b7a81f8-226b-455d-9c34-bd66e635168c
+
+	measure 'Avg Hours In Previous State' = AVERAGE ( fact_status_transitions[duration_in_previous_hours] )
+		formatString: #,0.00
+		lineageTag: 3e2f6758-34b9-404b-8abd-1eb531da85a5
+
+	column fact_complaint_key
+		dataType: int64
+		lineageTag: 7fc6748f-61b9-4a3d-b0cc-0ee38f4389e9
+		summarizeBy: none
+		sourceColumn: fact_complaint_key
+
+	column institute_id
+		dataType: string
+		lineageTag: fafe009c-e95c-4a6d-9b2c-6d6b7cf71ffb
+		summarizeBy: none
+		sourceColumn: institute_id
+
+	column complaint_id
+		dataType: string
+		lineageTag: 50024ec6-0184-4acd-949c-5efd30ed5862
+		summarizeBy: none
+		sourceColumn: complaint_id
+
+	column date_key
+		dataType: int64
+		lineageTag: 794a27b4-6d9b-44a5-be96-59a5a58a5ab4
+		summarizeBy: none
+		sourceColumn: date_key
+
+	column time_key
+		dataType: int64
+		lineageTag: e5513257-101d-4e7a-b816-1f4c35f6a0ce
+		summarizeBy: none
+		sourceColumn: time_key
+
+	column location_key
+		dataType: double
+		lineageTag: f2e73ae9-5fa4-4688-937d-53ec03ac4c80
+		summarizeBy: none
+		sourceColumn: location_key
+
+	column department_key
+		dataType: int64
+		lineageTag: d7718935-39b7-4cc3-b7b7-f18089f80b6a
+		summarizeBy: none
+		sourceColumn: department_key
+
+	column coordinator_key
+		dataType: double
+		lineageTag: ec92f7e5-070d-4b0a-9622-96dd1c5c3a21
+		summarizeBy: none
+		sourceColumn: coordinator_key
+
+	column category_key
+		dataType: int64
+		lineageTag: a48eb40e-3099-4341-a392-723c7e18f286
+		summarizeBy: none
+		sourceColumn: category_key
+
+	column priority_key
+		dataType: int64
+		lineageTag: effb2073-4985-4466-8643-5f03b8424f4a
+		summarizeBy: none
+		sourceColumn: priority_key
+
+	column status
+		dataType: string
+		lineageTag: cc3c2527-7c18-4da3-ad46-38e6ead1ae2b
+		summarizeBy: none
+		sourceColumn: status
+
+	column reopen_count
+		dataType: int64
+		lineageTag: 2e342a13-bd42-4dad-9635-55824a245ed3
+		summarizeBy: none
+		sourceColumn: reopen_count
+
+	column escalated
+		dataType: int64
+		lineageTag: b52f13d9-3e84-43bb-91b7-027cd7ba00bb
+		summarizeBy: none
+		sourceColumn: escalated
+
+	column created_at
+		dataType: string
+		lineageTag: d0b6aebf-a7fa-42fe-8425-ef96ac37bcec
+		summarizeBy: none
+		sourceColumn: created_at
+
+	column resolved_at
+		dataType: string
+		lineageTag: a9ccac85-ea40-4a47-91e3-2eb4397c1fde
+		summarizeBy: none
+		sourceColumn: resolved_at
+
+	column sla_deadline
+		dataType: string
+		lineageTag: 61b902b0-6360-4d04-a4f3-776e09eb181d
+		summarizeBy: none
+		sourceColumn: sla_deadline
+
+	column resolution_duration_hours
+		dataType: double
+		lineageTag: 2803684a-2610-4e91-b22f-bbcf2d5f9a40
+		summarizeBy: none
+		sourceColumn: resolution_duration_hours
+
+	column is_breached
+		dataType: int64
+		lineageTag: ad3d5a24-c027-4169-a562-1c1730ae6a0f
+		summarizeBy: none
+		sourceColumn: is_breached
+
+	column is_synthetic
+		dataType: int64
+		lineageTag: 85d431a1-5a05-4186-8ae0-e259294b7786
+		summarizeBy: none
+		sourceColumn: is_synthetic
+
+	partition fact_complaints = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\fact_complaints.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumns(Promoted, {{"fact_complaint_key", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}, {"date_key", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}, {"time_key", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}, {"location_key", each try Number.FromText(_, "en-US") otherwise null, type nullable number}, {"department_key", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}, {"coordinator_key", each try Number.FromText(_, "en-US") otherwise null, type nullable number}, {"category_key", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}, {"priority_key", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}, {"reopen_count", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}, {"escalated", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}, {"resolution_duration_hours", each try Number.FromText(_, "en-US") otherwise null, type nullable number}, {"is_breached", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}, {"is_synthetic", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}})
+				in
+				    Typed
