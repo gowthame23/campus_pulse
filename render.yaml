@@ -22,10 +22,12 @@ services:
       # falls back to SQLite files, which Render's free disk wipes on redeploy.
       - key: DATABASE_URL
         sync: false
+      # The frontend's address, e.g. https://campuspulse-frontend-xxxx.onrender.com
+      # (set both after the frontend is created, then redeploy).
       - key: CORS_ORIGINS
-        value: "https://campuspulse-frontend-wlws.onrender.com"
+        sync: false
       - key: FRONTEND_URL
-        value: https://campuspulse-frontend-wlws.onrender.com
+        sync: false
       - key: BREVO_API_KEY
         sync: false
       - key: BREVO_SENDER_EMAIL
