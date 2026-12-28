@@ -1,5 +1,4 @@
 import os
-import sqlite3
 import threading
 import time
 import uuid
@@ -14,7 +13,9 @@ class SchedulerService:
     """Background scheduler that runs periodic tasks in a daemon thread,
     using an atomic SQLite lease lock to ensure only one worker runs tasks."""
 
-    def __init__(self, interval_seconds: int = 300, db_path: str = "storage/campus_pulse.db"):
+    def __init__(
+        self, interval_seconds: int = 300, db_path: str = "storage/campus_pulse.db"
+    ):
         try:
             self.interval = int(interval_seconds)
         except (ValueError, TypeError):
@@ -37,8 +38,11 @@ class SchedulerService:
         try:
             now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             self.last_run = now_str
-            expires_str = (datetime.now() + timedelta(seconds=self.interval * 2)).strftime("%Y-%m-%d %H:%M:%S")
+            expires_str = (
+                datetime.now() + timedelta(seconds=self.interval * 2)
+            ).strftime("%Y-%m-%d %H:%M:%S")
             from utils.db import get_db_connection
+
             conn = get_db_connection(self.db_path)
             with conn:
                 cursor = conn.execute(
@@ -68,12 +72,16 @@ class SchedulerService:
             if self._acquire_lease():
                 for task in self._tasks:
                     try:
-                        logger.info(f"Scheduler ({self._worker_id}): running task '{task['name']}'")
+                        logger.info(
+                            f"Scheduler ({self._worker_id}): running task '{task['name']}'"
+                        )
                         task["func"](*task["args"], **task["kwargs"])
                     except Exception as e:
                         logger.error(f"Scheduler: task '{task['name']}' failed: {e}")
             else:
-                logger.debug(f"Scheduler ({self._worker_id}): lease held by another worker; skipping cycle.")
+                logger.debug(
+                    f"Scheduler ({self._worker_id}): lease held by another worker; skipping cycle."
+                )
 
             # Sleep in small increments so we can stop quickly on exit
             for _ in range(self.interval):
@@ -92,7 +100,9 @@ class SchedulerService:
 
         self._running = True
         self._thread = threading.Thread(
-            target=self._run_tasks, daemon=True, name=f"CampusPulse-Scheduler-{self._worker_id}"
+            target=self._run_tasks,
+            daemon=True,
+            name=f"CampusPulse-Scheduler-{self._worker_id}",
         )
         self._thread.start()
         logger.info(
@@ -119,7 +129,7 @@ def create_scheduler(complaint_service, config_service):
 
     scheduler = SchedulerService(interval_seconds=interval, db_path=db_path)
 
-    # Task 1: Auto-close + SLA escalation rules
+    # Job: auto-close and deadline escalation
     def run_automatic_rules():
         try:
             complaint_service.apply_automatic_rules()
@@ -128,11 +138,12 @@ def create_scheduler(complaint_service, config_service):
 
     scheduler.register_task("Auto-Close & SLA Escalation", run_automatic_rules)
 
-    # Task 2: Cleanup expired soft-deleted records
+    # Job: clean up expired soft-deleted records
     def cleanup_expired():
         conn = None
         try:
             from utils.db import get_db_connection
+
             conn = get_db_connection(db_path)
 
             cutoff_date = (datetime.now() - timedelta(days=90)).strftime(
@@ -148,7 +159,10 @@ def create_scheduler(complaint_service, config_service):
                     f"Cleanup: purged {cursor.rowcount} old deleted notifications."
                 )
             conn.commit()
-            if hasattr(complaint_service, "team_service") and complaint_service.team_service:
+            if (
+                hasattr(complaint_service, "team_service")
+                and complaint_service.team_service
+            ):
                 try:
                     complaint_service.team_service.sync_expired_leaves()
                 except Exception as ex:
@@ -161,27 +175,57 @@ def create_scheduler(complaint_service, config_service):
 
     scheduler.register_task("Cleanup Expired Records", cleanup_expired)
 
-    # Task 3: Prune expired login rate limits
+    # Job: remove expired login rate limits
     def prune_rate_limits():
         try:
             from middleware.rate_limiter import prune_login_rate_limits
+
             prune_login_rate_limits(db_path=db_path)
         except Exception as e:
             logger.error(f"Rate limit pruning failed: {e}")
 
     scheduler.register_task("Prune Expired Rate Limits", prune_rate_limits)
 
-    # Task 4: Emergency 10-minute unacknowledged check
-    def check_unacknowledged_emergencies():
+    # Job: weekly analytics email per college (off by default)
+    def generate_weekly_digest():
         try:
-            from api.dependencies import _get_services_for_db
-            svcs = _get_services_for_db(db_path)
-            if "emergency" in svcs:
-                svcs["emergency"].check_unacknowledged_emergencies()
-        except Exception as e:
-            logger.error(f"Emergency unacknowledged check failed: {e}")
+            enabled = False
+            if hasattr(config_service, "get_setting"):
+                enabled = config_service.get_setting(
+                    "enable_weekly_analytics_digest", False
+                )
+            elif os.environ.get("ENABLE_WEEKLY_ANALYTICS_DIGEST", "false").lower() in (
+                "true",
+                "1",
+                "yes",
+            ):
+                enabled = True
 
-    scheduler.register_task("Emergency 10-min Unacknowledged Check", check_unacknowledged_emergencies)
+            if not enabled:
+                logger.debug(
+                    "Weekly analytics digest is disabled by default; skipping."
+                )
+                return
+
+            from services.analytics_service import AnalyticsService
+
+            analytics = AnalyticsService(db_path=db_path)
+            summary = analytics.get_complaint_analytics({})
+            sla = analytics.get_sla_analytics({})
+
+            out_dir = os.path.join(os.path.dirname(db_path), "digests")
+            os.makedirs(out_dir, exist_ok=True)
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            digest_csv = os.path.join(out_dir, f"weekly_digest_{timestamp}.csv")
+            with open(digest_csv, "w", encoding="utf-8") as f:
+                f.write("metric,value\n")
+                f.write(f"total_complaints,{summary.get('total_complaints', 0)}\n")
+                f.write(f"sla_achievement_pct,{sla.get('sla_achievement_pct', 0.0)}\n")
+                f.write(f"overdue_count,{sla.get('overdue', 0)}\n")
+            logger.info(f"Weekly tenant analytics digest generated at {digest_csv}")
+        except Exception as e:
+            logger.error(f"Weekly analytics digest generation failed: {e}")
+
+    scheduler.register_task("Weekly Analytics Digest", generate_weekly_digest)
 
     return scheduler
-

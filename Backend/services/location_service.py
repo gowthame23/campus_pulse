@@ -17,16 +17,24 @@ class LocationService:
 
     def list_location_types(self, include_archived=False, user_role=None):
         types_objects = self.auth_service.list_location_types()
-        all_locs = self.list_locations(include_archived=include_archived, user_role=user_role)
+        all_locs = self.list_locations(
+            include_archived=include_archived, user_role=user_role
+        )
         result = []
         for lt in types_objects:
-            matching = [l for l in all_locs if (l.location_type or l.infer_location_type(l.name)) == lt.name]
-            result.append({
-                "type_id": lt.type_id,
-                "type_name": lt.name,
-                "description": lt.description,
-                "locations": matching
-            })
+            matching = [
+                l
+                for l in all_locs
+                if (l.location_type or l.infer_location_type(l.name)) == lt.name
+            ]
+            result.append(
+                {
+                    "type_id": lt.type_id,
+                    "type_name": lt.name,
+                    "description": lt.description,
+                    "locations": matching,
+                }
+            )
         return result
 
     def create_location_type(self, name, description=None):
@@ -59,7 +67,9 @@ class LocationService:
             ).fetchall()
             return [self.auth_service.repository._row_to_department(r) for r in rows]
 
-    def is_department_associated_with_location(self, location_id: str, department_id: str) -> bool:
+    def is_department_associated_with_location(
+        self, location_id: str, department_id: str
+    ) -> bool:
         if not location_id or not department_id:
             return False
         with self.auth_service._connect() as conn:
@@ -82,14 +92,16 @@ class LocationService:
 
         # App Managers may manage location-department associations only within their authorized locations
         if actor_role and actor_role.lower() == "app_manager":
-            if not self.auth_service.is_app_manager_assigned(actor_user_id, location_id):
+            if not self.auth_service.is_app_manager_assigned(
+                actor_user_id, location_id
+            ):
                 raise PermissionError(
                     "Unauthorized: App Managers can only configure departments for locations in their authorized scope."
                 )
 
         clean_ids = []
         seen = set()
-        for d in (department_ids or []):
+        for d in department_ids or []:
             if d and isinstance(d, str):
                 did = d.strip()
                 if did and did not in seen:
@@ -132,7 +144,13 @@ class LocationService:
                             INSERT INTO location_departments (id, location_id, department_id, created_at, created_by, is_active)
                             VALUES (?, ?, ?, ?, ?, 1)
                             """,
-                            (map_id, location_id, did, now_str, actor_user_id or "system"),
+                            (
+                                map_id,
+                                location_id,
+                                did,
+                                now_str,
+                                actor_user_id or "system",
+                            ),
                         )
             conn.commit()
 
@@ -168,7 +186,9 @@ class LocationService:
         self.validation_service.validate_unique_location_name(name)
         policy = complaint_submission_policy or public_complaint_access
         if policy and policy not in ("everyone", "location_only"):
-            raise ValueError("Invalid complaint submission policy. Must be 'everyone' or 'location_only'.")
+            raise ValueError(
+                "Invalid complaint submission policy. Must be 'everyone' or 'location_only'."
+            )
         loc = self.auth_service.create_location(
             name,
             location_type=location_type,
@@ -212,10 +232,16 @@ class LocationService:
         if location_type is not None:
             loc.location_type = location_type
 
-        policy = complaint_submission_policy if complaint_submission_policy is not None else public_complaint_access
+        policy = (
+            complaint_submission_policy
+            if complaint_submission_policy is not None
+            else public_complaint_access
+        )
         if policy is not None:
             if policy not in ("everyone", "location_only"):
-                raise ValueError("Invalid complaint submission policy. Must be 'everyone' or 'location_only'.")
+                raise ValueError(
+                    "Invalid complaint submission policy. Must be 'everyone' or 'location_only'."
+                )
             loc.complaint_submission_policy = policy
             loc.public_complaint_access = policy
 
@@ -224,7 +250,9 @@ class LocationService:
                 self.auth_service.unassign_location_app_manager(location_id)
                 loc.app_manager_id = None
             else:
-                self.auth_service.assign_location_app_manager(location_id, app_manager_id)
+                self.auth_service.assign_location_app_manager(
+                    location_id, app_manager_id
+                )
                 loc.app_manager_id = app_manager_id
 
         if in_charge_id is not None:
@@ -298,4 +326,3 @@ class LocationService:
 
         self.auth_service.delete_location_data(location_id)
         return loc
-

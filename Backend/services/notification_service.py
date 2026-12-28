@@ -1,4 +1,5 @@
 import sqlite3
+from storage import db_engine
 from pathlib import Path
 
 from utils.helper import generate_id, now_string, now
@@ -25,7 +26,7 @@ class NotificationService:
         self._ensure_table()
 
     def _connect(self):
-        connection = sqlite3.connect(self.db_path)
+        connection = db_engine.connect(self.db_path)
         connection.row_factory = sqlite3.Row
         return connection
 
@@ -103,9 +104,7 @@ class NotificationService:
                 except sqlite3.OperationalError:
                     pass
 
-    # ==========================================
-    # PREFERENCES
-    # ==========================================
+    # Preferences
     def get_preferences(self, user_id):
         with self._connect() as conn:
             row = conn.execute(
@@ -154,9 +153,7 @@ class NotificationService:
             )
         return self.get_preferences(user_id)
 
-    # ==========================================
-    # CENTRAL PUBLISH METHOD
-    # ==========================================
+    # Central publish method
     def publish(
         self,
         receiver_id,
@@ -186,6 +183,7 @@ class NotificationService:
         delivery_status = "Delivered" if is_online else "Pending"
 
         import json
+
         payload_dict = {
             "type": notification_type or "info",
             "module": module,
@@ -281,6 +279,7 @@ class NotificationService:
         # Web Push notification dispatch
         try:
             from services.push_service import send_web_push_for_notification
+
             send_web_push_for_notification(receiver_id, notification_payload)
         except Exception:
             logger.exception(
@@ -314,9 +313,7 @@ class NotificationService:
             sender_id=created_by,
         )
 
-    # ==========================================
-    # QUERIES & ACTIONS
-    # ==========================================
+    # Queries and actions
     def list_for_user(
         self,
         user_id,
@@ -379,18 +376,21 @@ class NotificationService:
         notifications = self.list_for_user(user_id, user_role, read_status=False)
         return len(notifications)
 
-    def get_notification(self, notification_id, user_id=None, user_role=None, mark_as_read=True):
+    def get_notification(
+        self, notification_id, user_id=None, user_role=None, mark_as_read=True
+    ):
         with self._connect() as conn:
             ownership = ""
             params = [notification_id]
             if user_id:
                 params.append(user_id)
                 ownership = " AND notification_id NOT IN (SELECT notification_id FROM notification_user_dismissals WHERE LOWER(user_id) = LOWER(?))"
-            
+
             ownership += " AND (LOWER(receiver_id) = LOWER(?) OR LOWER(receiver_id) = 'all' OR (LOWER(receiver_id) = 'verifier' AND LOWER(?) IN ('student', 'location_in_charge')))"
             params.extend([user_id, user_role])
             row = conn.execute(
-                "SELECT * FROM notifications WHERE notification_id = ? AND (is_deleted = 0 OR is_deleted IS NULL)" + ownership,
+                "SELECT * FROM notifications WHERE notification_id = ? AND (is_deleted = 0 OR is_deleted IS NULL)"
+                + ownership,
                 params,
             ).fetchone()
             if not row:
@@ -407,12 +407,22 @@ class NotificationService:
     def mark_read(self, notification_id, user_id=None, user_role=None):
         now = now_string()
         with self._connect() as conn:
-            ownership = ""
+            # Same visibility rules as list_for_user: administrators and app
+            # managers see every notification; everyone else sees their own,
+            # their role's, "all" and (students/location in-charge) "verifier".
+            # Before, role-wide notifications could be listed but not marked read (404).
             params = [now, notification_id]
-            ownership = " AND (LOWER(receiver_id) = LOWER(?) OR LOWER(receiver_id) = 'all' OR (LOWER(receiver_id) = 'verifier' AND LOWER(?) IN ('student', 'location_in_charge')))"
-            params.extend([user_id, user_role])
+            ownership = ""
+            if (user_role or "").lower() not in ("administrator", "app_manager"):
+                ownership = (
+                    " AND (LOWER(receiver_id) = LOWER(?) OR LOWER(receiver_id) = LOWER(?)"
+                    " OR LOWER(receiver_id) = 'all'"
+                    " OR (LOWER(receiver_id) = 'verifier' AND LOWER(?) IN ('student', 'location_in_charge')))"
+                )
+                params.extend([user_id or "", user_role or "", user_role or ""])
             cursor = conn.execute(
-                "UPDATE notifications SET is_read = 1, read_at = ? WHERE notification_id = ? AND (is_deleted = 0 OR is_deleted IS NULL)" + ownership,
+                "UPDATE notifications SET is_read = 1, read_at = ? WHERE notification_id = ? AND (is_deleted = 0 OR is_deleted IS NULL)"
+                + ownership,
                 params,
             )
             return cursor.rowcount > 0
@@ -435,18 +445,25 @@ class NotificationService:
         now = now_string()
         user_role_lower = (user_role or "").lower()
         with self._connect() as conn:
-            row = conn.execute("SELECT * FROM notifications WHERE notification_id = ? AND (is_deleted = 0 OR is_deleted IS NULL)", (notification_id,)).fetchone()
+            row = conn.execute(
+                "SELECT * FROM notifications WHERE notification_id = ? AND (is_deleted = 0 OR is_deleted IS NULL)",
+                (notification_id,),
+            ).fetchone()
             if not row:
                 return False
 
             receiver_id_lower = (row["receiver_id"] or "").lower()
             is_personal = user_id and receiver_id_lower == user_id.lower()
 
-            if user_id and not is_personal and user_role_lower not in ("administrator", "app_manager"):
+            if (
+                user_id
+                and not is_personal
+                and user_role_lower not in ("administrator", "app_manager")
+            ):
                 # Broadcast/shared notification: record user dismissal instead of global deletion
                 conn.execute(
                     "INSERT OR IGNORE INTO notification_user_dismissals (user_id, notification_id, dismissed_at) VALUES (?, ?, ?)",
-                    (user_id, notification_id, now)
+                    (user_id, notification_id, now),
                 )
                 return True
 
@@ -459,7 +476,8 @@ class NotificationService:
                                     OR (LOWER(receiver_id) = 'verifier' AND LOWER(?) IN ('student', 'location_in_charge')))"""
                 params.extend([user_id, user_role, user_role])
             cursor = conn.execute(
-                "UPDATE notifications SET is_deleted = 1, deleted_at = ? WHERE notification_id = ? AND (is_deleted = 0 OR is_deleted IS NULL)" + ownership,
+                "UPDATE notifications SET is_deleted = 1, deleted_at = ? WHERE notification_id = ? AND (is_deleted = 0 OR is_deleted IS NULL)"
+                + ownership,
                 params,
             )
             return cursor.rowcount > 0
@@ -492,7 +510,7 @@ class NotificationService:
                     for s_id in shared_ids:
                         conn.execute(
                             "INSERT OR IGNORE INTO notification_user_dismissals (user_id, notification_id, dismissed_at) VALUES (?, ?, ?)",
-                            (user_id, s_id, now)
+                            (user_id, s_id, now),
                         )
                     total_cleared += len(shared_ids)
             return total_cleared
@@ -530,6 +548,7 @@ class NotificationService:
         if r_dict.get("payload"):
             try:
                 import json
+
                 payload_val = json.loads(r_dict["payload"])
             except Exception:
                 payload_val = None

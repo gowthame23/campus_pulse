@@ -13,7 +13,8 @@ from email.utils import formatdate, make_msgid
 
 try:
     from dotenv import load_dotenv
-    _env_path = Path(__file__).resolve().parent.parent / '.env'
+
+    _env_path = Path(__file__).resolve().parent.parent / ".env"
     if _env_path.exists():
         load_dotenv(dotenv_path=_env_path)
     else:
@@ -40,7 +41,8 @@ _email_executor = concurrent.futures.ThreadPoolExecutor(
 
 
 class IPv4SMTP(smtplib.SMTP):
-    """SMTP client that strictly resolves IPv4 (AF_INET) to prevent [Errno 101] Network is unreachable."""
+    """SMTP client that uses IPv4 only, to avoid '[Errno 101] Network is unreachable'."""
+
     def _get_socket(self, host, port, timeout):
         err = None
         for res in socket.getaddrinfo(host, port, socket.AF_INET, socket.SOCK_STREAM):
@@ -62,7 +64,8 @@ class IPv4SMTP(smtplib.SMTP):
 
 
 class IPv4SMTP_SSL(smtplib.SMTP_SSL):
-    """SMTP_SSL client that strictly resolves IPv4 (AF_INET) to prevent [Errno 101] Network is unreachable."""
+    """SMTP_SSL client that uses IPv4 only, to avoid '[Errno 101] Network is unreachable'."""
+
     def _get_socket(self, host, port, timeout):
         err = None
         for res in socket.getaddrinfo(host, port, socket.AF_INET, socket.SOCK_STREAM):
@@ -103,7 +106,9 @@ def _smtp_configured() -> bool:
     return bool(smtp_server and smtp_username and smtp_password)
 
 
-def _send_via_brevo(to_email: str, subject: str, html_content: str, plain_text: str = "") -> bool:
+def _send_via_brevo(
+    to_email: str, subject: str, html_content: str, plain_text: str = ""
+) -> bool:
     """Dispatches email via Brevo HTTPS REST API (port 443) to bypass cloud SMTP port blocks."""
     global _last_email_error
     api_key = (os.environ.get("BREVO_API_KEY") or "").strip()
@@ -144,7 +149,9 @@ def _send_via_brevo(to_email: str, subject: str, html_content: str, plain_text: 
         with urllib.request.urlopen(req, timeout=12) as resp:
             if 200 <= resp.status < 300:
                 _last_email_error = None
-                logger.info(f"Email successfully delivered to {to_email} via Brevo HTTPS API")
+                logger.info(
+                    f"Email successfully delivered to {to_email} via Brevo HTTPS API"
+                )
                 return True
             _last_email_error = f"Brevo API error: HTTP {resp.status}"
             return False
@@ -159,7 +166,9 @@ def _send_via_brevo(to_email: str, subject: str, html_content: str, plain_text: 
         return False
 
 
-def _send_via_resend(to_email: str, subject: str, html_content: str, plain_text: str = "") -> bool:
+def _send_via_resend(
+    to_email: str, subject: str, html_content: str, plain_text: str = ""
+) -> bool:
     """Dispatches email via Resend HTTPS REST API (port 443) to bypass cloud SMTP port blocks."""
     global _last_email_error
     api_key = (os.environ.get("RESEND_API_KEY") or "").strip()
@@ -198,7 +207,9 @@ def _send_via_resend(to_email: str, subject: str, html_content: str, plain_text:
         with urllib.request.urlopen(req, timeout=12) as resp:
             if 200 <= resp.status < 300:
                 _last_email_error = None
-                logger.info(f"Email successfully delivered to {to_email} via Resend HTTPS API")
+                logger.info(
+                    f"Email successfully delivered to {to_email} via Resend HTTPS API"
+                )
                 return True
             _last_email_error = f"Resend API error: HTTP {resp.status}"
             return False
@@ -213,13 +224,21 @@ def _send_via_resend(to_email: str, subject: str, html_content: str, plain_text:
         return False
 
 
-def _send_via_smtp(to_email: str, subject: str, html_content: str, plain_text: str = "") -> bool:
+def _send_via_smtp(
+    to_email: str, subject: str, html_content: str, plain_text: str = ""
+) -> bool:
     """Fallback standard SMTP delivery using IPv4 resolution."""
     global _last_email_error
     smtp_server = (os.environ.get("SMTP_SERVER") or "").strip()
     smtp_port = (os.environ.get("SMTP_PORT") or "").strip()
     smtp_username = (os.environ.get("SMTP_USERNAME") or "").strip()
-    smtp_password = (os.environ.get("SMTP_PASSWORD") or "").strip().replace(" ", "").strip('"').strip("'")
+    smtp_password = (
+        (os.environ.get("SMTP_PASSWORD") or "")
+        .strip()
+        .replace(" ", "")
+        .strip('"')
+        .strip("'")
+    )
     smtp_from = (os.environ.get("SMTP_FROM") or smtp_username).strip()
 
     if not smtp_server or not smtp_username or not smtp_password:
@@ -263,14 +282,18 @@ def _send_via_smtp(to_email: str, subject: str, html_content: str, plain_text: s
         return False
 
 
-def _dispatch_email(to_email: str, subject: str, html_content: str, plain_text: str = "") -> bool:
+def _dispatch_email(
+    to_email: str, subject: str, html_content: str, plain_text: str = ""
+) -> bool:
     """Dispatches email across available providers: Brevo HTTPS -> Resend HTTPS -> Standard SMTP."""
     global _last_email_error
 
     # Local Email Mode: Bypasses Brevo / external SMTP to keep emails local during testing and development
     # Defaults to false in production to ensure real emails are dispatched.
     if os.environ.get("USE_LOCAL_EMAIL", "false").lower() in ("true", "1", "yes"):
-        logger.warning(f"[LOCAL EMAIL] USE_LOCAL_EMAIL is enabled: emails are NOT being sent! To: {to_email} | Subject: {subject}")
+        logger.warning(
+            f"[LOCAL EMAIL] USE_LOCAL_EMAIL is enabled: emails are NOT being sent! To: {to_email} | Subject: {subject}"
+        )
         return True
 
     # 1. Brevo HTTPS API (Port 443 - zero credit card, 300 free emails/day)
@@ -496,7 +519,9 @@ def send_login_alert_email(to_email, user_name, ip_address) -> bool:
     if _is_sync_mode():
         return _send_login_alert_email_sync(to_email, user_name, ip_address)
     try:
-        _email_executor.submit(_send_login_alert_email_sync, to_email, user_name, ip_address)
+        _email_executor.submit(
+            _send_login_alert_email_sync, to_email, user_name, ip_address
+        )
         return True
     except Exception as e:
         logger.exception(f"Failed to submit login-alert email to thread pool: {e}")

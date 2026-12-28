@@ -1,6 +1,7 @@
 import hashlib
 import json
 import sqlite3
+from storage import db_engine
 from io import BytesIO
 from pathlib import Path
 
@@ -15,7 +16,7 @@ class AttachmentService:
         self._ensure_columns()
 
     def _connect(self):
-        connection = sqlite3.connect(self.db_path)
+        connection = db_engine.connect(self.db_path)
         connection.row_factory = sqlite3.Row
         return connection
 
@@ -75,7 +76,9 @@ class AttachmentService:
         matching_other_complaint=None,
     ):
         flags = []
-        file_sha256 = sha256_hash or (hashlib.sha256(content_bytes).hexdigest() if content_bytes else None)
+        file_sha256 = sha256_hash or (
+            hashlib.sha256(content_bytes).hexdigest() if content_bytes else None
+        )
         if matching_other_complaint:
             flags.append("REUSED")
         elif file_sha256 and complaint_id:
@@ -91,7 +94,7 @@ class AttachmentService:
             dt_str = str(exif_taken_at).strip()
             if " " in dt_str:
                 d_part, t_part = dt_str.split(" ", 1)
-                clean_dt = f"{d_part.replace(':', '-') } {t_part}"
+                clean_dt = f"{d_part.replace(':', '-')} {t_part}"
             else:
                 clean_dt = dt_str.replace(":", "-")
             exif_dt = parse_date(clean_dt)
@@ -131,7 +134,9 @@ class AttachmentService:
         # Script execution payload inspection
         content_preview = file_bytes[:2048].lower()
         if any(tag in content_preview for tag in (b"<script", b"<?php", b"<%")):
-            raise ValueError("File content contains prohibited executable script elements.")
+            raise ValueError(
+                "File content contains prohibited executable script elements."
+            )
 
         existing = self.list_attachments(complaint_id)
         if len(existing) >= 20:
@@ -146,6 +151,7 @@ class AttachmentService:
         if ext in ("jpg", "jpeg"):
             try:
                 from PIL import Image
+
                 img = Image.open(BytesIO(file_bytes))
                 exif = img.getexif()
                 if exif:

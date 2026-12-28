@@ -12,9 +12,9 @@ class ConnectionManager:
     """Manages active WebSocket connections per user and role for real-time notification broadcasting."""
 
     def __init__(self):
-        self.active_connections: Dict[str, Set[WebSocket]] = (
-            {}
-        )  # target (user_id or role_lower) -> set(WebSocket)
+        self.active_connections: Dict[
+            str, Set[WebSocket]
+        ] = {}  # target (user_id or role_lower) -> set(WebSocket)
         self._loop = None  # server event loop, captured at startup via set_loop()
 
     def set_loop(self, loop):
@@ -71,7 +71,9 @@ class ConnectionManager:
                     loop = None
 
         if loop is None or loop.is_closed():
-            logger.debug(f"WS push to '{target_id}' deferred: no active event loop running.")
+            logger.debug(
+                f"WS push to '{target_id}' deferred: no active event loop running."
+            )
             return
 
         try:
@@ -122,5 +124,6 @@ class ConnectionManager:
                 loop.run_until_complete(self.broadcast_all(message))
         except Exception as err:
             logger.warning(f"WS broadcast_sync failed: {err}")
+
 
 manager = ConnectionManager()

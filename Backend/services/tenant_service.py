@@ -1,16 +1,20 @@
-"""Campus Pulse — Multi-Tenant SaaS Platform & Feature Entitlement Service
+"""Colleges on the platform (multi-tenant).
 
-Manages:
-1. Central Platform Database (institutes, packages, feature entitlements, platform audit logs, Super Admin OTPs).
-2. Physical Isolation of Tenant Databases (each institute has its own SQLite DB at storage/institutes/{inst_id}.db).
-3. Super Admin Email-Verified Activation & Deactivation (cryptographic OTPs, zero data loss, token revocation).
-4. Central Feature Gatekeeping (Basic, Intermediate, Premium, and Custom packages).
+Handles:
+1. The platform database: colleges, plans, features, platform audit log and
+   super admin codes.
+2. One separate database per college.
+3. Turning a college off or on again, after the super admin confirms with an
+   emailed code. No data is lost, and old logins are cancelled.
+4. Which features each plan (Basic, Intermediate, Premium, Custom) can use.
 """
 
 import os
 import sqlite3
+from storage import db_engine
 import hashlib
 import secrets
+import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Dict, List, Optional, Any
@@ -119,7 +123,11 @@ class TenantService:
     """Central Platform Service managing institutes, isolated tenant databases,
     package entitlements, and email-verified activation/deactivation."""
 
-    def __init__(self, platform_db_path: str = "storage/platform.db", institutes_dir: str = "storage/institutes"):
+    def __init__(
+        self,
+        platform_db_path: str = "storage/platform.db",
+        institutes_dir: str = "storage/institutes",
+    ):
         self.platform_db_path = Path(platform_db_path)
         self.institutes_dir = Path(institutes_dir)
         self.institutes_dir.mkdir(parents=True, exist_ok=True)
@@ -127,7 +135,7 @@ class TenantService:
 
     def _connect_platform(self) -> sqlite3.Connection:
         self.platform_db_path.parent.mkdir(parents=True, exist_ok=True)
-        conn = sqlite3.connect(str(self.platform_db_path))
+        conn = db_engine.connect(str(self.platform_db_path))
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys = ON;")
         return conn
@@ -221,8 +229,13 @@ class TenantService:
             if cur.fetchone()["count"] == 0:
                 for pkg_id, pkg_info in STANDARD_PACKAGES.items():
                     cur.execute(
-                        "INSERT INTO packages (package_id, name, tier, description) VALUES (?, ?, ?, ?)",
-                        (pkg_id, pkg_info["name"], pkg_info["tier"], pkg_info["description"]),
+                        "INSERT OR IGNORE INTO packages (package_id, name, tier, description) VALUES (?, ?, ?, ?)",
+                        (
+                            pkg_id,
+                            pkg_info["name"],
+                            pkg_info["tier"],
+                            pkg_info["description"],
+                        ),
                     )
                     for feat in pkg_info["features"]:
                         cur.execute(
@@ -231,18 +244,25 @@ class TenantService:
                         )
                 # Also insert Custom package placeholder
                 cur.execute(
-                    "INSERT INTO packages (package_id, name, tier, description) VALUES (?, ?, ?, ?)",
-                    (PACKAGE_CUSTOM, "Custom Package", "custom", "Tailored per-institute feature entitlement package."),
+                    "INSERT OR IGNORE INTO packages (package_id, name, tier, description) VALUES (?, ?, ?, ?)",
+                    (
+                        PACKAGE_CUSTOM,
+                        "Custom Package",
+                        "custom",
+                        "Tailored per-institute feature entitlement package.",
+                    ),
                 )
 
             # Ensure default baseline institution exists (INST_ABC)
-            cur.execute("SELECT COUNT(*) as count FROM institutes WHERE institution_id = 'INST_ABC'")
+            cur.execute(
+                "SELECT COUNT(*) as count FROM institutes WHERE institution_id = 'INST_ABC'"
+            )
             if cur.fetchone()["count"] == 0:
                 now = now_string()
                 default_db = str(self.institutes_dir / "INST_ABC.db")
                 cur.execute(
                     """
-                    INSERT INTO institutes (
+                    INSERT OR IGNORE INTO institutes (
                         institution_id, name, code, status, admin_name, admin_email,
                         contact_info, package_id, database_path, created_at, updated_at
                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -263,9 +283,7 @@ class TenantService:
                 )
             conn.commit()
 
-    # =========================================================================
-    # TENANT DATABASE ROUTING & PROVISIONING
-    # =========================================================================
+    # Tenant database routing and provisioning
 
     def get_tenant_db_path(self, institution_id: Optional[str] = None) -> str:
         """Resolves the physical SQLite database path for a given institution ID.
@@ -295,14 +313,15 @@ class TenantService:
         db_path_str = str(db_path.resolve())
 
         from services.auth_service import AuthService
+
         # Initializing AuthService on this database creates the full schema, baseline tables & migrations
         AuthService(db_path=db_path_str)
-        logger.info(f"Provisioned and migrated isolated tenant DB for {institution_id} at {db_path_str}")
+        logger.info(
+            f"Provisioned and migrated isolated tenant DB for {institution_id} at {db_path_str}"
+        )
         return db_path_str
 
-    # =========================================================================
-    # INSTITUTION MANAGEMENT
-    # =========================================================================
+    # Institution management
 
     def onboard_institution(
         self,
@@ -328,8 +347,11 @@ class TenantService:
 
         # Validate password complexity upfront before provisioning
         from utils.passwords import validate_password_complexity
+
         if not validate_password_complexity(admin_password):
-            raise ValueError("Admin password does not meet complexity requirements (min 8 chars, uppercase, lowercase, digit, special char).")
+            raise ValueError(
+                "Admin password does not meet complexity requirements (min 8 chars, uppercase, lowercase, digit, special char)."
+            )
 
         if clean_pkg not in STANDARD_PACKAGES and clean_pkg != PACKAGE_CUSTOM:
             clean_pkg = PACKAGE_INTERMEDIATE
@@ -339,9 +361,13 @@ class TenantService:
 
         with self._connect_platform() as conn:
             # Check code uniqueness
-            row = conn.execute("SELECT institution_id FROM institutes WHERE code = ?", (clean_code,)).fetchone()
+            row = conn.execute(
+                "SELECT institution_id FROM institutes WHERE code = ?", (clean_code,)
+            ).fetchone()
             if row:
-                raise ValueError(f"Institution with code '{clean_code}' already exists.")
+                raise ValueError(
+                    f"Institution with code '{clean_code}' already exists."
+                )
 
             # Provision the tenant database
             db_path = self.provision_tenant_database(institution_id)
@@ -388,13 +414,21 @@ class TenantService:
                 INSERT INTO platform_audit_logs (log_id, actor_email, action, institution_id, details, timestamp)
                 VALUES (?, ?, ?, ?, ?, ?)
                 """,
-                (generate_id("AUD"), "superadmin@campuspulse.edu", "ONBOARD_INSTITUTE", institution_id, f"Onboarded {clean_name} ({clean_code}) with package {clean_pkg}", now),
+                (
+                    generate_id("AUD"),
+                    "superadmin@campuspulse.edu",
+                    "ONBOARD_INSTITUTE",
+                    institution_id,
+                    f"Onboarded {clean_name} ({clean_code}) with package {clean_pkg}",
+                    now,
+                ),
             )
             conn.commit()
 
         # Initialize the Administrator inside the newly provisioned tenant DB
         from utils.passwords import hash_password
-        tenant_conn = sqlite3.connect(db_path)
+
+        tenant_conn = db_engine.connect(db_path)
         try:
             tenant_conn.execute("PRAGMA foreign_keys = ON;")
             admin_uid = f"USR_ADMIN_{clean_code}"
@@ -421,13 +455,17 @@ class TenantService:
         finally:
             tenant_conn.close()
 
-        logger.info(f"Successfully onboarded {clean_name} [{institution_id}] with isolated DB: {db_path}")
+        logger.info(
+            f"Successfully onboarded {clean_name} [{institution_id}] with isolated DB: {db_path}"
+        )
         return self.get_institution(institution_id)
 
     def list_institutions(self) -> List[Dict[str, Any]]:
         """Returns all registered institutions with package information."""
         with self._connect_platform() as conn:
-            rows = conn.execute("SELECT * FROM institutes ORDER BY created_at DESC").fetchall()
+            rows = conn.execute(
+                "SELECT * FROM institutes ORDER BY created_at DESC"
+            ).fetchall()
             result = []
             for r in rows:
                 d = dict(r)
@@ -439,7 +477,9 @@ class TenantService:
         """Fetches metadata for a single institution."""
         clean_id = institution_id.strip().upper()
         with self._connect_platform() as conn:
-            row = conn.execute("SELECT * FROM institutes WHERE institution_id = ?", (clean_id,)).fetchone()
+            row = conn.execute(
+                "SELECT * FROM institutes WHERE institution_id = ?", (clean_id,)
+            ).fetchone()
             if not row:
                 return None
             data = dict(row)
@@ -450,40 +490,47 @@ class TenantService:
         """Checks if an institution's service access is currently Active."""
         clean_id = institution_id.strip().upper()
         with self._connect_platform() as conn:
-            row = conn.execute("SELECT status FROM institutes WHERE institution_id = ?", (clean_id,)).fetchone()
+            row = conn.execute(
+                "SELECT status FROM institutes WHERE institution_id = ?", (clean_id,)
+            ).fetchone()
             if not row:
                 return False
             return str(row["status"]).lower() == "active"
 
-    # =========================================================================
-    # PACKAGE & FEATURE ENTITLEMENT ENGINE
-    # =========================================================================
+    # Package and feature entitlement engine
 
     def list_packages(self) -> List[Dict[str, Any]]:
         """Returns standard packages and their feature entitlements."""
         res = []
         for pkg_id, p_info in STANDARD_PACKAGES.items():
-            res.append({
-                "package_id": pkg_id,
-                "name": p_info["name"],
-                "tier": p_info["tier"],
-                "description": p_info["description"],
-                "features": list(p_info["features"]),
-            })
-        res.append({
-            "package_id": PACKAGE_CUSTOM,
-            "name": "Custom Package",
-            "tier": "custom",
-            "description": "Tailored feature entitlements configured per institute.",
-            "features": ALL_FEATURES,
-        })
+            res.append(
+                {
+                    "package_id": pkg_id,
+                    "name": p_info["name"],
+                    "tier": p_info["tier"],
+                    "description": p_info["description"],
+                    "features": list(p_info["features"]),
+                }
+            )
+        res.append(
+            {
+                "package_id": PACKAGE_CUSTOM,
+                "name": "Custom Package",
+                "tier": "custom",
+                "description": "Tailored feature entitlements configured per institute.",
+                "features": ALL_FEATURES,
+            }
+        )
         return res
 
     def get_institution_features(self, institution_id: str) -> List[str]:
         """Resolves active features for an institution based on package + overrides."""
         clean_id = institution_id.strip().upper()
         with self._connect_platform() as conn:
-            row = conn.execute("SELECT package_id FROM institutes WHERE institution_id = ?", (clean_id,)).fetchone()
+            row = conn.execute(
+                "SELECT package_id FROM institutes WHERE institution_id = ?",
+                (clean_id,),
+            ).fetchone()
             if not row:
                 return []
             pkg_id = row["package_id"]
@@ -525,7 +572,9 @@ class TenantService:
         now = now_string()
 
         with self._connect_platform() as conn:
-            row = conn.execute("SELECT * FROM institutes WHERE institution_id = ?", (clean_id,)).fetchone()
+            row = conn.execute(
+                "SELECT * FROM institutes WHERE institution_id = ?", (clean_id,)
+            ).fetchone()
             if not row:
                 raise ValueError("Institution not found.")
 
@@ -550,16 +599,21 @@ class TenantService:
                 INSERT INTO platform_audit_logs (log_id, actor_email, action, institution_id, details, timestamp)
                 VALUES (?, ?, ?, ?, ?, ?)
                 """,
-                (generate_id("AUD"), actor_email, "UPDATE_PACKAGE", clean_id, f"Package set to {clean_pkg}", now),
+                (
+                    generate_id("AUD"),
+                    actor_email,
+                    "UPDATE_PACKAGE",
+                    clean_id,
+                    f"Package set to {clean_pkg}",
+                    now,
+                ),
             )
             conn.commit()
 
         logger.info(f"Updated package for {clean_id} to {clean_pkg}")
         return self.get_institution(clean_id)
 
-    # =========================================================================
-    # EMAIL-VERIFIED ACTIVATION / DEACTIVATION (Rule 11)
-    # =========================================================================
+    # Turning a college on or off (confirmed by email)
 
     def request_status_otp(
         self,
@@ -590,7 +644,9 @@ class TenantService:
         code_hash = hashlib.sha256((otp_code + salt).encode("utf-8")).hexdigest()
 
         # 10-minute expiry
-        expires_at = (datetime.now(timezone.utc) + timedelta(minutes=10)).strftime("%Y-%m-%d %H:%M:%S")
+        expires_at = (datetime.now(timezone.utc) + timedelta(minutes=10)).strftime(
+            "%Y-%m-%d %H:%M:%S"
+        )
         now = now_string()
         otp_id = generate_id("OTP")
 
@@ -607,11 +663,24 @@ class TenantService:
                     attempts, expires_at, used, created_at
                 ) VALUES (?, ?, ?, ?, ?, ?, 0, ?, 0, ?)
                 """,
-                (otp_id, clean_id, clean_act, superadmin_email.strip().lower(), code_hash, salt, expires_at, now),
+                (
+                    otp_id,
+                    clean_id,
+                    clean_act,
+                    superadmin_email.strip().lower(),
+                    code_hash,
+                    salt,
+                    expires_at,
+                    now,
+                ),
             )
             conn.commit()
 
-        demo_mode = os.environ.get("DEMO_MODE", "").strip().lower() in ("1", "true", "yes")
+        demo_mode = os.environ.get("DEMO_MODE", "").strip().lower() in (
+            "1",
+            "true",
+            "yes",
+        )
         if demo_mode:
             # Demo inboxes do not exist, so the code is shown on screen instead of emailed.
             message = "Demo mode: no email is sent. Use the code shown below. It expires in 10 minutes."
@@ -623,13 +692,19 @@ class TenantService:
                 superadmin_email,
                 f"Code to {verb} {inst['name']}",
                 f"Your verification code to {verb} <strong>{inst['name']}</strong> ({clean_id}) is "
-                f"<strong style=\"font-size:20px;letter-spacing:4px\">{otp_code}</strong>. "
+                f'<strong style="font-size:20px;letter-spacing:4px">{otp_code}</strong>. '
                 "It expires in 10 minutes. If you did not request this, ignore this email.",
             )
             if not sent:
-                logger.error(f"Could not email {clean_act} verification code for institution {clean_id}: email is not configured or failed.")
-                raise ValueError("Could not send the verification email. Check the email settings on the server.")
-            logger.info(f"Dispatched {clean_act.upper()} verification code to {superadmin_email} for institution {clean_id}")
+                logger.error(
+                    f"Could not email {clean_act} verification code for institution {clean_id}: email is not configured or failed."
+                )
+                raise ValueError(
+                    "Could not send the verification email. Check the email settings on the server."
+                )
+            logger.info(
+                f"Dispatched {clean_act.upper()} verification code to {superadmin_email} for institution {clean_id}"
+            )
             message = f"Verification code sent to {superadmin_email}. Code expires in 10 minutes."
 
         return {
@@ -640,7 +715,9 @@ class TenantService:
             "institution_id": clean_id,
             "action": clean_act,
             # Test helper exposure only if running under pytest
-            "_dev_otp": otp_code if os.environ.get("PYTEST_CURRENT_TEST") or os.environ.get("TESTING") else None,
+            "_dev_otp": otp_code
+            if os.environ.get("PYTEST_CURRENT_TEST") or os.environ.get("TESTING")
+            else None,
         }
 
     def confirm_status_change(
@@ -670,20 +747,34 @@ class TenantService:
             )
             otp_row = cur.fetchone()
             if not otp_row:
-                raise ValueError("No active verification code found. Please request a new one.")
+                raise ValueError(
+                    "No active verification code found. Please request a new one."
+                )
 
             if otp_row["attempts"] >= 5:
-                cur.execute("UPDATE superadmin_otps SET used = 1 WHERE otp_id = ?", (otp_row["otp_id"],))
+                cur.execute(
+                    "UPDATE superadmin_otps SET used = 1 WHERE otp_id = ?",
+                    (otp_row["otp_id"],),
+                )
                 conn.commit()
-                raise ValueError("Too many failed attempts. Verification code invalidated.")
+                raise ValueError(
+                    "Too many failed attempts. Verification code invalidated."
+                )
 
             if otp_row["expires_at"] < now_dt:
-                cur.execute("UPDATE superadmin_otps SET used = 1 WHERE otp_id = ?", (otp_row["otp_id"],))
+                cur.execute(
+                    "UPDATE superadmin_otps SET used = 1 WHERE otp_id = ?",
+                    (otp_row["otp_id"],),
+                )
                 conn.commit()
-                raise ValueError("Verification code has expired. Please request a new one.")
+                raise ValueError(
+                    "Verification code has expired. Please request a new one."
+                )
 
             # Validate hash
-            expected_hash = hashlib.sha256((str(otp_code).strip() + otp_row["salt"]).encode("utf-8")).hexdigest()
+            expected_hash = hashlib.sha256(
+                (str(otp_code).strip() + otp_row["salt"]).encode("utf-8")
+            ).hexdigest()
             if expected_hash != otp_row["code_hash"]:
                 cur.execute(
                     "UPDATE superadmin_otps SET attempts = attempts + 1 WHERE otp_id = ?",
@@ -693,7 +784,10 @@ class TenantService:
                 raise ValueError("Invalid verification code.")
 
             # Code verified! Invalidate code
-            cur.execute("UPDATE superadmin_otps SET used = 1 WHERE otp_id = ?", (otp_row["otp_id"],))
+            cur.execute(
+                "UPDATE superadmin_otps SET used = 1 WHERE otp_id = ?",
+                (otp_row["otp_id"],),
+            )
 
             new_status = "Inactive" if clean_act == "deactivate" else "Active"
             deact_at = now if clean_act == "deactivate" else None
@@ -704,7 +798,13 @@ class TenantService:
                 SET status = ?, updated_at = ?, deactivated_at = ?, deactivation_reason = ?
                 WHERE institution_id = ?
                 """,
-                (new_status, now, deact_at, reason if clean_act == "deactivate" else None, clean_id),
+                (
+                    new_status,
+                    now,
+                    deact_at,
+                    reason if clean_act == "deactivate" else None,
+                    clean_id,
+                ),
             )
 
             cur.execute(
@@ -723,16 +823,23 @@ class TenantService:
             )
             conn.commit()
 
-        logger.info(f"Institution {clean_id} status changed to {new_status} by {superadmin_email}")
+        logger.info(
+            f"Institution {clean_id} status changed to {new_status} by {superadmin_email}"
+        )
         return self.get_institution(clean_id)
 
 
 # Global singleton factory
 _tenant_service: Optional[TenantService] = None
+# Requests run on several threads; without the lock the first burst of requests
+# after start-up could each build the service and seed the same rows at once.
+_tenant_service_lock = threading.Lock()
 
 
 def get_tenant_service() -> TenantService:
     global _tenant_service
     if _tenant_service is None:
-        _tenant_service = TenantService()
+        with _tenant_service_lock:
+            if _tenant_service is None:
+                _tenant_service = TenantService()
     return _tenant_service

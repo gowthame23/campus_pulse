@@ -1,5 +1,6 @@
 import json
 import sqlite3
+from storage import db_engine
 from pathlib import Path
 
 from utils.helper import generate_id, now_string
@@ -35,13 +36,11 @@ class GlobalSearchService:
         self.reindex_all()
 
     def _connect(self):
-        conn = sqlite3.connect(self.db_path)
+        conn = db_engine.connect(self.db_path)
         conn.row_factory = sqlite3.Row
         return conn
 
-    # ==========================================
-    # 1. AUTOMATIC INDEX REBUILDER
-    # ==========================================
+    # 1. Automatic index rebuilder
     def reindex_all(self, performer_id="system"):
         now = now_string()
         with self._connect() as conn:
@@ -226,10 +225,10 @@ class GlobalSearchService:
 
         return {"message": "Search index rebuilt successfully."}
 
-    # ==========================================
-    # 2. SEARCH & SUGGESTIONS ENGINE
-    # ==========================================
-    def _build_visibility_clause(self, conn, user_role, user_id, user_department_id, user_location_id):
+    # 2. Search and suggestions engine
+    def _build_visibility_clause(
+        self, conn, user_role, user_id, user_department_id, user_location_id
+    ):
         if (user_role or "").lower() == "administrator":
             return "", []
 
@@ -239,25 +238,40 @@ class GlobalSearchService:
         if user_id:
             u_r = (user_role or "").lower()
             if u_r == "app_manager":
-                rows = conn.execute("SELECT location_id FROM locations WHERE app_manager_id = ?", (user_id,)).fetchall()
+                rows = conn.execute(
+                    "SELECT location_id FROM locations WHERE app_manager_id = ?",
+                    (user_id,),
+                ).fetchall()
                 loc_ids.extend([r["location_id"] for r in rows])
-                sp_row = conn.execute("SELECT assigned_locations FROM staff_profiles WHERE user_id = ?", (user_id,)).fetchone()
+                sp_row = conn.execute(
+                    "SELECT assigned_locations FROM staff_profiles WHERE user_id = ?",
+                    (user_id,),
+                ).fetchone()
                 if sp_row and sp_row["assigned_locations"]:
                     try:
                         loc_ids.extend(json.loads(sp_row["assigned_locations"]) or [])
                     except Exception:
                         pass
             elif u_r == "location_in_charge":
-                rows = conn.execute("SELECT location_id FROM locations WHERE in_charge_id = ?", (user_id,)).fetchall()
+                rows = conn.execute(
+                    "SELECT location_id FROM locations WHERE in_charge_id = ?",
+                    (user_id,),
+                ).fetchall()
                 loc_ids.extend([r["location_id"] for r in rows])
-                sp_row = conn.execute("SELECT assigned_locations FROM staff_profiles WHERE user_id = ?", (user_id,)).fetchone()
+                sp_row = conn.execute(
+                    "SELECT assigned_locations FROM staff_profiles WHERE user_id = ?",
+                    (user_id,),
+                ).fetchone()
                 if sp_row and sp_row["assigned_locations"]:
                     try:
                         loc_ids.extend(json.loads(sp_row["assigned_locations"]) or [])
                     except Exception:
                         pass
             elif u_r == "coordinator":
-                asgns = conn.execute("SELECT department_id FROM coordinator_assignments WHERE coordinator_id = ? AND (status IS NULL OR status = 'Active')", (user_id,)).fetchall()
+                asgns = conn.execute(
+                    "SELECT department_id FROM coordinator_assignments WHERE coordinator_id = ? AND (status IS NULL OR status = 'Active')",
+                    (user_id,),
+                ).fetchall()
                 dept_ids.extend([a["department_id"] for a in asgns])
 
         loc_ids = list(set([l for l in loc_ids if l]))
@@ -273,7 +287,9 @@ class GlobalSearchService:
 
         if dept_ids:
             dept_ph = ",".join(["?"] * len(dept_ids))
-            vis_branches.append(f"(visibility = 'Department' AND department_id IN ({dept_ph}))")
+            vis_branches.append(
+                f"(visibility = 'Department' AND department_id IN ({dept_ph}))"
+            )
             params.extend(dept_ids)
         elif user_department_id:
             vis_branches.append("(visibility = 'Department' AND department_id = ?)")
@@ -281,7 +297,9 @@ class GlobalSearchService:
 
         if loc_ids:
             loc_ph = ",".join(["?"] * len(loc_ids))
-            vis_branches.append(f"(visibility = 'Hostel' AND location_id IN ({loc_ph}))")
+            vis_branches.append(
+                f"(visibility = 'Hostel' AND location_id IN ({loc_ph}))"
+            )
             params.extend(loc_ids)
         elif user_location_id:
             vis_branches.append("(visibility = 'Hostel' AND location_id = ?)")
@@ -291,8 +309,14 @@ class GlobalSearchService:
         return clause, params
 
     def search(
-        self, query, entity_type=None, user_role="student", user_id=None,
-        user_department_id=None, user_location_id=None, limit=50
+        self,
+        query,
+        entity_type=None,
+        user_role="student",
+        user_id=None,
+        user_department_id=None,
+        user_location_id=None,
+        limit=50,
     ):
         if not query or not query.strip():
             return []
@@ -327,7 +351,15 @@ class GlobalSearchService:
 
         return results
 
-    def get_suggestions(self, query, user_role="student", user_id=None, user_department_id=None, user_location_id=None, limit=10):
+    def get_suggestions(
+        self,
+        query,
+        user_role="student",
+        user_id=None,
+        user_department_id=None,
+        user_location_id=None,
+        limit=10,
+    ):
         if not query or not query.strip():
             return []
 
@@ -348,9 +380,7 @@ class GlobalSearchService:
             rows = conn.execute(sql, params).fetchall()
             return [dict(r) for r in rows]
 
-    # ==========================================
-    # 3. SEARCH HISTORY & SAVED SEARCHES
-    # ==========================================
+    # 3. Search history and saved searches
     def get_history(self, user_id):
         with self._connect() as conn:
             return [

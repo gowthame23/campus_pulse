@@ -30,9 +30,9 @@ SLA_REMINDER_FRACTIONS = (0.5, 0.9)
 MAX_BLOCKED_HOURS = 72
 
 # Complaint Lifecycle Statuses — 3 Canonical States: Complaint Raised, Going On, Fixed
-STATUS_RAISED = "Complaint Raised"                  # New / Filed by student
-STATUS_GOING_ON = "Going On"                        # In Progress / Work started by coordinator
-STATUS_FIXED = "Fixed"                              # Fixed / Work done by coordinator
+STATUS_RAISED = "Complaint Raised"  # New / Filed by student
+STATUS_GOING_ON = "Going On"  # In Progress / Work started by coordinator
+STATUS_FIXED = "Fixed"  # Fixed / Work done by coordinator
 
 STATUS_STARRED = STATUS_RAISED
 STATUS_DONE = STATUS_FIXED
@@ -59,24 +59,44 @@ STATUS_CANCELLATION_REQUESTED = "Cancellation Requested"
 # Legacy status compatibility: old 'Resolved' rows are treated as 'Fixed'
 STATUS_LEGACY_RESOLVED = STATUS_FIXED
 
+
 def normalize_status(status: str) -> str:
     """Normalize any legacy or incoming status string to one of the 3 canonical statuses:
     'Complaint Raised', 'Going On', 'Fixed'."""
     if not status:
         return STATUS_RAISED
     s = str(status).strip()
-    if s in (STATUS_RAISED, STATUS_GOING_ON, STATUS_FIXED, STATUS_CANCELLED, STATUS_REJECTED, "Admin Review", "Waiting for Parts", "Pending Warden Verification", "Waiting for Verification", "Closed", "Closed (Auto Closed)"):
+    if s in (
+        STATUS_RAISED,
+        STATUS_GOING_ON,
+        STATUS_FIXED,
+        STATUS_CANCELLED,
+        STATUS_REJECTED,
+        "Admin Review",
+        "Waiting for Parts",
+        "Pending Warden Verification",
+        "Waiting for Verification",
+        "Closed",
+        "Closed (Auto Closed)",
+    ):
         return s
     s_lower = s.lower()
-    if any(k in s_lower for k in ("raised", "submitted", "pending", "awaiting", "starred", "new")):
+    if any(
+        k in s_lower
+        for k in ("raised", "submitted", "pending", "awaiting", "starred", "new")
+    ):
         return STATUS_RAISED
-    if any(k in s_lower for k in ("fixed", "closed", "auto closed", "resolved", "verified", "done")):
+    if any(
+        k in s_lower
+        for k in ("fixed", "closed", "auto closed", "resolved", "verified", "done")
+    ):
         return STATUS_FIXED
     if "cancel" in s_lower:
         return STATUS_CANCELLED
     if "reject" in s_lower:
         return STATUS_REJECTED
     return STATUS_GOING_ON
+
 
 # Status Categories
 INACTIVE_STATUSES = (
@@ -106,13 +126,13 @@ SLA_ACTIVE_STATUSES = (
 # Inactivity and Auto-Close Parameters
 AUTO_CLOSE_HOURS = 48
 AUTO_CLOSE_REMINDER_HOURS = 24
-AFFECTED_CONFIRM_AFTER_HOURS = 24       # after this, any affected student may confirm
-AFFECTED_PRIORITY_THRESHOLD = 10        # "I am affected" count that raises priority one level
+AFFECTED_CONFIRM_AFTER_HOURS = 24  # after this, any affected student may confirm
+AFFECTED_PRIORITY_THRESHOLD = 10  # "I am affected" count that raises priority one level
 MAX_REOPENS = 3
 SPOT_CHECK_RATE = 0.10
 PHOTO_SKIP_STREAK_LIMIT = 2
 
-# Preset Progress Note Codes (one-tap for coordinator, localized per viewer language)
+# Preset Progress Note Codes (one-tap for coordinator)
 PRESET_PROGRESS_NOTES = {
     "PART_ORDERED": "Parts ordered / Waiting for spare parts",
     "COME_BACK_TOMORROW": "Work in progress; will return tomorrow",
@@ -168,6 +188,7 @@ def get_role_display_name(role: str) -> str:
         return ""
     clean = str(role).strip().lower()
     return ROLE_DISPLAY_NAMES.get(clean, clean.capitalize())
+
 
 # Category to Default Priority Map
 CATEGORY_PRIORITY_MAP = {
@@ -251,7 +272,6 @@ def is_category_priority_enabled() -> bool:
     Defaults to False. Enable by setting CATEGORY_PRIORITY_ENABLED to 'true', '1', or 'yes'.
     """
     import os
+
     val = os.getenv("CATEGORY_PRIORITY_ENABLED", "false").strip().lower()
     return val in ("true", "1", "yes")
-
-

@@ -62,4 +62,3 @@ class Department:
             data.get("archived_by"),
             data.get("description"),
         )
-

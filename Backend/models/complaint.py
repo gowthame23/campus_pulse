@@ -1,22 +1,9 @@
 from core.constants import (
     AUTO_CLOSE_HOURS,
-    STATUS_ADMIN_REVIEW,
-    STATUS_ASSIGNED,
-    STATUS_AUTO_CLOSED,
-    STATUS_BLOCKED,
-    STATUS_CANCELLED,
-    STATUS_CANCELLATION_REQUESTED,
-    STATUS_CLOSED,
-    STATUS_IN_PROGRESS,
-    STATUS_PENDING_WARDEN,
-    STATUS_REJECTED,
-    STATUS_REOPENED,
-    STATUS_SUBMITTED,
-    STATUS_WAITING_STUDENT,
     normalize_priority,
     normalize_status,
 )
-from utils.helper import add_days_string, generate_id, now_string
+from utils.helper import generate_id, now_string
 
 
 class Complaint:

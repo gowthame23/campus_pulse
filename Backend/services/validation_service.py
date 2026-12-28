@@ -10,7 +10,9 @@ class ValidationService:
     def __init__(self, auth_service: AuthService):
         self.auth_service = auth_service
 
-    def validate_unique_department_name(self, name: str, exclude_id: str = None, location_id: str = None):
+    def validate_unique_department_name(
+        self, name: str, exclude_id: str = None, location_id: str = None
+    ):
         """Checks if a department with the given name already exists across campus (case and whitespace insensitive)."""
         normalized_name = " ".join(name.strip().split()).lower()
         for dept in self.auth_service.list_departments():
@@ -18,7 +20,9 @@ class ValidationService:
             if dept_normalized == normalized_name:
                 if exclude_id and dept.department_id == exclude_id:
                     continue
-                logger.warning(f"Duplicate department name detected across campus: {name}")
+                logger.warning(
+                    f"Duplicate department name detected across campus: {name}"
+                )
                 raise HTTPException(
                     status_code=status.HTTP_409_CONFLICT,
                     detail=f'Department "{name.strip()}" already exists. Department names must be unique across campus.',

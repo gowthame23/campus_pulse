@@ -1,4 +1,5 @@
 import sqlite3
+from storage import db_engine
 from pathlib import Path
 
 from utils.helper import generate_id, now_string
@@ -21,7 +22,7 @@ class FeedbackService:
         self._ensure_seeds()
 
     def _connect(self):
-        conn = sqlite3.connect(self.db_path)
+        conn = db_engine.connect(self.db_path)
         conn.row_factory = sqlite3.Row
         return conn
 
@@ -117,9 +118,7 @@ class FeedbackService:
                     (generate_id("RES"), fid, now),
                 )
 
-    # ==========================================
-    # 1. TEMPLATES & QUESTIONS API
-    # ==========================================
+    # 1. Templates and questions API
     def list_templates(self, feedback_type=None):
         query = "SELECT * FROM feedback_templates WHERE active = 1"
         params = []
@@ -178,9 +177,7 @@ class FeedbackService:
                 ).fetchall()
             ]
 
-    # ==========================================
-    # 2. FEEDBACK SUBMISSIONS
-    # ==========================================
+    # 2. Feedback submissions
     def submit_feedback(
         self,
         feedback_type,
@@ -213,7 +210,9 @@ class FeedbackService:
             for p in self.list_pending_services(submitted_by)
         }
         if (feedback_type, reference_id.strip()) not in eligible:
-            raise ValueError("Feedback can only be submitted for your own closed complaints.")
+            raise ValueError(
+                "Feedback can only be submitted for your own closed complaints."
+            )
 
         with self._connect() as conn:
             assigned_to = conn.execute(
@@ -394,7 +393,9 @@ class FeedbackService:
 
         if q:
             term = f"%{q.strip()}%"
-            query += " AND (f.title LIKE ? OR f.comments LIKE ? OR f.reference_id LIKE ?)"
+            query += (
+                " AND (f.title LIKE ? OR f.comments LIKE ? OR f.reference_id LIKE ?)"
+            )
             params.extend([term, term, term])
 
         query += " ORDER BY f.submitted_at DESC"
@@ -436,9 +437,7 @@ class FeedbackService:
 
         return self.get_feedback(feedback_id)
 
-    # ==========================================
-    # 3. ANALYTICS & PENDING SERVICES
-    # ==========================================
+    # 3. Analytics and pending services
     def get_analytics(self):
         with self._connect() as conn:
             total = conn.execute(
@@ -466,12 +465,14 @@ class FeedbackService:
                 "SELECT COUNT(*) FROM feedback WHERE rating <= 2 AND is_deleted = 0"
             ).fetchone()[0]
 
-            dist = {}
-            for r in range(1, 6):
-                dist[r] = conn.execute(
-                    "SELECT COUNT(*) FROM feedback WHERE rating = ? AND is_deleted = 0",
-                    (r,),
-                ).fetchone()[0]
+            # Count per rating 1-5 in one query; ratings with no feedback stay 0.
+            dist = {r: 0 for r in range(1, 6)}
+            for rating, count in conn.execute(
+                "SELECT rating, COUNT(*) FROM feedback WHERE is_deleted = 0 AND rating BETWEEN 1 AND 5 GROUP BY rating"
+            ).fetchall():
+                # 4 and 4.0 group separately but both matched "rating = 4" before
+                if rating is not None and float(rating).is_integer():
+                    dist[int(rating)] += count
 
             return {
                 "average_rating": round(float(avg_rating), 2),

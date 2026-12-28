@@ -46,7 +46,13 @@ class Location:
             p_str = str(policy).strip().lower()
             if p_str in ("everyone", "allow_all", "all", "public", "allow_everyone"):
                 policy = "everyone"
-            elif p_str in ("location_only", "allow_only_location", "restricted", "resident_only", "location"):
+            elif p_str in (
+                "location_only",
+                "allow_only_location",
+                "restricted",
+                "resident_only",
+                "location",
+            ):
                 policy = "location_only"
         else:
             policy = "location_only" if self.location_type == "Hostel" else "everyone"

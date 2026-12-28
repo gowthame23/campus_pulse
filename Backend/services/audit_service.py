@@ -2,6 +2,7 @@ import csv
 import io
 import json
 import sqlite3
+from storage import db_engine
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -32,7 +33,7 @@ class AuditService:
         self._ensure_table()
 
     def _connect(self):
-        conn = sqlite3.connect(self.db_path)
+        conn = db_engine.connect(self.db_path)
         conn.row_factory = sqlite3.Row
         return conn
 
@@ -74,20 +75,36 @@ class AuditService:
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_logs(created_at)"
             )
-            conn.execute("""
-                CREATE TRIGGER IF NOT EXISTS prevent_audit_update
-                BEFORE UPDATE ON audit_logs
-                BEGIN
-                    SELECT RAISE(ABORT, 'Audit records are append-only');
-                END
-            """)
-            conn.execute("""
-                CREATE TRIGGER IF NOT EXISTS prevent_audit_delete
-                BEFORE DELETE ON audit_logs
-                BEGIN
-                    SELECT RAISE(ABORT, 'Audit records are append-only');
-                END
-            """)
+            # Audit records are append-only: block UPDATE and DELETE in the database itself.
+            if db_engine.is_postgres():
+                conn.execute("""
+                    CREATE OR REPLACE FUNCTION public.cp_audit_append_only()
+                    RETURNS trigger LANGUAGE plpgsql AS $$
+                    BEGIN
+                        RAISE EXCEPTION 'Audit records are append-only'
+                            USING ERRCODE = 'integrity_constraint_violation';
+                    END $$
+                """)
+                for name, op in (("prevent_audit_update", "UPDATE"), ("prevent_audit_delete", "DELETE")):
+                    conn.execute(
+                        f"CREATE OR REPLACE TRIGGER {name} BEFORE {op} ON audit_logs "
+                        "FOR EACH ROW EXECUTE FUNCTION public.cp_audit_append_only()"
+                    )
+            else:
+                conn.execute("""
+                    CREATE TRIGGER IF NOT EXISTS prevent_audit_update
+                    BEFORE UPDATE ON audit_logs
+                    BEGIN
+                        SELECT RAISE(ABORT, 'Audit records are append-only');
+                    END
+                """)
+                conn.execute("""
+                    CREATE TRIGGER IF NOT EXISTS prevent_audit_delete
+                    BEFORE DELETE ON audit_logs
+                    BEGIN
+                        SELECT RAISE(ABORT, 'Audit records are append-only');
+                    END
+                """)
 
     def _sanitize(self, data):
         """Recursively removes sensitive parameters (passwords, tokens, OTPs) from audit data snapshots."""
@@ -188,9 +205,7 @@ class AuditService:
             description=f"{action} on {target_id}",
         )
 
-    # ==========================================
-    # AUDIT QUERIES
-    # ==========================================
+    # Audit queries
     def list_logs(
         self,
         user=None,
@@ -219,7 +234,7 @@ class AuditService:
                 query += " AND (description LIKE ? OR entity_id = ? OR target_id = ?)"
                 params.extend([f"%{loc_id}%", loc_id, loc_id])
             if u_role != "administrator":
-                # Safety report audit entries are administrator only per Section 3.4 & 5.5
+                # Only admins can see audit entries for safety reports
                 query += " AND LOWER(COALESCE(module, '')) NOT LIKE '%safety%' AND LOWER(COALESCE(entity_type, '')) NOT LIKE '%safety%'"
 
         if q:

@@ -6,72 +6,30 @@ without dropping or altering existing columns.
 """
 
 import sqlite3
+from storage import db_engine
 from datetime import datetime, timedelta
 from pathlib import Path
 
 from core.constants import (
     INACTIVE_STATUSES,
-    PRIORITIES,
     SLA_HOURS,
     STATUS_SUBMITTED,
     normalize_priority,
 )
-from utils.db import is_postgres_configured, get_db_connection
 from utils.logger import get_logger
 
 logger = get_logger(__name__)
 
 
-def run_postgres_migrations():
-    """Run all idempotent migrations on PostgreSQL."""
-    conn = get_db_connection()
-    try:
-        # Create schema_migrations tracking table
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS schema_migrations (
-                version VARCHAR(255) PRIMARY KEY,
-                applied_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-            );
-        """)
-        conn.commit()
-
-        # Check if 001_baseline_schema is applied
-        row = conn.execute("SELECT version FROM schema_migrations WHERE version = '001_baseline_schema';").fetchone()
-        if not row:
-            schema_file = Path(__file__).resolve().parent / "postgres_schema.sql"
-            if schema_file.exists():
-                sql_content = schema_file.read_text(encoding="utf-8")
-                raw_conn = getattr(conn, "_conn", conn)
-                with raw_conn.cursor() as cur:
-                    cur.execute(sql_content)
-                conn.execute("INSERT INTO schema_migrations (version) VALUES ('001_baseline_schema') ON CONFLICT DO NOTHING;")
-                conn.commit()
-                logger.info("Applied 001_baseline_schema (215 tables) to PostgreSQL.")
-
-        _normalize_priorities_and_deadlines(conn)
-        _reroute_warden_assigned_open_complaints(conn)
-        _migrate_translation_tables(conn)
-        conn.commit()
-        logger.info("PostgreSQL database migrations completed successfully.")
-    except Exception as err:
-        conn.rollback()
-        logger.error(f"PostgreSQL migration error: {err}")
-        raise err
-    finally:
-        conn.close()
-
-
 def run_migrations(db_path: str = "storage/campus_pulse.db"):
-    """Run all idempotent migrations on the specified database path or PostgreSQL."""
-    if is_postgres_configured():
-        return run_postgres_migrations()
+    """Run all idempotent migrations on the specified SQLite database."""
 
     db_file = Path(db_path)
     if not db_file.exists():
         # Will be created on first connection
         db_file.parent.mkdir(parents=True, exist_ok=True)
 
-    conn = sqlite3.connect(str(db_file))
+    conn = db_engine.connect(str(db_file))
     conn.row_factory = sqlite3.Row
     try:
         # Enable WAL mode for high concurrency
@@ -91,7 +49,6 @@ def run_migrations(db_path: str = "storage/campus_pulse.db"):
         _migrate_teams_and_leaves(conn)
         _migrate_emergency_tables(conn)
         _migrate_sla_configs_table(conn)
-        _migrate_translation_tables(conn)
         _migrate_location_departments_table(conn)
         _normalize_priorities_and_deadlines(conn)
         _reroute_warden_assigned_open_complaints(conn)
@@ -109,16 +66,6 @@ def run_migrations(db_path: str = "storage/campus_pulse.db"):
 
 def _get_existing_columns(conn, table_name: str) -> set:
     """Return a set of column names currently present in table_name."""
-    try:
-        if is_postgres_configured():
-            cursor = conn.execute(
-                "SELECT column_name FROM information_schema.columns WHERE table_name = %s;",
-                (table_name.lower(),)
-            )
-            rows = cursor.fetchall()
-            return {r["column_name"] if isinstance(r, dict) or hasattr(r, "__getitem__") else r[0] for r in rows}
-    except Exception:
-        pass
     cursor = conn.execute(f"PRAGMA table_info({table_name});")
     return {row["name"] for row in cursor.fetchall()}
 
@@ -651,7 +598,7 @@ def _migrate_phase5_tables(conn: sqlite3.Connection):
             INSERT OR IGNORE INTO system_settings (setting_id, setting_key, setting_value, setting_type, category, description, is_editable, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'));
         """, (s_id, s_key, s_val, s_type, s_cat, s_desc, is_edit))
-    logger.info("Phase 5 tables migration verified.")
+    logger.info("Extra tables migration verified.")
 
 
 def _migrate_teams_and_leaves(conn: sqlite3.Connection):
@@ -934,28 +881,6 @@ def _migrate_emergency_tables(conn: sqlite3.Connection):
     if "parent_id" not in loc_cols:
         conn.execute("ALTER TABLE locations ADD COLUMN parent_id TEXT NULL;")
         logger.info("Added parent_id column to locations table.")
-
-
-def _migrate_translation_tables(conn):
-    """Ensure complaint_translations table exists with compound caching index."""
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS complaint_translations (
-            translation_id TEXT PRIMARY KEY,
-            complaint_id TEXT NOT NULL,
-            source_hash TEXT NOT NULL,
-            source_language TEXT NOT NULL,
-            target_language TEXT NOT NULL,
-            translated_text TEXT NOT NULL,
-            provider TEXT NOT NULL,
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (complaint_id) REFERENCES complaints(complaint_id) ON DELETE CASCADE
-        );
-    """)
-    conn.execute("""
-        CREATE UNIQUE INDEX IF NOT EXISTS idx_translations_cache 
-        ON complaint_translations (complaint_id, source_hash, target_language);
-    """)
-    logger.info("Complaint translations schema migration verified.")
 
 
 def _migrate_location_departments_table(conn):

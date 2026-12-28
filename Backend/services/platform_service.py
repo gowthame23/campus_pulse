@@ -1,4 +1,5 @@
 import sqlite3
+from storage import db_engine
 from pathlib import Path
 from utils.helper import generate_id, now_string
 from utils.logger import get_logger
@@ -15,7 +16,7 @@ class PlatformService:
         self.ensure_seed_institutions()
 
     def _connect(self):
-        conn = sqlite3.connect(self.db_path)
+        conn = db_engine.connect(self.db_path)
         conn.row_factory = sqlite3.Row
         return conn
 
@@ -93,7 +94,9 @@ class PlatformService:
     def get_institution(self, institution_id: str):
         with self._connect() as conn:
             cursor = conn.cursor()
-            cursor.execute("SELECT * FROM institutions WHERE institution_id = ?", (institution_id,))
+            cursor.execute(
+                "SELECT * FROM institutions WHERE institution_id = ?", (institution_id,)
+            )
             row = cursor.fetchone()
             return dict(row) if row else None
 
@@ -109,7 +112,9 @@ class PlatformService:
 
     def _delete_institution(self, institution_id: str):
         with self._connect() as conn:
-            conn.execute("DELETE FROM institutions WHERE institution_id = ?", (institution_id,))
+            conn.execute(
+                "DELETE FROM institutions WHERE institution_id = ?", (institution_id,)
+            )
             conn.commit()
 
     def onboard_institution(self, data: dict, auth_service=None):
@@ -120,7 +125,9 @@ class PlatformService:
         contact_info = data.get("contact_info", "")
 
         if not name or not code or not admin_name or not admin_email:
-            raise ValueError("Institution name, code, admin_name, and admin_email are required.")
+            raise ValueError(
+                "Institution name, code, admin_name, and admin_email are required."
+            )
 
         institution_id = f"INST_{code.upper()}"
         deployment_id = f"DEP-{code.upper()}-PROD"
@@ -128,7 +135,10 @@ class PlatformService:
 
         with self._connect() as conn:
             cursor = conn.cursor()
-            cursor.execute("SELECT institution_id FROM institutions WHERE code = ?", (code.upper(),))
+            cursor.execute(
+                "SELECT institution_id FROM institutions WHERE code = ?",
+                (code.upper(),),
+            )
             if cursor.fetchone():
                 raise ValueError(f"Institution with code '{code}' already exists.")
 
@@ -192,7 +202,9 @@ class PlatformService:
                 auth_service.save_user(admin_user)
             except Exception as e:
                 self._delete_institution(institution_id)
-                raise ValueError(f"Failed to create institution administrator: {str(e)}")
+                raise ValueError(
+                    f"Failed to create institution administrator: {str(e)}"
+                )
 
         return self.get_institution(institution_id)
 
@@ -212,7 +224,9 @@ class PlatformService:
     def get_support_ticket(self, issue_id: str):
         with self._connect() as conn:
             cursor = conn.cursor()
-            cursor.execute("SELECT * FROM support_tickets WHERE issue_id = ?", (issue_id,))
+            cursor.execute(
+                "SELECT * FROM support_tickets WHERE issue_id = ?", (issue_id,)
+            )
             row = cursor.fetchone()
             return dict(row) if row else None
 
@@ -255,15 +269,23 @@ class PlatformService:
 
         return self.get_support_ticket(issue_id)
 
-    def update_support_ticket(self, issue_id: str, status: str = None, resolution_notes: str = None):
+    def update_support_ticket(
+        self, issue_id: str, status: str = None, resolution_notes: str = None
+    ):
         ticket = self.get_support_ticket(issue_id)
         if not ticket:
             raise ValueError(f"Support ticket '{issue_id}' not found.")
 
         now = now_string()
         new_status = status or ticket["status"]
-        resolved_at = now if new_status in ("Resolved", "Closed") else ticket.get("resolved_at")
-        notes = resolution_notes if resolution_notes is not None else ticket.get("resolution_notes")
+        resolved_at = (
+            now if new_status in ("Resolved", "Closed") else ticket.get("resolved_at")
+        )
+        notes = (
+            resolution_notes
+            if resolution_notes is not None
+            else ticket.get("resolution_notes")
+        )
 
         with self._connect() as conn:
             cursor = conn.cursor()

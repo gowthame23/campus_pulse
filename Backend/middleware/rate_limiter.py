@@ -1,6 +1,6 @@
 import json
 import os
-import sqlite3
+from storage import db_engine
 import time
 from collections import defaultdict
 
@@ -111,7 +111,7 @@ def check_login_lockout(ip: str, email: str, db_path: str = None) -> tuple[bool,
     cutoff = now_ts - 900  # 15 minutes window
 
     try:
-        with sqlite3.connect(path, timeout=5.0) as conn:
+        with db_engine.connect(path, timeout=5.0) as conn:
             cursor = conn.execute(
                 """
                 SELECT attempted_at FROM login_rate_limits
@@ -133,7 +133,9 @@ def check_login_lockout(ip: str, email: str, db_path: str = None) -> tuple[bool,
     return False, 0
 
 
-def record_login_attempt(ip: str, email: str, success: bool = False, db_path: str = None):
+def record_login_attempt(
+    ip: str, email: str, success: bool = False, db_path: str = None
+):
     """Record login failure or clear attempts on success across worker processes."""
     email_clean = (email or "").strip().lower()
     if not email_clean:
@@ -143,9 +145,11 @@ def record_login_attempt(ip: str, email: str, success: bool = False, db_path: st
     now_ts = time.time()
 
     try:
-        with sqlite3.connect(path, timeout=5.0) as conn:
+        with db_engine.connect(path, timeout=5.0) as conn:
             if success:
-                conn.execute("DELETE FROM login_rate_limits WHERE email = ?", (email_clean,))
+                conn.execute(
+                    "DELETE FROM login_rate_limits WHERE email = ?", (email_clean,)
+                )
                 conn.commit()
             else:
                 conn.execute(
@@ -162,8 +166,10 @@ def prune_login_rate_limits(db_path: str = None):
     path = _get_db_path(db_path)
     cutoff = time.time() - 900
     try:
-        with sqlite3.connect(path, timeout=5.0) as conn:
-            conn.execute("DELETE FROM login_rate_limits WHERE attempted_at < ?", (cutoff,))
+        with db_engine.connect(path, timeout=5.0) as conn:
+            conn.execute(
+                "DELETE FROM login_rate_limits WHERE attempted_at < ?", (cutoff,)
+            )
             conn.commit()
     except Exception as e:
         logger.warning(f"Error pruning login rate limits in SQLite: {e}")
@@ -177,7 +183,11 @@ async def rate_limit_middleware(request: Request, call_next):
         client_ip = request.client.host if request.client else "unknown"
 
         # Check per-email+IP SQLite-backed login rate limiter for /auth/login
-        if path == "/auth/login" and client_ip != "testclient" and os.environ.get("TESTING") != "1":
+        if (
+            path == "/auth/login"
+            and client_ip != "testclient"
+            and os.environ.get("TESTING") != "1"
+        ):
             try:
                 body_bytes = await request.body()
                 if body_bytes:
@@ -194,7 +204,9 @@ async def rate_limit_middleware(request: Request, call_next):
                             origin = request.headers.get("origin")
                             if origin:
                                 resp_headers["Access-Control-Allow-Origin"] = origin
-                                resp_headers["Access-Control-Allow-Credentials"] = "true"
+                                resp_headers["Access-Control-Allow-Credentials"] = (
+                                    "true"
+                                )
                             from fastapi.responses import JSONResponse
 
                             return JSONResponse(

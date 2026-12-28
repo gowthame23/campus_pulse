@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta
 
+
 class SLAService:
     DEFAULT_SLA_HOURS = {
         "URGENT": 4,
@@ -16,7 +17,9 @@ class SLAService:
         hours = self.DEFAULT_SLA_HOURS.get((priority or "NORMAL").upper(), 24)
         return base_date + timedelta(hours=hours)
 
-    def is_escalated(self, created_at_str: str, priority: str, current_status: str) -> bool:
+    def is_escalated(
+        self, created_at_str: str, priority: str, current_status: str
+    ) -> bool:
         """Checks if complaint has breached SLA resolution window."""
         if current_status in ("Resolved", "Closed", "Cancelled"):
             return False

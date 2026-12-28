@@ -3,6 +3,7 @@ Generate VAPID Key Pair for Web Push Notifications.
 Usage:
     python scripts/generate_vapid_keys.py
 """
+
 import base64
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
@@ -23,7 +24,9 @@ def generate_vapid_keys():
     print(f"VAPID_PRIVATE_KEY={private_key_b64}")
     print("VAPID_SUBJECT=mailto:admin@campuspulse.edu")
     print("----------------------------\n")
-    print("Add these variables to your Backend/.env file to enable Web Push notifications.")
+    print(
+        "Add these variables to your Backend/.env file to enable Web Push notifications."
+    )
 
 
 if __name__ == "__main__":

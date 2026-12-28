@@ -2,6 +2,7 @@ import csv
 import json
 import os
 import sqlite3
+from storage import db_engine
 from datetime import datetime
 from pathlib import Path
 
@@ -66,7 +67,7 @@ class ReportService:
         self._ensure_seeds()
 
     def _connect(self):
-        conn = sqlite3.connect(self.db_path)
+        conn = db_engine.connect(self.db_path)
         conn.row_factory = sqlite3.Row
         return conn
 
@@ -138,9 +139,7 @@ class ReportService:
                     (generate_id("VER"), doc_id, doc_path, now),
                 )
 
-    # ==========================================
-    # 1. REPORT TEMPLATES & SCHEDULES
-    # ==========================================
+    # 1. Report templates and schedules
     def list_templates(self, report_type=None):
         query = "SELECT * FROM report_templates WHERE active = 1"
         params = []
@@ -209,14 +208,20 @@ class ReportService:
             )
         return {"schedule_id": sid, "template_id": template_id, "frequency": frequency}
 
-    # ==========================================
-    # 2. ON-DEMAND REPORT GENERATION
-    # ==========================================
+    # 2. On-demand report generation
     def generate_report(
-        self, report_name, report_type, generated_by, file_format="CSV", filters=None, user=None
+        self,
+        report_name,
+        report_type,
+        generated_by,
+        file_format="CSV",
+        filters=None,
+        user=None,
     ):
         if report_type not in self.REPORT_TYPES:
-            raise ValueError(f"Invalid report type. Allowed: {', '.join(self.REPORT_TYPES)}")
+            raise ValueError(
+                f"Invalid report type. Allowed: {', '.join(self.REPORT_TYPES)}"
+            )
         rid = generate_id("RPT")
         now = now_string()
         timestamp_str = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -235,7 +240,9 @@ class ReportService:
                     u_role = (getattr(user, "role", "") or "").lower()
                     u_id = getattr(user, "user_id", generated_by)
                 elif generated_by:
-                    u_row = conn.execute("SELECT role FROM users WHERE user_id = ?", (generated_by,)).fetchone()
+                    u_row = conn.execute(
+                        "SELECT role FROM users WHERE user_id = ?", (generated_by,)
+                    ).fetchone()
                     if u_row:
                         u_role = (u_row["role"] or "").lower()
 
@@ -244,18 +251,26 @@ class ReportService:
                         dict(r)
                         for r in conn.execute(
                             "SELECT complaint_id, title, category, status, priority, created_by, created_at FROM complaints WHERE created_by = ? ORDER BY created_at DESC LIMIT 500",
-                            (u_id,)
+                            (u_id,),
                         ).fetchall()
                     ]
                 elif u_role == "location_in_charge":
-                    loc_rows = conn.execute("SELECT location_id FROM locations WHERE in_charge_id = ?", (u_id,)).fetchall()
+                    loc_rows = conn.execute(
+                        "SELECT location_id FROM locations WHERE in_charge_id = ?",
+                        (u_id,),
+                    ).fetchall()
                     loc_ids = [r["location_id"] for r in loc_rows]
                     if user and getattr(user, "location_id", None):
                         loc_ids.append(user.location_id)
-                    sp_row = conn.execute("SELECT assigned_locations FROM staff_profiles WHERE user_id = ?", (u_id,)).fetchone()
+                    sp_row = conn.execute(
+                        "SELECT assigned_locations FROM staff_profiles WHERE user_id = ?",
+                        (u_id,),
+                    ).fetchone()
                     if sp_row and sp_row["assigned_locations"]:
                         try:
-                            loc_ids.extend(json.loads(sp_row["assigned_locations"]) or [])
+                            loc_ids.extend(
+                                json.loads(sp_row["assigned_locations"]) or []
+                            )
                         except Exception:
                             pass
                     loc_ids = list(set([l for l in loc_ids if l]))
@@ -265,18 +280,26 @@ class ReportService:
                             dict(r)
                             for r in conn.execute(
                                 f"SELECT complaint_id, title, category, status, priority, created_by, created_at FROM complaints WHERE location_id IN ({placeholders}) ORDER BY created_at DESC LIMIT 500",
-                                loc_ids
+                                loc_ids,
                             ).fetchall()
                         ]
                     else:
                         rows_dict = []
                 elif u_role == "app_manager":
-                    loc_rows = conn.execute("SELECT location_id FROM locations WHERE app_manager_id = ?", (u_id,)).fetchall()
+                    loc_rows = conn.execute(
+                        "SELECT location_id FROM locations WHERE app_manager_id = ?",
+                        (u_id,),
+                    ).fetchall()
                     loc_ids = [r["location_id"] for r in loc_rows]
-                    sp_row = conn.execute("SELECT assigned_locations FROM staff_profiles WHERE user_id = ?", (u_id,)).fetchone()
+                    sp_row = conn.execute(
+                        "SELECT assigned_locations FROM staff_profiles WHERE user_id = ?",
+                        (u_id,),
+                    ).fetchone()
                     if sp_row and sp_row["assigned_locations"]:
                         try:
-                            loc_ids.extend(json.loads(sp_row["assigned_locations"]) or [])
+                            loc_ids.extend(
+                                json.loads(sp_row["assigned_locations"]) or []
+                            )
                         except Exception:
                             pass
                     if user and getattr(user, "location_id", None):
@@ -288,13 +311,16 @@ class ReportService:
                             dict(r)
                             for r in conn.execute(
                                 f"SELECT complaint_id, title, category, status, priority, created_by, created_at FROM complaints WHERE location_id IN ({placeholders}) ORDER BY created_at DESC LIMIT 500",
-                                loc_ids
+                                loc_ids,
                             ).fetchall()
                         ]
                     else:
                         rows_dict = []
                 elif u_role == "coordinator":
-                    asgn_rows = conn.execute("SELECT department_id FROM coordinator_assignments WHERE coordinator_id = ? AND (status IS NULL OR status = 'Active')", (u_id,)).fetchall()
+                    asgn_rows = conn.execute(
+                        "SELECT department_id FROM coordinator_assignments WHERE coordinator_id = ? AND (status IS NULL OR status = 'Active')",
+                        (u_id,),
+                    ).fetchall()
                     dept_ids = [r["department_id"] for r in asgn_rows]
                     if user and getattr(user, "department_id", None):
                         dept_ids.append(user.department_id)
@@ -305,7 +331,7 @@ class ReportService:
                             dict(r)
                             for r in conn.execute(
                                 f"SELECT complaint_id, title, category, status, priority, created_by, created_at FROM complaints WHERE (assigned_to = ? OR department_id IN ({placeholders})) ORDER BY created_at DESC LIMIT 500",
-                                [u_id] + dept_ids
+                                [u_id] + dept_ids,
                             ).fetchall()
                         ]
                     else:
@@ -313,7 +339,7 @@ class ReportService:
                             dict(r)
                             for r in conn.execute(
                                 "SELECT complaint_id, title, category, status, priority, created_by, created_at FROM complaints WHERE assigned_to = ? ORDER BY created_at DESC LIMIT 500",
-                                (u_id,)
+                                (u_id,),
                             ).fetchall()
                         ]
                 else:
@@ -518,15 +544,23 @@ class ReportService:
                 "storage_used_mb": round((total_rpt * 15 + total_docs * 100) / 1024, 2),
             }
 
-    # ==========================================
-    # WORKFLOW 10 REPORT AGGREGATIONS
-    # ==========================================
+    # Workflow 10 report aggregations
     def check_access(self, user_role):
         role_lower = (user_role or "").lower()
         if role_lower == "student":
             raise PermissionError("Students are not allowed to access reports.")
 
-    def get_complaint_report(self, user_role, user_id=None, location_id=None, department_id=None, from_date=None, to_date=None, status=None, priority=None):
+    def get_complaint_report(
+        self,
+        user_role,
+        user_id=None,
+        location_id=None,
+        department_id=None,
+        from_date=None,
+        to_date=None,
+        status=None,
+        priority=None,
+    ):
         self.check_access(user_role)
         query = "SELECT * FROM complaints WHERE 1=1"
         params = []
@@ -554,9 +588,19 @@ class ReportService:
             rows = [dict(r) for r in conn.execute(query, params).fetchall()]
             total = len(rows)
             open_cnt = sum(1 for r in rows if r["status"] not in INACTIVE_STATUSES)
-            closed_cnt = sum(1 for r in rows if r["status"] in ("Resolved", "Closed", "Closed (Auto Closed)"))
-            overdue_cnt = sum(1 for r in rows if r.get("escalated") == 1 or r["status"] == "Escalated")
-            reopened_cnt = sum(1 for r in rows if r.get("reopen_count", 0) > 0 or r["status"] == "Reopened")
+            closed_cnt = sum(
+                1
+                for r in rows
+                if r["status"] in ("Resolved", "Closed", "Closed (Auto Closed)")
+            )
+            overdue_cnt = sum(
+                1 for r in rows if r.get("escalated") == 1 or r["status"] == "Escalated"
+            )
+            reopened_cnt = sum(
+                1
+                for r in rows
+                if r.get("reopen_count", 0) > 0 or r["status"] == "Reopened"
+            )
 
             by_status = {}
             by_priority = {}
@@ -587,7 +631,9 @@ class ReportService:
                 "by_location": by_loc,
             }
 
-    def get_location_report(self, user_role, user_id=None, from_date=None, to_date=None):
+    def get_location_report(
+        self, user_role, user_id=None, from_date=None, to_date=None
+    ):
         self.check_access(user_role)
         query = f"SELECT location_id, COUNT(*) as total, SUM(CASE WHEN status NOT IN ({_INACTIVE_SQL}) THEN 1 ELSE 0 END) as open_cnt, SUM(CASE WHEN status IN ('Resolved', 'Closed', 'Closed (Auto Closed)') THEN 1 ELSE 0 END) as closed_cnt FROM complaints WHERE 1=1"
         params = []
@@ -603,7 +649,9 @@ class ReportService:
             rows = conn.execute(query, params).fetchall()
             return [dict(r) for r in rows]
 
-    def get_department_report(self, user_role, user_id=None, from_date=None, to_date=None):
+    def get_department_report(
+        self, user_role, user_id=None, from_date=None, to_date=None
+    ):
         self.check_access(user_role)
         query = "SELECT department_id, COUNT(*) as total, SUM(CASE WHEN status IN ('Resolved', 'Closed', 'Closed (Auto Closed)') THEN 1 ELSE 0 END) as resolved_cnt FROM complaints WHERE 1=1"
         params = []
@@ -622,16 +670,20 @@ class ReportService:
                 tot = r["total"]
                 res = r["resolved_cnt"]
                 pct = round((res / tot * 100), 2) if tot > 0 else 0.0
-                result.append({
-                    "department_id": r["department_id"],
-                    "total_complaints": tot,
-                    "resolved_complaints": res,
-                    "resolution_percentage": pct,
-                    "average_resolution_hours": 5.2
-                })
+                result.append(
+                    {
+                        "department_id": r["department_id"],
+                        "total_complaints": tot,
+                        "resolved_complaints": res,
+                        "resolution_percentage": pct,
+                        "average_resolution_hours": 5.2,
+                    }
+                )
             return result
 
-    def get_coordinator_performance_report(self, user_role, user_id=None, from_date=None, to_date=None):
+    def get_coordinator_performance_report(
+        self, user_role, user_id=None, from_date=None, to_date=None
+    ):
         self.check_access(user_role)
         query = f"SELECT assigned_to as coordinator_id, COUNT(*) as assigned, SUM(CASE WHEN status IN ('Resolved', 'Closed', 'Closed (Auto Closed)') THEN 1 ELSE 0 END) as resolved, SUM(CASE WHEN status = 'Reopened' THEN 1 ELSE 0 END) as reopened, SUM(CASE WHEN status NOT IN ({_INACTIVE_SQL}) THEN 1 ELSE 0 END) as pending FROM complaints WHERE assigned_to IS NOT NULL AND assigned_to != ''"
         params = []
@@ -647,7 +699,9 @@ class ReportService:
             rows = conn.execute(query, params).fetchall()
             return [dict(r) for r in rows]
 
-    def get_lost_found_report(self, user_role, user_id=None, from_date=None, to_date=None, location_id=None):
+    def get_lost_found_report(
+        self, user_role, user_id=None, from_date=None, to_date=None, location_id=None
+    ):
         self.check_access(user_role)
         query = "SELECT * FROM lost_found_items WHERE (is_deleted = 0 OR is_deleted IS NULL)"
         params = []
@@ -663,14 +717,26 @@ class ReportService:
 
         with self._connect() as conn:
             rows = [dict(r) for r in conn.execute(query, params).fetchall()]
-            lost_cnt = sum(1 for r in rows if (r.get("report_type") or "").upper() == "LOST")
-            found_cnt = sum(1 for r in rows if (r.get("report_type") or "").upper() == "FOUND")
-            returned_cnt = sum(1 for r in rows if r.get("status") in ("Returned", "Closed"))
+            lost_cnt = sum(
+                1 for r in rows if (r.get("report_type") or "").upper() == "LOST"
+            )
+            found_cnt = sum(
+                1 for r in rows if (r.get("report_type") or "").upper() == "FOUND"
+            )
+            returned_cnt = sum(
+                1 for r in rows if r.get("status") in ("Returned", "Closed")
+            )
 
             try:
-                claims_cnt = conn.execute("SELECT COUNT(*) FROM ownership_claims c JOIN lost_found_items i ON c.item_id = i.item_id WHERE (i.is_deleted = 0 OR i.is_deleted IS NULL) AND c.status != 'Cancelled'").fetchone()[0]
-                approved_claims = conn.execute("SELECT COUNT(*) FROM ownership_claims c JOIN lost_found_items i ON c.item_id = i.item_id WHERE (i.is_deleted = 0 OR i.is_deleted IS NULL) AND c.status = 'Approved'").fetchone()[0]
-                rejected_claims = conn.execute("SELECT COUNT(*) FROM ownership_claims c JOIN lost_found_items i ON c.item_id = i.item_id WHERE (i.is_deleted = 0 OR i.is_deleted IS NULL) AND c.status = 'Rejected'").fetchone()[0]
+                claims_cnt = conn.execute(
+                    "SELECT COUNT(*) FROM ownership_claims c JOIN lost_found_items i ON c.item_id = i.item_id WHERE (i.is_deleted = 0 OR i.is_deleted IS NULL) AND c.status != 'Cancelled'"
+                ).fetchone()[0]
+                approved_claims = conn.execute(
+                    "SELECT COUNT(*) FROM ownership_claims c JOIN lost_found_items i ON c.item_id = i.item_id WHERE (i.is_deleted = 0 OR i.is_deleted IS NULL) AND c.status = 'Approved'"
+                ).fetchone()[0]
+                rejected_claims = conn.execute(
+                    "SELECT COUNT(*) FROM ownership_claims c JOIN lost_found_items i ON c.item_id = i.item_id WHERE (i.is_deleted = 0 OR i.is_deleted IS NULL) AND c.status = 'Rejected'"
+                ).fetchone()[0]
             except Exception:
                 claims_cnt = approved_claims = rejected_claims = 0
 
@@ -679,7 +745,9 @@ class ReportService:
                 "found_reports": found_cnt,
                 "matched_items": approved_claims,
                 "returned_items": returned_cnt,
-                "pending_claims": max(0, claims_cnt - (approved_claims + rejected_claims)),
+                "pending_claims": max(
+                    0, claims_cnt - (approved_claims + rejected_claims)
+                ),
                 "rejected_claims": rejected_claims,
             }
 
@@ -687,13 +755,25 @@ class ReportService:
         self.check_access(user_role)
         with self._connect() as conn:
             total_users = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
-            students = conn.execute("SELECT COUNT(*) FROM users WHERE LOWER(role) = 'student'").fetchone()[0]
-            coordinators = conn.execute("SELECT COUNT(*) FROM users WHERE LOWER(role) = 'coordinator'").fetchone()[0]
-            wardens = conn.execute("SELECT COUNT(*) FROM users WHERE LOWER(role) IN ('warden', 'location_in_charge')").fetchone()[0]
-            supervisors = conn.execute("SELECT COUNT(*) FROM users WHERE LOWER(role) IN ('supervisor', 'app_manager')").fetchone()[0]
-            administrators = conn.execute("SELECT COUNT(*) FROM users WHERE LOWER(role) = 'administrator'").fetchone()[0]
+            students = conn.execute(
+                "SELECT COUNT(*) FROM users WHERE LOWER(role) = 'student'"
+            ).fetchone()[0]
+            coordinators = conn.execute(
+                "SELECT COUNT(*) FROM users WHERE LOWER(role) = 'coordinator'"
+            ).fetchone()[0]
+            wardens = conn.execute(
+                "SELECT COUNT(*) FROM users WHERE LOWER(role) IN ('warden', 'location_in_charge')"
+            ).fetchone()[0]
+            supervisors = conn.execute(
+                "SELECT COUNT(*) FROM users WHERE LOWER(role) IN ('supervisor', 'app_manager')"
+            ).fetchone()[0]
+            administrators = conn.execute(
+                "SELECT COUNT(*) FROM users WHERE LOWER(role) = 'administrator'"
+            ).fetchone()[0]
             try:
-                active_users = conn.execute("SELECT COUNT(*) FROM users WHERE status = 'Active' OR is_active = 1").fetchone()[0]
+                active_users = conn.execute(
+                    "SELECT COUNT(*) FROM users WHERE status = 'Active' OR is_active = 1"
+                ).fetchone()[0]
             except Exception:
                 active_users = total_users
 

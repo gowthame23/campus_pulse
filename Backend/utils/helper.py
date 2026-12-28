@@ -38,7 +38,6 @@ def parse_date(value):
     return None
 
 
-
 def add_days_string(days):
     return (now() + timedelta(days=days)).strftime(DATE_FORMAT)
 

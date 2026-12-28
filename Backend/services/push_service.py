@@ -1,6 +1,7 @@
 import json
 import os
 import sqlite3
+from storage import db_engine
 import threading
 from typing import Optional
 
@@ -48,10 +49,12 @@ def save_subscription(
 ) -> None:
     """Save or update a user's Web Push subscription."""
     if not endpoint or not p256dh or not auth:
-        raise ValueError("endpoint, p256dh and auth are required for push subscription.")
+        raise ValueError(
+            "endpoint, p256dh and auth are required for push subscription."
+        )
 
     target_db = _get_db_path(db_path)
-    with sqlite3.connect(target_db) as conn:
+    with db_engine.connect(target_db) as conn:
         conn.execute(
             """
             INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth, created_at)
@@ -71,7 +74,7 @@ def save_subscription(
 def remove_subscription(endpoint: str, db_path: Optional[str] = None) -> None:
     """Remove a Web Push subscription (e.g. on unsubscribe or 404/410)."""
     target_db = _get_db_path(db_path)
-    with sqlite3.connect(target_db) as conn:
+    with db_engine.connect(target_db) as conn:
         conn.execute("DELETE FROM push_subscriptions WHERE endpoint = ?", (endpoint,))
         conn.commit()
     logger.info(f"Removed push subscription for endpoint: {endpoint[:40]}...")
@@ -82,7 +85,7 @@ def get_subscriptions_for_user(
 ) -> list[dict]:
     """Retrieve all push subscriptions for a given user."""
     target_db = _get_db_path(db_path)
-    with sqlite3.connect(target_db) as conn:
+    with db_engine.connect(target_db) as conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
             "SELECT user_id, endpoint, p256dh, auth, created_at FROM push_subscriptions WHERE user_id = ?",
@@ -94,7 +97,7 @@ def get_subscriptions_for_user(
 def get_all_subscriptions(db_path: Optional[str] = None) -> list[dict]:
     """Retrieve all push subscriptions in the system."""
     target_db = _get_db_path(db_path)
-    with sqlite3.connect(target_db) as conn:
+    with db_engine.connect(target_db) as conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
             "SELECT user_id, endpoint, p256dh, auth, created_at FROM push_subscriptions"
@@ -102,7 +105,9 @@ def get_all_subscriptions(db_path: Optional[str] = None) -> list[dict]:
         return [dict(r) for r in rows]
 
 
-def send_web_push(subscription: dict, payload: dict, db_path: Optional[str] = None) -> bool:
+def send_web_push(
+    subscription: dict, payload: dict, db_path: Optional[str] = None
+) -> bool:
     """Send a single Web Push notification. Removes subscription on 404/410."""
     if not is_push_enabled():
         logger.debug("VAPID keys not configured; web push skipped.")
@@ -135,7 +140,9 @@ def send_web_push(subscription: dict, payload: dict, db_path: Optional[str] = No
         status_code = getattr(getattr(ex, "response", None), "status_code", None)
         logger.warning(f"WebPushException delivery failed (status {status_code}): {ex}")
         if status_code in (404, 410):
-            logger.info(f"Subscription expired or dead (HTTP {status_code}). Removing {subscription['endpoint']}")
+            logger.info(
+                f"Subscription expired or dead (HTTP {status_code}). Removing {subscription['endpoint']}"
+            )
             remove_subscription(subscription["endpoint"], db_path=db_path)
         return False
     except Exception as err:
@@ -159,7 +166,11 @@ def send_web_push_for_notification(
         try:
             ref_type = notification.get("reference_type")
             ref_id = notification.get("reference_id")
-            url = f"/complaints/{ref_id}" if ref_type == "Complaint" and ref_id else "/notifications"
+            url = (
+                f"/complaints/{ref_id}"
+                if ref_type == "Complaint" and ref_id
+                else "/notifications"
+            )
 
             payload = {
                 "title": notification.get("title") or "Campus Pulse",

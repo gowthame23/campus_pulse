@@ -1,4 +1,5 @@
 import sqlite3
+from storage import db_engine
 from pathlib import Path
 
 from utils.helper import generate_id, now_string
@@ -9,7 +10,7 @@ class CommentService:
         self.db_path = Path(db_path)
 
     def _connect(self):
-        connection = sqlite3.connect(self.db_path)
+        connection = db_engine.connect(self.db_path)
         connection.row_factory = sqlite3.Row
         return connection
 

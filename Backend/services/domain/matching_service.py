@@ -1,19 +1,23 @@
 import sqlite3
+from storage import db_engine
 from typing import List, Dict, Any
+
 
 class MatchingService:
     def __init__(self, db_path="storage/campus_pulse.db"):
         self.db_path = db_path
 
     def _connect(self):
-        conn = sqlite3.connect(self.db_path)
+        conn = db_engine.connect(self.db_path)
         conn.row_factory = sqlite3.Row
         return conn
 
     def find_lost_found_matches(self, item_id: str) -> List[Dict[str, Any]]:
         """Automated matching algorithm between Lost and Found reports."""
         with self._connect() as conn:
-            target = conn.execute("SELECT * FROM lost_found_items WHERE item_id = ?", (item_id,)).fetchone()
+            target = conn.execute(
+                "SELECT * FROM lost_found_items WHERE item_id = ?", (item_id,)
+            ).fetchone()
             if not target:
                 return []
 

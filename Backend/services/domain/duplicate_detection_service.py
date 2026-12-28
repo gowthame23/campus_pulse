@@ -1,12 +1,14 @@
 import sqlite3
+from storage import db_engine
 from typing import List, Dict, Any, Optional
+
 
 class DuplicateDetectionService:
     def __init__(self, db_path="storage/campus_pulse.db"):
         self.db_path = db_path
 
     def _connect(self):
-        conn = sqlite3.connect(self.db_path)
+        conn = db_engine.connect(self.db_path)
         conn.row_factory = sqlite3.Row
         return conn
 

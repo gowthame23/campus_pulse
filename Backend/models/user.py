@@ -67,7 +67,9 @@ class User:
         self.profile_photo = profile_photo
         self.first_login = bool(first_login)
         self.is_deleted = bool(is_deleted)
-        self.active = bool(active and self.status == self.STATUS_ACTIVE and not self.is_deleted)
+        self.active = bool(
+            active and self.status == self.STATUS_ACTIVE and not self.is_deleted
+        )
         self.department_id = department_id
         self.location_id = location_id
         self.created_at = created_at or now_string()

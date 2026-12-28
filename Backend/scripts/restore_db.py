@@ -24,7 +24,9 @@ def calculate_checksum(filepath: Path) -> str:
 
 def restore_db_cli(backup_id: str, db_path: str = None):
     if not db_path:
-        db_path = os.getenv("DATABASE_PATH", str(BACKEND_DIR / "storage" / "campus_pulse.db"))
+        db_path = os.getenv(
+            "DATABASE_PATH", str(BACKEND_DIR / "storage" / "campus_pulse.db")
+        )
 
     target_db = Path(db_path).resolve()
     storage_dir = target_db.parent
@@ -58,25 +60,33 @@ def restore_db_cli(backup_id: str, db_path: str = None):
 
     # Fallback to direct file search in backups_dir
     if not bkp_file or not bkp_file.exists():
-        candidates = list(backups_dir.glob(f"*{backup_id}*.db")) + list(backups_dir.glob(f"{backup_id}"))
+        candidates = list(backups_dir.glob(f"*{backup_id}*.db")) + list(
+            backups_dir.glob(f"{backup_id}")
+        )
         if candidates:
             bkp_file = candidates[0]
         else:
-            print(f"Error: Could not locate backup file for ID/name '{backup_id}' in {backups_dir}")
+            print(
+                f"Error: Could not locate backup file for ID/name '{backup_id}' in {backups_dir}"
+            )
             sys.exit(1)
 
     print(f"Verifying backup archive: {bkp_file}...")
     if stored_checksum:
         calc_sum = calculate_checksum(bkp_file)
         if calc_sum != stored_checksum:
-            print(f"Error: Checksum mismatch for {bkp_file.name}! Stored: {stored_checksum}, Calculated: {calc_sum}")
+            print(
+                f"Error: Checksum mismatch for {bkp_file.name}! Stored: {stored_checksum}, Calculated: {calc_sum}"
+            )
             sys.exit(1)
 
     # Integrity check
     with sqlite3.connect(bkp_file) as src_conn:
         integrity = src_conn.execute("PRAGMA integrity_check").fetchone()[0]
         if integrity != "ok":
-            print(f"Error: SQLite integrity check failed for {bkp_file.name}: {integrity}")
+            print(
+                f"Error: SQLite integrity check failed for {bkp_file.name}: {integrity}"
+            )
             sys.exit(1)
 
     print("Integrity check passed.")
@@ -130,9 +140,17 @@ def restore_db_cli(backup_id: str, db_path: str = None):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Campus Pulse offline database restore CLI")
-    parser.add_argument("backup_id", help="Backup ID, file name, or backup name to restore")
-    parser.add_argument("--db-path", default=None, help="Path to campus_pulse.db (defaults to storage/campus_pulse.db)")
+    parser = argparse.ArgumentParser(
+        description="Campus Pulse offline database restore CLI"
+    )
+    parser.add_argument(
+        "backup_id", help="Backup ID, file name, or backup name to restore"
+    )
+    parser.add_argument(
+        "--db-path",
+        default=None,
+        help="Path to campus_pulse.db (defaults to storage/campus_pulse.db)",
+    )
     args = parser.parse_args()
 
     restore_db_cli(args.backup_id, db_path=args.db_path)

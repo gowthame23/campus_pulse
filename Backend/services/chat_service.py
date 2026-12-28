@@ -1,4 +1,5 @@
 import sqlite3
+from storage import db_engine
 from pathlib import Path
 
 from services.audit_service import AuditService
@@ -15,7 +16,7 @@ class ChatService:
         self._ensure_table()
 
     def _connect(self):
-        conn = sqlite3.connect(self.db_path)
+        conn = db_engine.connect(self.db_path)
         conn.row_factory = sqlite3.Row
         return conn
 
@@ -47,11 +48,15 @@ class ChatService:
             """)
             for column in ("participant_a", "participant_b"):
                 try:
-                    conn.execute(f"ALTER TABLE chat_conversations ADD COLUMN {column} TEXT")
+                    conn.execute(
+                        f"ALTER TABLE chat_conversations ADD COLUMN {column} TEXT"
+                    )
                 except sqlite3.OperationalError:
                     pass
             try:
-                conn.execute("ALTER TABLE chat_messages ADD COLUMN is_read INTEGER DEFAULT 0")
+                conn.execute(
+                    "ALTER TABLE chat_messages ADD COLUMN is_read INTEGER DEFAULT 0"
+                )
             except sqlite3.OperationalError:
                 pass
             conn.execute(
@@ -69,7 +74,9 @@ class ChatService:
     def get_participants(self, conversation_id):
         link = self.get_link_for_conversation(conversation_id)
         if link and (link.get("participant_a") or link.get("participant_b")):
-            return [p for p in (link.get("participant_a"), link.get("participant_b")) if p]
+            return [
+                p for p in (link.get("participant_a"), link.get("participant_b")) if p
+            ]
         parts = (conversation_id or "").split(":")
         if len(parts) == 3 and parts[0] == "chat":
             return [parts[1], parts[2]]
@@ -228,33 +235,64 @@ class ChatService:
                         "unread_count": 0,
                     }
 
-            # 3. For each conversation, populate last message and unread count
-            for cid, cinfo in conv_map.items():
-                msg_row = conn.execute(
-                    "SELECT content, sender_id, created_at FROM chat_messages WHERE conversation_id = ? ORDER BY created_at DESC LIMIT 1",
-                    (cid,),
-                ).fetchone()
-                if msg_row:
-                    cinfo["last_message"] = msg_row["content"]
-                    cinfo["last_sender"] = msg_row["sender_id"]
-                    cinfo["last_at"] = msg_row["created_at"]
+            # 3. Last message and unread count for all conversations at once
+            # (2 queries per 500 conversations instead of 2 per conversation).
+            conv_ids = list(conv_map)
+            for i in range(0, len(conv_ids), 500):
+                chunk = conv_ids[i : i + 500]
+                marks = ",".join("?" * len(chunk))
+                # Newest message per conversation. If two share the newest
+                # timestamp, the one with the larger rowid (inserted last) wins.
+                last_rows = conn.execute(
+                    f"""
+                    SELECT m.conversation_id, m.content, m.sender_id, m.created_at
+                    FROM chat_messages m
+                    JOIN (
+                        SELECT conversation_id, MAX(created_at) AS last_at
+                        FROM chat_messages
+                        WHERE conversation_id IN ({marks})
+                        GROUP BY conversation_id
+                    ) latest
+                      ON latest.conversation_id = m.conversation_id
+                     AND latest.last_at = m.created_at
+                    ORDER BY m.rowid
+                    """,
+                    chunk,
+                ).fetchall()
+                for row in last_rows:
+                    cinfo = conv_map[row["conversation_id"]]
+                    cinfo["last_message"] = row["content"]
+                    cinfo["last_sender"] = row["sender_id"]
+                    cinfo["last_at"] = row["created_at"]
 
-                unread_row = conn.execute(
-                    "SELECT COUNT(*) as unread FROM chat_messages WHERE conversation_id = ? AND sender_id != ? AND is_read = 0",
-                    (cid, user_id),
-                ).fetchone()
-                cinfo["unread_count"] = unread_row["unread"] if unread_row else 0
+                unread_rows = conn.execute(
+                    f"""
+                    SELECT conversation_id, COUNT(*) AS unread
+                    FROM chat_messages
+                    WHERE conversation_id IN ({marks}) AND sender_id != ? AND is_read = 0
+                    GROUP BY conversation_id
+                    """,
+                    (*chunk, user_id),
+                ).fetchall()
+                for row in unread_rows:
+                    conv_map[row["conversation_id"]]["unread_count"] = row["unread"]
 
             # Sort by last_at descending
-            results = sorted(conv_map.values(), key=lambda x: x.get("last_at") or "", reverse=True)
+            results = sorted(
+                conv_map.values(), key=lambda x: x.get("last_at") or "", reverse=True
+            )
             return results[:limit]
 
     # Conversation <-> item linkage
-    def create_conversation_link(self, conversation_id, item_id, participant_a=None, participant_b=None):
+    def create_conversation_link(
+        self, conversation_id, item_id, participant_a=None, participant_b=None
+    ):
         now = now_string()
         with self._connect() as conn:
             conn.execute(
-                "INSERT OR REPLACE INTO chat_conversations (conversation_id, item_id, participant_a, participant_b, read_only, created_at) VALUES (?, ?, ?, ?, 0, ?)",
+                "INSERT INTO chat_conversations (conversation_id, item_id, participant_a, participant_b, read_only, created_at) VALUES (?, ?, ?, ?, 0, ?) "
+                "ON CONFLICT(conversation_id) DO UPDATE SET item_id = excluded.item_id, participant_a = excluded.participant_a, "
+                "participant_b = excluded.participant_b, read_only = 0, created_at = excluded.created_at",
                 (conversation_id, item_id, participant_a, participant_b, now),
             )
         # Audit the creation of the conversation ↔ item link

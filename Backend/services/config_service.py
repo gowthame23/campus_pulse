@@ -1,5 +1,6 @@
 import json
 import sqlite3
+from storage import db_engine
 from pathlib import Path
 
 from utils.helper import generate_id, now_string
@@ -62,15 +63,6 @@ class ConfigService:
             "String",
             "General",
             "Default system timezone for display",
-            1,
-            0,
-        ),
-        (
-            "default_language",
-            "en",
-            "String",
-            "General",
-            "Default system language",
             1,
             0,
         ),
@@ -512,7 +504,7 @@ class ConfigService:
         self._ensure_seeds()
 
     def _connect(self):
-        conn = sqlite3.connect(self.db_path)
+        conn = db_engine.connect(self.db_path)
         conn.row_factory = sqlite3.Row
         return conn
 
@@ -534,9 +526,7 @@ class ConfigService:
                         (sid, key, val, stype, cat, desc, edit, restart, now, now),
                     )
 
-    # ==========================================
-    # VALIDATION
-    # ==========================================
+    # Validation
     def validate_value(self, val_str, setting_type):
         if setting_type == "Integer":
             try:
@@ -561,9 +551,7 @@ class ConfigService:
             except Exception:
                 raise ValueError(f"Value '{val_str}' must be a valid JSON string.")
 
-    # ==========================================
-    # GETTERS
-    # ==========================================
+    # Getters
     def get_setting(self, key, default=None):
         with self._connect() as conn:
             row = conn.execute(
@@ -584,7 +572,8 @@ class ConfigService:
     def get_setting_dict(self, key):
         with self._connect() as conn:
             row = conn.execute(
-                "SELECT * FROM system_settings WHERE LOWER(setting_key) = LOWER(?)", (key,)
+                "SELECT * FROM system_settings WHERE LOWER(setting_key) = LOWER(?)",
+                (key,),
             ).fetchone()
             if not row:
                 return None
@@ -612,9 +601,7 @@ class ConfigService:
             grouped[cat].append(s)
         return grouped
 
-    # ==========================================
-    # UPDATES & TRANSACTIONS
-    # ==========================================
+    # Updates and transactions
     def update_setting(
         self, key, new_val, performer_id="system", ip_address=None, reason=""
     ):

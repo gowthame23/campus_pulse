@@ -1,4 +1,5 @@
 import sqlite3
+from storage import db_engine
 from pathlib import Path
 
 from utils.helper import generate_id, now_string
@@ -48,7 +49,7 @@ class AnnouncementService:
         self._ensure_seeds()
 
     def _connect(self):
-        conn = sqlite3.connect(self.db_path)
+        conn = db_engine.connect(self.db_path)
         conn.row_factory = sqlite3.Row
         return conn
 
@@ -61,7 +62,9 @@ class AnnouncementService:
                 ("target_id", "TEXT"),
             ]:
                 try:
-                    conn.execute(f"ALTER TABLE announcements ADD COLUMN {col_def[0]} {col_def[1]}")
+                    conn.execute(
+                        f"ALTER TABLE announcements ADD COLUMN {col_def[0]} {col_def[1]}"
+                    )
                 except Exception:
                     pass
             row = conn.execute(
@@ -111,9 +114,7 @@ class AnnouncementService:
                     (generate_id("TGT"), aid2),
                 )
 
-    # ==========================================
-    # 1. ANNOUNCEMENT CRUD
-    # ==========================================
+    # 1. Announcement CRUD
     def list_announcements(
         self,
         user=None,
@@ -220,8 +221,15 @@ class AnnouncementService:
     ):
         # 1. Creator Role Guard - Only staff with administrative or location authority can create announcements
         role_lower = (user_role or "").lower()
-        if role_lower not in ("administrator", "app_manager", "location_in_charge", "warden"):
-            raise PermissionError("Only staff with administrative or location authority can create announcements.")
+        if role_lower not in (
+            "administrator",
+            "app_manager",
+            "location_in_charge",
+            "warden",
+        ):
+            raise PermissionError(
+                "Only staff with administrative or location authority can create announcements."
+            )
 
         content = description or content or summary
         if not title or len(title.strip()) > 200:
@@ -291,7 +299,9 @@ class AnnouncementService:
             notif_priority = (
                 "Critical"
                 if priority == "Critical"
-                else "High" if priority == "High" else "Medium"
+                else "High"
+                if priority == "High"
+                else "Medium"
             )
             self.notification_service.publish(
                 receiver_id="All",
@@ -318,7 +328,7 @@ class AnnouncementService:
 
         return ann
 
-    def update_announcement(self, announcement_id, updates, performer_id="system"):
+    def update_announcement(self, announcement_id, updates, *, performer_id):
         ann = self.get_announcement(announcement_id)
         if not ann:
             raise ValueError("Announcement not found.")
@@ -367,7 +377,7 @@ class AnnouncementService:
 
         return updated
 
-    def delete_announcement(self, announcement_id, performer_id="system"):
+    def delete_announcement(self, announcement_id, *, performer_id):
         ann = self.get_announcement(announcement_id)
         if not ann:
             raise ValueError("Announcement not found.")
@@ -390,9 +400,7 @@ class AnnouncementService:
             )
         return {"message": "Announcement soft deleted successfully."}
 
-    # ==========================================
-    # 2. TARGETING ENGINE
-    # ==========================================
+    # 2. Targeting engine
     def set_targets(self, announcement_id, targets_list):
         with self._connect() as conn:
             conn.execute(
@@ -415,9 +423,7 @@ class AnnouncementService:
             ).fetchall()
             return [dict(r) for r in rows]
 
-    # ==========================================
-    # 3. ATTACHMENTS
-    # ==========================================
+    # 3. Attachments
     def add_attachment(
         self, announcement_id, file_name, file_path, file_size, file_type, uploaded_by
     ):
@@ -456,9 +462,7 @@ class AnnouncementService:
             ).fetchall()
             return [dict(r) for r in rows]
 
-    # ==========================================
-    # 4. READ TRACKING & ACKNOWLEDGEMENTS
-    # ==========================================
+    # 4. Read tracking and acknowledgements
     def mark_read(self, announcement_id, user_id, device=None, ip_address=None):
         rid = generate_id("RD")
         now = now_string()
@@ -521,9 +525,7 @@ class AnnouncementService:
             ).fetchone()[0]
             return {"reads_count": reads_count, "acknowledgements_count": acks_count}
 
-    # ==========================================
-    # 5. SCHEDULER TRANSITIONS
-    # ==========================================
+    # 5. Scheduler transitions
     def process_scheduled_and_expired(self):
         now = now_string()
         with self._connect() as conn:

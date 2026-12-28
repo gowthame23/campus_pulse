@@ -35,10 +35,15 @@ def parse_user_import_file(
     elif filename.endswith(".xlsx") or filename.endswith(".xls"):
         try:
             import openpyxl
-            wb = openpyxl.load_workbook(filename=io.BytesIO(file_contents), data_only=True)
+
+            wb = openpyxl.load_workbook(
+                filename=io.BytesIO(file_contents), data_only=True
+            )
             sheet = wb.active
             headers = [str(cell.value or "").strip().lower() for cell in sheet[1]]
-            for idx, row in enumerate(sheet.iter_rows(min_row=2, values_only=True), start=2):
+            for idx, row in enumerate(
+                sheet.iter_rows(min_row=2, values_only=True), start=2
+            ):
                 row_dict = {}
                 for h, val in zip(headers, row):
                     if h:
@@ -73,7 +78,12 @@ def parse_user_import_file(
         roll_number = norm.get("roll_number", "") or norm.get("roll_no", "")
         employee_id = norm.get("employee_id", "") or norm.get("emp_id", "")
         raw_dept = norm.get("department_id", "") or norm.get("department", "")
-        raw_loc = norm.get("location_id", "") or norm.get("location", "") or norm.get("current_location", "") or default_location_id
+        raw_loc = (
+            norm.get("location_id", "")
+            or norm.get("location", "")
+            or norm.get("current_location", "")
+            or default_location_id
+        )
         phone_number = norm.get("phone_number", "") or norm.get("phone", "")
         program = norm.get("program") or default_program
         year = norm.get("year") or default_year
@@ -81,14 +91,16 @@ def parse_user_import_file(
         identifier = roll_number or employee_id or email or f"Row {row_idx}"
 
         if not name or not email:
-            report_rows.append({
-                "row_index": row_idx,
-                "identifier": identifier,
-                "name": name or "Unknown",
-                "role": role,
-                "status": "Failed",
-                "reason": "Name and Email are required."
-            })
+            report_rows.append(
+                {
+                    "row_index": row_idx,
+                    "identifier": identifier,
+                    "name": name or "Unknown",
+                    "role": role,
+                    "status": "Failed",
+                    "reason": "Name and Email are required.",
+                }
+            )
             failed_count += 1
             continue
 
@@ -118,7 +130,7 @@ def parse_user_import_file(
             else:
                 department_id = raw_dept.strip()
 
-        # Handle updating existing students (Section 7, 8, 9 Student Movement)
+        # Update students who already exist (for example when they move hostel)
         if update_existing:
             existing_user = None
             if email:
@@ -133,39 +145,50 @@ def parse_user_import_file(
                         "location_id": location_id or existing_user.location_id,
                         "program": program or getattr(existing_user, "program", None),
                         "year": year or getattr(existing_user, "year", None),
-                        "section": norm.get("section") or getattr(existing_user, "section", None),
-                        "hostel": norm.get("hostel") or getattr(existing_user, "hostel", None),
-                        "block": norm.get("block") or getattr(existing_user, "block", None),
-                        "room_number": norm.get("room_number") or getattr(existing_user, "room_number", None),
+                        "section": norm.get("section")
+                        or getattr(existing_user, "section", None),
+                        "hostel": norm.get("hostel")
+                        or getattr(existing_user, "hostel", None),
+                        "block": norm.get("block")
+                        or getattr(existing_user, "block", None),
+                        "room_number": norm.get("room_number")
+                        or getattr(existing_user, "room_number", None),
                         "department_id": department_id or existing_user.department_id,
-                        "phone_number": phone_number or getattr(existing_user, "phone_number", None),
+                        "phone_number": phone_number
+                        or getattr(existing_user, "phone_number", None),
                     }
-                    auth_service.update_user_profile(existing_user.user_id, updates, creator)
-                    report_rows.append({
-                        "row_index": row_idx,
-                        "identifier": identifier,
-                        "name": updates["name"],
-                        "email": existing_user.email,
-                        "role": existing_user.role,
-                        "action": "updated",
-                        "temporary_password": None,
-                        "status": "Success",
-                        "reason": "Updated existing student record (movement / progression)."
-                    })
+                    auth_service.update_user_profile(
+                        existing_user.user_id, updates, creator
+                    )
+                    report_rows.append(
+                        {
+                            "row_index": row_idx,
+                            "identifier": identifier,
+                            "name": updates["name"],
+                            "email": existing_user.email,
+                            "role": existing_user.role,
+                            "action": "updated",
+                            "temporary_password": None,
+                            "status": "Success",
+                            "reason": "Updated existing student record (movement / progression).",
+                        }
+                    )
                     success_count += 1
                     continue
                 except Exception as err:
-                    report_rows.append({
-                        "row_index": row_idx,
-                        "identifier": identifier,
-                        "name": name,
-                        "email": email,
-                        "role": role,
-                        "action": "updated",
-                        "temporary_password": None,
-                        "status": "Failed",
-                        "reason": f"Update failed: {str(err)}"
-                    })
+                    report_rows.append(
+                        {
+                            "row_index": row_idx,
+                            "identifier": identifier,
+                            "name": name,
+                            "email": email,
+                            "role": role,
+                            "action": "updated",
+                            "temporary_password": None,
+                            "status": "Failed",
+                            "reason": f"Update failed: {str(err)}",
+                        }
+                    )
                     failed_count += 1
                     continue
 
@@ -185,50 +208,57 @@ def parse_user_import_file(
                 year=year,
                 section=norm.get("section"),
                 hostel=norm.get("hostel"),
-                designation=norm.get("designation")
+                designation=norm.get("designation"),
             )
-            act_token = auth_service.generate_activation_token(created_user.user_id, created_user.email)
+            act_token = auth_service.generate_activation_token(
+                created_user.user_id, created_user.email
+            )
             act_link = f"/activate?token={act_token}"
 
             # Automatically dispatch activation email if account was created
             try:
                 from utils.email import send_activation_email
+
                 send_activation_email(created_user.email, act_link, created_user.name)
             except Exception as mail_err:
                 logger.warning(
                     f"Failed to dispatch activation email for {created_user.email}: {mail_err}"
                 )
 
-            report_rows.append({
-                "row_index": row_idx,
-                "identifier": identifier,
-                "name": created_user.name,
-                "email": created_user.email,
-                "role": created_user.role,
-                "action": "created",
-                "temporary_password": created_user.temporary_password,
-                "activation_token": act_token,
-                "activation_link": act_link,
-                "status": "Success",
-                "reason": None
-            })
+            report_rows.append(
+                {
+                    "row_index": row_idx,
+                    "identifier": identifier,
+                    "name": created_user.name,
+                    "email": created_user.email,
+                    "role": created_user.role,
+                    "action": "created",
+                    "temporary_password": created_user.temporary_password,
+                    "activation_token": act_token,
+                    "activation_link": act_link,
+                    "status": "Success",
+                    "reason": None,
+                }
+            )
             success_count += 1
         except Exception as err:
-            report_rows.append({
-                "row_index": row_idx,
-                "identifier": identifier,
-                "name": name,
-                "email": email,
-                "role": role,
-                "temporary_password": None,
-                "status": "Failed",
-                "reason": str(err)
-            })
+            report_rows.append(
+                {
+                    "row_index": row_idx,
+                    "identifier": identifier,
+                    "name": name,
+                    "email": email,
+                    "role": role,
+                    "temporary_password": None,
+                    "status": "Failed",
+                    "reason": str(err),
+                }
+            )
             failed_count += 1
 
     return {
         "total_rows": len(rows_data),
         "success_count": success_count,
         "failed_count": failed_count,
-        "report": report_rows
+        "report": report_rows,
     }

@@ -3,6 +3,7 @@ import json
 import os
 import shutil
 import sqlite3
+from storage import db_engine
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -52,7 +53,7 @@ class BackupService:
         self._ensure_seeds()
 
     def _connect(self):
-        conn = sqlite3.connect(self.db_path)
+        conn = db_engine.connect(self.db_path)
         conn.row_factory = sqlite3.Row
         return conn
 
@@ -67,7 +68,7 @@ class BackupService:
                 b_path = self.backup_dir / f"{b_name}.db"
 
                 if not os.path.exists(b_path):
-                    shutil.copy2(self.db_path, b_path)
+                    db_engine.export_database(self.db_path, b_path)
 
                 checksum = self._calculate_checksum(b_path)
                 size = os.path.getsize(b_path)
@@ -113,25 +114,25 @@ class BackupService:
             raise ValueError("Backup file is outside the backup storage directory.")
         return path
 
-    # ==========================================
-    # 1. MANUAL BACKUP CREATION
-    # ==========================================
+    # 1. Manual backup creation
     def create_backup(
         self, backup_name, backup_type="Full", created_by="system", remarks=""
     ):
         if backup_type not in self.BACKUP_TYPES:
-            raise ValueError(f"Invalid backup type. Allowed: {', '.join(self.BACKUP_TYPES)}")
+            raise ValueError(
+                f"Invalid backup type. Allowed: {', '.join(self.BACKUP_TYPES)}"
+            )
         bid = generate_id("BKP")
         now = now_string()
         timestamp_str = datetime.now().strftime("%Y%m%d_%H%M%S")
         filename = f"{backup_type.lower()}_backup_{timestamp_str}_{bid}.db"
         filepath = self.backup_dir / filename
 
-        if not os.path.exists(self.db_path):
-            with sqlite3.connect(self.db_path) as conn:
+        if not db_engine.database_exists(self.db_path):
+            with db_engine.connect(self.db_path) as conn:
                 pass
-        with sqlite3.connect(self.db_path) as src_conn, sqlite3.connect(filepath) as dst_conn:
-            src_conn.backup(dst_conn)
+        # Always a SQLite file, on both engines, so backups stay portable.
+        db_engine.export_database(self.db_path, filepath)
 
         checksum = self._calculate_checksum(filepath)
         size = os.path.getsize(filepath)
@@ -216,9 +217,7 @@ class BackupService:
             raise ValueError("Backup file missing on disk.")
         return bkp, filepath
 
-    # ==========================================
-    # 2. VERIFICATION & RESTORE ENGINE
-    # ==========================================
+    # 2. Verification and restore engine
     def verify_backup(self, backup_id):
         bkp = self.get_backup(backup_id)
         if not bkp:
@@ -261,10 +260,14 @@ class BackupService:
         now = now_string()
 
         source_path = self._backup_path(bkp["file_path"])
-        with sqlite3.connect(source_path) as src_conn:
+        # Backup files are SQLite files on both engines.
+        with sqlite3.connect(str(source_path)) as src_conn:
             integrity = src_conn.execute("PRAGMA integrity_check").fetchone()[0]
             if integrity != "ok":
                 raise ValueError("Backup database failed integrity check.")
+
+        if db_engine.is_postgres():
+            return self._restore_now(bkp, source_path, rid, restored_by, now)
 
         # Stage to pending restore file and marker rather than overwriting live DB
         pending_db = self.db_path.parent / "restore_pending.db"
@@ -319,6 +322,42 @@ class BackupService:
             "message": "Restore scheduled. Restart the server to apply.",
         }
 
+    def _restore_now(self, bkp, source_path, rid, restored_by, now):
+        """PostgreSQL: reload the tables in one transaction; no restart needed."""
+        ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+        db_engine.export_database(self.db_path, self.backup_dir / f"pre_restore_{ts}.db")
+        db_engine.import_database(self.db_path, source_path)
+        with self._connect() as conn:
+            # The snapshot was taken before its own row was written; keep it listed.
+            cols = list(bkp.keys())
+            conn.execute(
+                f"INSERT INTO backups ({', '.join(cols)}) VALUES ({', '.join('?' for _ in cols)}) "
+                "ON CONFLICT(backup_id) DO NOTHING",
+                [bkp[c] for c in cols],
+            )
+            conn.execute(
+                """
+                INSERT INTO restore_history (restore_id, backup_id, restored_by, restore_type, started_at, completed_at, status, remarks)
+                VALUES (?, ?, ?, ?, ?, ?, 'Completed', 'Database restored from backup.')
+                """,
+                (rid, bkp["backup_id"], restored_by, bkp["backup_type"], now, now_string()),
+            )
+        if self.audit_service:
+            self.audit_service.log_event(
+                module="Backup & Restore",
+                entity_type="Backup",
+                entity_id=bkp["backup_id"],
+                action="RESTORE",
+                performed_by=restored_by,
+                description=f"Restored database from backup '{bkp['backup_name']}'",
+            )
+        return {
+            "restore_id": rid,
+            "status": "Completed",
+            "backup_name": bkp["backup_name"],
+            "message": "Database restored from backup.",
+        }
+
     def list_restore_history(self):
         with self._connect() as conn:
             return [
@@ -328,9 +367,7 @@ class BackupService:
                 ).fetchall()
             ]
 
-    # ==========================================
-    # 3. SCHEDULES & ANALYTICS
-    # ==========================================
+    # 3. Schedules and analytics
     def list_schedules(self):
         with self._connect() as conn:
             return [
@@ -422,7 +459,7 @@ def apply_pending_restore(db_path=None):
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     restore_id = metadata.get("restore_id")
     try:
-        with sqlite3.connect(target_path) as conn:
+        with sqlite3.connect(str(target_path)) as conn:
             if restore_id:
                 conn.execute(
                     "UPDATE restore_history SET status = 'Completed', completed_at = ?, remarks = 'System database restored successfully.' WHERE restore_id = ?",
@@ -437,5 +474,7 @@ def apply_pending_restore(db_path=None):
     except Exception:
         pass
 
-    print(f"[Safe Restore] Successfully restored database from staged backup (Pre-restore saved to {pre_restore_path.name})")
+    print(
+        f"[Safe Restore] Successfully restored database from staged backup (Pre-restore saved to {pre_restore_path.name})"
+    )
     return True

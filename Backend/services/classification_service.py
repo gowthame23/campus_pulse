@@ -16,6 +16,7 @@ its caller — failures are logged and degrade to "no prediction".
 """
 
 import sqlite3
+from storage import db_engine
 import threading
 
 try:
@@ -64,7 +65,10 @@ class ClassificationResult:
 def _build_pipeline():
     return Pipeline(
         [
-            ("tfidf", TfidfVectorizer(min_df=1, ngram_range=(1, 2), stop_words="english")),
+            (
+                "tfidf",
+                TfidfVectorizer(min_df=1, ngram_range=(1, 2), stop_words="english"),
+            ),
             ("clf", LogisticRegression(max_iter=1000)),
         ]
     )
@@ -82,11 +86,9 @@ class ClassificationService:
         self._trained_on = 0
         self._trained = False
 
-    # ------------------------------------------------------------------
     # Training
-    # ------------------------------------------------------------------
     def _fetch_training_rows(self):
-        conn = sqlite3.connect(self.db_path)
+        conn = db_engine.connect(self.db_path)
         try:
             conn.row_factory = sqlite3.Row
             rows = conn.execute(
@@ -147,7 +149,10 @@ class ClassificationService:
 
     def _train_target(self, descriptions, labels, target_name):
         n_classes = len(set(labels))
-        if len(descriptions) < MIN_SAMPLES_PER_TARGET or n_classes < MIN_CLASSES_PER_TARGET:
+        if (
+            len(descriptions) < MIN_SAMPLES_PER_TARGET
+            or n_classes < MIN_CLASSES_PER_TARGET
+        ):
             logger.info(
                 f"classification_service: skipping '{target_name}' model — "
                 f"{len(descriptions)} sample(s) across {n_classes} class(es), need >= "
@@ -159,12 +164,12 @@ class ClassificationService:
             pipeline.fit(descriptions, labels)
             return pipeline
         except Exception:
-            logger.exception(f"classification_service: training failed for '{target_name}'")
+            logger.exception(
+                f"classification_service: training failed for '{target_name}'"
+            )
             return None
 
-    # ------------------------------------------------------------------
     # Prediction
-    # ------------------------------------------------------------------
     def predict(self, description):
         """Returns a ClassificationResult. department_id / complaint_type are
         None when the corresponding model isn't trained/available or the top
@@ -176,8 +181,12 @@ class ClassificationService:
         if not self._trained:
             self.train()
 
-        department_id, department_conf = self._predict_one(self._department_model, description)
-        complaint_type, complaint_conf = self._predict_one(self._complaint_type_model, description)
+        department_id, department_conf = self._predict_one(
+            self._department_model, description
+        )
+        complaint_type, complaint_conf = self._predict_one(
+            self._complaint_type_model, description
+        )
 
         return ClassificationResult(
             department_id=department_id,
