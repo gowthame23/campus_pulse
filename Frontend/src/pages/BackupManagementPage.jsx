@@ -2,15 +2,7 @@ import { useState, useEffect } from "react";
 import {
   Database,
   Download,
-  ShieldCheck,
-  RefreshCw,
-  HardDrive,
   Clock,
-  Plus,
-  CheckCircle2,
-  AlertTriangle,
-  FileArchive,
-  Server,
   ShieldAlert,
   History,
 } from "lucide-react";
@@ -31,7 +23,7 @@ import { formatDate } from "../utils/dateFormatter.js";
 export default function BackupManagementPage() {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState("archives"); // 'archives' | 'schedules' | 'restores'
-  const [typeFilter, setTypeFilter] = useState("");
+  const [typeFilter] = useState("");
 
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -48,7 +40,7 @@ export default function BackupManagementPage() {
   const [restoring, setRestoring] = useState(false);
 
   // Verification Results State
-  const [verificationResult, setVerificationResult] = useState(null);
+  const [, setVerificationResult] = useState(null);
 
   const [summaryMetrics, setSummaryMetrics] = useState(null);
 
@@ -118,7 +110,7 @@ export default function BackupManagementPage() {
           `Backup checksum verification failed! File corrupted or missing.`,
         );
       }
-    } catch (err) {
+    } catch {
       setError("Verification failed.");
     }
   };

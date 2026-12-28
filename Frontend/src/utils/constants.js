@@ -51,10 +51,3 @@ export const COMPLAINT_STATUS = {
   STARRED: "Complaint Raised",
   DONE: "Fixed",
 };
-
-export const PRESET_PROGRESS_NOTES = {
-  INVESTIGATING: "Investigating the issue on site",
-  PARTS_ORDERED: "Spare parts ordered",
-  TECHNICIAN_DISPATCHED: "Technician dispatched to location",
-  WORK_UNDERWAY: "Repair work actively underway",
-};

@@ -1,16 +1,10 @@
 import { useState, useEffect } from "react";
 import {
-  Shield,
   RotateCw,
-  Filter,
   Search,
   Eye,
   Download,
   Archive,
-  Clock,
-  AlertOctagon,
-  UserX,
-  Activity,
 } from "lucide-react";
 import Button from "../../components/Button.jsx";
 import Card from "../../components/Card.jsx";
@@ -30,7 +24,7 @@ export default function AuditLogPage() {
   const { user } = useAuth();
   const [query, setQuery] = useState("");
   const [moduleFilter, setModuleFilter] = useState("");
-  const [actionFilter, setActionFilter] = useState("");
+  const [actionFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [viewLog, setViewLog] = useState(null);
   const [timelineEntity, setTimelineEntity] = useState(null);
@@ -79,7 +73,7 @@ export default function AuditLogPage() {
       setMessage(
         `Audit logs exported to ${format.toUpperCase()} successfully.`,
       );
-    } catch (err) {
+    } catch {
       setError("Failed to export audit logs.");
     }
   };
@@ -90,7 +84,7 @@ export default function AuditLogPage() {
       const res = await auditService.archiveLogs(180);
       setMessage(`Archived ${res.data.archived_count} old audit log records.`);
       reload();
-    } catch (err) {
+    } catch {
       setError("Failed to archive audit logs.");
     }
   };
@@ -100,7 +94,7 @@ export default function AuditLogPage() {
     try {
       const res = await auditService.getEntityTimeline(entityType, entityId);
       setTimelineData(res.data);
-    } catch (err) {
+    } catch {
       setTimelineData([]);
     }
   };

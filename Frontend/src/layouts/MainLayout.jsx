@@ -4,15 +4,13 @@ import { motion } from "framer-motion";
 import Footer from "./Footer.jsx";
 import Navbar from "./Navbar.jsx";
 import Sidebar from "./Sidebar.jsx";
-import { useAuth } from "../context/AuthContext.jsx";
 
 export default function MainLayout({ children }) {
-  const { user } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
 
   return (
-    <div className="flex min-h-screen w-full max-w-full overflow-x-hidden bg-slate-50 dark:bg-[#090d16] text-slate-900 dark:text-slate-100 transition-colors duration-200">
+    <div className="flex min-h-screen w-full max-w-full overflow-x-hidden bg-sky-50 dark:bg-[#090d16] text-slate-900 dark:text-slate-100 transition-colors duration-200">
       {/* Sidebar Navigation */}
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 

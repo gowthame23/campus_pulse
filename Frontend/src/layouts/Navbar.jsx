@@ -15,9 +15,7 @@ import {
   Sun,
   Moon,
   Monitor,
-  Globe,
 } from "lucide-react";
-import Button from "../components/Button.jsx";
 import ConfirmDialog from "../components/ConfirmDialog.jsx";
 import EmergencyButton from "../components/EmergencyButton.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -34,15 +32,13 @@ import { notificationService } from "../services/notificationService.js";
 export default function Navbar({ onMenuClick }) {
   const { user, logout } = useAuth();
   const { themeMode, setThemeMode, toggleTheme, isDark } = useTheme();
-  const { language, setLanguage, t } = useLanguage();
+  const { t } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
 
-  const [langDropdownOpen, setLangDropdownOpen] = useState(false);
-  const langDropdownRef = useRef(null);
 
   // Unread Notification Count
   const [unreadNotifCount, setUnreadNotifCount] = useState(0);
@@ -171,14 +167,11 @@ export default function Navbar({ onMenuClick }) {
     });
   }, [searchVal, dbData]);
 
-  // Close search, lang and profile dropdown on click outside
+  // Close search and profile dropdown on click outside
   useEffect(() => {
     function handleClickOutside(event) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setDropdownOpen(false);
-      }
-      if (langDropdownRef.current && !langDropdownRef.current.contains(event.target)) {
-        setLangDropdownOpen(false);
       }
       if (searchRef.current && !searchRef.current.contains(event.target)) {
         setSearchOpen(false);
@@ -197,8 +190,8 @@ export default function Navbar({ onMenuClick }) {
 
     if (parts[0] === "complaints") {
       crumbs.push({ label: "Complaints", to: "/complaints" });
-      if (parts[1] === "new") {
-        crumbs.push({ label: "New", to: "/complaints/new" });
+      if (parts[1] === "new" || parts[1] === "create") {
+        crumbs.push({ label: "New", to: `/complaints/${parts[1]}` });
       } else if (parts[1]) {
         crumbs.push({
           label: `Complaint #${parts[1].substring(4, 8)}`,
@@ -212,7 +205,11 @@ export default function Navbar({ onMenuClick }) {
     } else if (parts[0] === "notifications") {
       crumbs.push({ label: "Notifications", to: "/notifications" });
     } else if (parts[0] === "admin") {
-      crumbs.push({ label: "Admin", to: "/admin" });
+      // Only administrators can open /admin; "/" sends others to their own home.
+      crumbs.push({
+        label: "Admin",
+        to: user?.role === ROLES.ADMINISTRATOR ? "/admin" : "/",
+      });
       if (parts[1] === "users") {
         crumbs.push({ label: "Users", to: "/admin/users" });
       } else if (parts[1] === "departments") {
@@ -227,7 +224,11 @@ export default function Navbar({ onMenuClick }) {
         parts[0].charAt(0).toUpperCase() + parts[0].slice(1) + " Dashboard";
       crumbs.push({ label, to: `/${parts[0]}` });
     } else {
-      crumbs.push({ label: parts[0], to: `/${parts[0]}` });
+      const words = parts[0].replace(/[-_]+/g, " ");
+      crumbs.push({
+        label: words.charAt(0).toUpperCase() + words.slice(1),
+        to: `/${parts[0]}`,
+      });
     }
 
     return crumbs;
@@ -285,7 +286,9 @@ export default function Navbar({ onMenuClick }) {
 
         {/* Middle Section: Search Everywhere Bar (Desktop) */}
         <div
-          className="hidden min-w-0 flex-1 justify-center px-6 md:flex relative"
+          className={`hidden min-w-0 flex-1 justify-center px-6 relative ${
+            user?.role === ROLES.SUPER_ADMIN ? "" : "md:flex"
+          }`}
           ref={searchRef}
         >
           <div className="relative w-full max-w-xs">
@@ -411,70 +414,6 @@ export default function Navbar({ onMenuClick }) {
             <EmergencyButton compact userLocationId={user?.location_id} />
           )}
 
-          {/* Language Selector Dropdown */}
-          <div className="relative" ref={langDropdownRef}>
-            <button
-              onClick={() => setLangDropdownOpen(!langDropdownOpen)}
-              className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors border border-slate-200/80 dark:border-slate-800 cursor-pointer shadow-2xs"
-              title={t("select_language", "Language")}
-              aria-label="Change Language"
-            >
-              <Globe className="h-4 w-4 text-primary shrink-0" />
-              <span className="font-bold text-[11px]">
-                {language === "te" ? "తెలుగు" : language === "hi" ? "हिन्दी" : "EN"}
-              </span>
-            </button>
-
-            {langDropdownOpen && (
-              <div className="absolute right-0 mt-1.5 w-36 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#101726] p-1.5 shadow-xl z-50 animate-in fade-in zoom-in-95 duration-150">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLanguage("en");
-                    setLangDropdownOpen(false);
-                  }}
-                  className={`flex w-full items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                    language === "en"
-                      ? "bg-primary/10 text-primary font-bold"
-                      : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-                  }`}
-                >
-                  <span>English</span>
-                  <span className="text-[10px] text-slate-400 font-semibold">EN</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLanguage("te");
-                    setLangDropdownOpen(false);
-                  }}
-                  className={`flex w-full items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                    language === "te"
-                      ? "bg-primary/10 text-primary font-bold"
-                      : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-                  }`}
-                >
-                  <span>తెలుగు</span>
-                  <span className="text-[10px] text-slate-400 font-semibold">TE</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLanguage("hi");
-                    setLangDropdownOpen(false);
-                  }}
-                  className={`flex w-full items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                    language === "hi"
-                      ? "bg-primary/10 text-primary font-bold"
-                      : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-                  }`}
-                >
-                  <span>हिन्दी</span>
-                  <span className="text-[10px] text-slate-400 font-semibold">HI</span>
-                </button>
-              </div>
-            )}
-          </div>
 
           {/* Theme Switcher */}
           <button

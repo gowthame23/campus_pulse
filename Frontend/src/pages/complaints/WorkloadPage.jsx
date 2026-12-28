@@ -6,7 +6,6 @@ import {
   UserCheck,
   Clock,
   CheckCircle2,
-  User,
   MapPin,
   Building,
   RotateCw,
@@ -24,11 +23,13 @@ import Modal from "../../components/Modal.jsx";
 import { complaintService } from "../../services/complaintService.js";
 import { userService } from "../../services/userService.js";
 import { getApiError } from "../../api/axios.js";
+import { useAuth } from "../../context/AuthContext.jsx";
 import { formatDate } from "../../utils/dateFormatter.js";
-import { getStatusTone, getSlaTone } from "../../utils/statusColor.js";
+import {  getSlaTone } from "../../utils/statusColor.js";
 
 export default function WorkloadPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -63,11 +64,11 @@ export default function WorkloadPage() {
     try {
       const usersRes = await userService.list();
       const rawUsers = usersRes.data || usersRes;
-      const validUsers = (Array.isArray(rawUsers) ? rawUsers : rawUsers.items || []).filter(
-        (u) => u.role !== "student" && u.role !== "super_admin"
-      );
+      const validUsers = (
+        Array.isArray(rawUsers) ? rawUsers : rawUsers.items || []
+      ).filter((u) => u.role !== "student" && u.role !== "super_admin");
       setStaffList(validUsers);
-    } catch (err) {
+    } catch {
       // Fall back to staff in data
       if (data) {
         const combined = [
@@ -84,8 +85,13 @@ export default function WorkloadPage() {
     if (!selectedComplaint || !selectedStaffId) return;
     setAssigning(true);
     try {
-      await complaintService.assign(selectedComplaint.complaint_id, selectedStaffId);
-      setToastMessage(`Complaint ${selectedComplaint.complaint_id} assigned successfully.`);
+      await complaintService.assign(
+        selectedComplaint.complaint_id,
+        selectedStaffId,
+      );
+      setToastMessage(
+        `Complaint ${selectedComplaint.complaint_id} assigned successfully.`,
+      );
       setSelectedComplaint(null);
       fetchWorkload();
     } catch (err) {
@@ -145,52 +151,72 @@ export default function WorkloadPage() {
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
         <Card className="p-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Scope</span>
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Total Scope
+            </span>
             <div className="rounded-lg bg-slate-100 p-2 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
               <FileText className="h-4 w-4" />
             </div>
           </div>
-          <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">{summary.total}</p>
+          <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
+            {summary.total}
+          </p>
         </Card>
 
         <Card className="p-4 border-amber-200 bg-amber-50/40 dark:border-amber-900/40 dark:bg-amber-950/10">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-amber-700 dark:text-amber-400">Unassigned Pool</span>
+            <span className="text-xs font-semibold text-amber-700 dark:text-amber-400">
+              Unassigned Pool
+            </span>
             <div className="rounded-lg bg-amber-100 p-2 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">
               <AlertCircle className="h-4 w-4" />
             </div>
           </div>
-          <p className="mt-2 text-2xl font-bold text-amber-900 dark:text-amber-200">{summary.unassigned}</p>
+          <p className="mt-2 text-2xl font-bold text-amber-900 dark:text-amber-200">
+            {summary.unassigned}
+          </p>
         </Card>
 
         <Card className="p-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Assigned</span>
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Assigned
+            </span>
             <div className="rounded-lg bg-blue-100 p-2 text-blue-600 dark:bg-blue-900/50 dark:text-blue-300">
               <UserCheck className="h-4 w-4" />
             </div>
           </div>
-          <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">{summary.assigned}</p>
+          <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
+            {summary.assigned}
+          </p>
         </Card>
 
         <Card className="p-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Left (Active)</span>
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Left (Active)
+            </span>
             <div className="rounded-lg bg-orange-100 p-2 text-orange-600 dark:bg-orange-900/50 dark:text-orange-300">
               <Clock className="h-4 w-4" />
             </div>
           </div>
-          <p className="mt-2 text-2xl font-bold text-orange-600 dark:text-orange-400">{summary.left}</p>
+          <p className="mt-2 text-2xl font-bold text-orange-600 dark:text-orange-400">
+            {summary.left}
+          </p>
         </Card>
 
         <Card className="p-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Resolved</span>
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Resolved
+            </span>
             <div className="rounded-lg bg-emerald-100 p-2 text-emerald-600 dark:bg-emerald-900/50 dark:text-emerald-300">
               <CheckCircle2 className="h-4 w-4" />
             </div>
           </div>
-          <p className="mt-2 text-2xl font-bold text-emerald-600 dark:text-emerald-400">{summary.resolved}</p>
+          <p className="mt-2 text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+            {summary.resolved}
+          </p>
         </Card>
       </div>
 
@@ -213,9 +239,12 @@ export default function WorkloadPage() {
                 accessor: "name",
                 render: (row) => (
                   <div>
-                    <div className="font-semibold text-slate-900 dark:text-white">{row.name}</div>
+                    <div className="font-semibold text-slate-900 dark:text-white">
+                      {row.name}
+                    </div>
                     <div className="text-xs text-slate-400">
-                      {row.staff_count} Staff Member{row.staff_count !== 1 ? "s" : ""}
+                      {row.staff_count} Staff Member
+                      {row.staff_count !== 1 ? "s" : ""}
                     </div>
                   </div>
                 ),
@@ -225,23 +254,39 @@ export default function WorkloadPage() {
                 accessor: "coordinator_1_name",
                 render: (row) => {
                   if (!row.coordinator_1_id) {
-                    return <span className="text-xs text-slate-400 italic">Not Assigned</span>;
+                    return (
+                      <span className="text-xs text-slate-400 italic">
+                        Not Assigned
+                      </span>
+                    );
                   }
                   return (
                     <button
                       type="button"
+                      // No chat with yourself (the API refuses it with 400).
+                      disabled={row.coordinator_1_id === user?.user_id}
                       onClick={() =>
                         navigate(
                           `/chat?userId=${encodeURIComponent(row.coordinator_1_id)}&name=${encodeURIComponent(
-                            row.coordinator_1_name
-                          )}`
+                            row.coordinator_1_name,
+                          )}`,
                         )
                       }
                       className="group inline-flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-slate-100 hover:text-primary dark:hover:text-primary transition-all text-left p-1 -m-1 rounded-lg hover:bg-primary/10"
-                      title={`Click to open 1-on-1 chat with ${row.coordinator_1_name}`}
+                      title={
+                        row.coordinator_1_id === user?.user_id
+                          ? "This is you"
+                          : `Click to open 1-on-1 chat with ${row.coordinator_1_name}`
+                      }
                     >
-                      <span className="group-hover:underline underline-offset-2">{row.coordinator_1_name}</span>
-                      <Badge tone={row.coordinator_1_on_leave ? "warning" : "success"}>
+                      <span className="group-hover:underline underline-offset-2">
+                        {row.coordinator_1_name}
+                      </span>
+                      <Badge
+                        tone={
+                          row.coordinator_1_on_leave ? "warning" : "success"
+                        }
+                      >
                         {row.coordinator_1_on_leave ? "On Leave" : "Active"}
                       </Badge>
                       <MessageSquare className="h-3.5 w-3.5 text-slate-400 group-hover:text-primary shrink-0 opacity-60 group-hover:opacity-100 transition-opacity" />
@@ -254,23 +299,39 @@ export default function WorkloadPage() {
                 accessor: "coordinator_2_name",
                 render: (row) => {
                   if (!row.coordinator_2_id) {
-                    return <span className="text-xs text-slate-400 italic">Not Assigned</span>;
+                    return (
+                      <span className="text-xs text-slate-400 italic">
+                        Not Assigned
+                      </span>
+                    );
                   }
                   return (
                     <button
                       type="button"
+                      // No chat with yourself (the API refuses it with 400).
+                      disabled={row.coordinator_2_id === user?.user_id}
                       onClick={() =>
                         navigate(
                           `/chat?userId=${encodeURIComponent(row.coordinator_2_id)}&name=${encodeURIComponent(
-                            row.coordinator_2_name
-                          )}`
+                            row.coordinator_2_name,
+                          )}`,
                         )
                       }
                       className="group inline-flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-slate-100 hover:text-primary dark:hover:text-primary transition-all text-left p-1 -m-1 rounded-lg hover:bg-primary/10"
-                      title={`Click to open 1-on-1 chat with ${row.coordinator_2_name}`}
+                      title={
+                        row.coordinator_2_id === user?.user_id
+                          ? "This is you"
+                          : `Click to open 1-on-1 chat with ${row.coordinator_2_name}`
+                      }
                     >
-                      <span className="group-hover:underline underline-offset-2">{row.coordinator_2_name}</span>
-                      <Badge tone={row.coordinator_2_on_leave ? "warning" : "neutral"}>
+                      <span className="group-hover:underline underline-offset-2">
+                        {row.coordinator_2_name}
+                      </span>
+                      <Badge
+                        tone={
+                          row.coordinator_2_on_leave ? "warning" : "neutral"
+                        }
+                      >
                         {row.coordinator_2_on_leave ? "On Leave" : "Backup"}
                       </Badge>
                       <MessageSquare className="h-3.5 w-3.5 text-slate-400 group-hover:text-primary shrink-0 opacity-60 group-hover:opacity-100 transition-opacity" />
@@ -282,14 +343,18 @@ export default function WorkloadPage() {
                 header: "Total Scope",
                 accessor: "total",
                 render: (row) => (
-                  <span className="font-semibold text-slate-700 dark:text-slate-300">{row.total}</span>
+                  <span className="font-semibold text-slate-700 dark:text-slate-300">
+                    {row.total}
+                  </span>
                 ),
               },
               {
                 header: "Unassigned",
                 accessor: "unassigned",
                 render: (row) => (
-                  <span className={`font-semibold ${row.unassigned > 0 ? "text-amber-600 dark:text-amber-400 font-bold" : "text-slate-400"}`}>
+                  <span
+                    className={`font-semibold ${row.unassigned > 0 ? "text-amber-600 dark:text-amber-400 font-bold" : "text-slate-400"}`}
+                  >
                     {row.unassigned}
                   </span>
                 ),
@@ -298,21 +363,27 @@ export default function WorkloadPage() {
                 header: "Assigned",
                 accessor: "assigned",
                 render: (row) => (
-                  <span className="font-semibold text-blue-600 dark:text-blue-400">{row.assigned}</span>
+                  <span className="font-semibold text-blue-600 dark:text-blue-400">
+                    {row.assigned}
+                  </span>
                 ),
               },
               {
                 header: "Left (Active)",
                 accessor: "left",
                 render: (row) => (
-                  <span className="font-semibold text-orange-600 dark:text-orange-400">{row.left}</span>
+                  <span className="font-semibold text-orange-600 dark:text-orange-400">
+                    {row.left}
+                  </span>
                 ),
               },
               {
                 header: "Resolved",
                 accessor: "resolved",
                 render: (row) => (
-                  <span className="font-semibold text-emerald-600 dark:text-emerald-400">{row.resolved}</span>
+                  <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                    {row.resolved}
+                  </span>
                 ),
               },
             ]}
@@ -321,7 +392,6 @@ export default function WorkloadPage() {
           />
         </Card>
       )}
-
 
       {/* 4. App Managers Workload */}
       {data?.app_managers?.length > 0 && (
@@ -337,7 +407,9 @@ export default function WorkloadPage() {
                 accessor: "name",
                 render: (row) => (
                   <div>
-                    <div className="font-semibold text-slate-900 dark:text-white">{row.name}</div>
+                    <div className="font-semibold text-slate-900 dark:text-white">
+                      {row.name}
+                    </div>
                     <div className="text-xs text-slate-400">{row.email}</div>
                   </div>
                 ),
@@ -346,21 +418,27 @@ export default function WorkloadPage() {
                 header: "Assigned",
                 accessor: "assigned",
                 render: (row) => (
-                  <span className="font-semibold text-blue-600 dark:text-blue-400">{row.assigned}</span>
+                  <span className="font-semibold text-blue-600 dark:text-blue-400">
+                    {row.assigned}
+                  </span>
                 ),
               },
               {
                 header: "Left (Active)",
                 accessor: "left",
                 render: (row) => (
-                  <span className="font-semibold text-orange-600 dark:text-orange-400">{row.left}</span>
+                  <span className="font-semibold text-orange-600 dark:text-orange-400">
+                    {row.left}
+                  </span>
                 ),
               },
               {
                 header: "Resolved",
                 accessor: "resolved",
                 render: (row) => (
-                  <span className="font-semibold text-emerald-600 dark:text-emerald-400">{row.resolved}</span>
+                  <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                    {row.resolved}
+                  </span>
                 ),
               },
             ]}
@@ -384,7 +462,9 @@ export default function WorkloadPage() {
                 accessor: "name",
                 render: (row) => (
                   <div>
-                    <div className="font-semibold text-slate-900 dark:text-white">{row.name}</div>
+                    <div className="font-semibold text-slate-900 dark:text-white">
+                      {row.name}
+                    </div>
                     <div className="text-xs text-slate-400">{row.email}</div>
                   </div>
                 ),
@@ -402,21 +482,27 @@ export default function WorkloadPage() {
                 header: "Assigned",
                 accessor: "assigned",
                 render: (row) => (
-                  <span className="font-semibold text-blue-600 dark:text-blue-400">{row.assigned}</span>
+                  <span className="font-semibold text-blue-600 dark:text-blue-400">
+                    {row.assigned}
+                  </span>
                 ),
               },
               {
                 header: "Left (Active)",
                 accessor: "left",
                 render: (row) => (
-                  <span className="font-semibold text-orange-600 dark:text-orange-400">{row.left}</span>
+                  <span className="font-semibold text-orange-600 dark:text-orange-400">
+                    {row.left}
+                  </span>
                 ),
               },
               {
                 header: "Resolved",
                 accessor: "resolved",
                 render: (row) => (
-                  <span className="font-semibold text-emerald-600 dark:text-emerald-400">{row.resolved}</span>
+                  <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                    {row.resolved}
+                  </span>
                 ),
               },
             ]}
@@ -435,10 +521,13 @@ export default function WorkloadPage() {
               Unassigned Complaint Pool
             </h3>
             <p className="text-xs text-slate-500">
-              Complaints requiring assignment to a responsible Warden or Coordinator.
+              Complaints requiring assignment to a responsible Warden or
+              Coordinator.
             </p>
           </div>
-          <Badge tone="warning">{data?.unassigned_complaints?.length || 0} Unassigned</Badge>
+          <Badge tone="warning">
+            {data?.unassigned_complaints?.length || 0} Unassigned
+          </Badge>
         </div>
 
         {data?.unassigned_complaints?.length === 0 ? (
@@ -447,7 +536,9 @@ export default function WorkloadPage() {
             <p className="mt-2 text-sm font-semibold text-slate-700 dark:text-slate-300">
               All complaints are currently assigned!
             </p>
-            <p className="text-xs text-slate-400">No pending unassigned complaints in your operational pool.</p>
+            <p className="text-xs text-slate-400">
+              No pending unassigned complaints in your operational pool.
+            </p>
           </div>
         ) : (
           <Table
@@ -463,7 +554,9 @@ export default function WorkloadPage() {
                     >
                       {c.title || c.category || c.complaint_id}
                     </Link>
-                    <div className="text-xs text-slate-500 line-clamp-1">{c.description}</div>
+                    <div className="text-xs text-slate-500 line-clamp-1">
+                      {c.description}
+                    </div>
                     <div className="mt-1 flex items-center gap-2 text-[11px] text-slate-400">
                       <span>ID: {c.complaint_id}</span>
                       <span>•</span>
@@ -480,7 +573,9 @@ export default function WorkloadPage() {
                     <div className="font-medium text-slate-800 dark:text-slate-200">
                       {c.location_name || c.location_id}
                     </div>
-                    <div className="text-slate-500">{c.department_name || c.department_id}</div>
+                    <div className="text-slate-500">
+                      {c.department_name || c.department_id}
+                    </div>
                   </div>
                 ),
               },
@@ -489,7 +584,15 @@ export default function WorkloadPage() {
                 accessor: "priority",
                 render: (c) => (
                   <div className="flex flex-col gap-1">
-                    <Badge tone={c.priority === "Urgent" ? "danger" : c.priority === "High" ? "warning" : "neutral"}>
+                    <Badge
+                      tone={
+                        c.priority === "Urgent"
+                          ? "danger"
+                          : c.priority === "High"
+                            ? "warning"
+                            : "neutral"
+                      }
+                    >
                       {c.priority || "Medium"}
                     </Badge>
                     <Badge tone={getSlaTone(c.sla_status)}>
@@ -531,7 +634,9 @@ export default function WorkloadPage() {
               <div className="font-semibold text-slate-800 dark:text-slate-200">
                 {selectedComplaint.title || selectedComplaint.category}
               </div>
-              <div className="text-slate-500">{selectedComplaint.description}</div>
+              <div className="text-slate-500">
+                {selectedComplaint.description}
+              </div>
             </div>
 
             <div>
@@ -546,7 +651,8 @@ export default function WorkloadPage() {
                 <option value="">-- Choose Staff Member --</option>
                 {staffList.map((st) => (
                   <option key={st.user_id} value={st.user_id}>
-                    {st.name} ({st.role?.replace("_", " ")}) - {st.department_name || st.location_name || st.email}
+                    {st.name} ({st.role?.replace("_", " ")}) -{" "}
+                    {st.department_name || st.location_name || st.email}
                   </option>
                 ))}
               </select>

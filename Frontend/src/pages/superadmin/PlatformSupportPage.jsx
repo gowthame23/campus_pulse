@@ -7,7 +7,6 @@ import Textarea from "../../components/Textarea.jsx";
 import Modal from "../../components/Modal.jsx";
 import Loader from "../../components/Loader.jsx";
 import Badge from "../../components/Badge.jsx";
-import { AlertCircle, CheckCircle, Clock, FileText } from "lucide-react";
 import apiClient from "../../api/axios.js";
 
 export default function PlatformSupportPage() {
@@ -28,7 +27,9 @@ export default function PlatformSupportPage() {
       const res = await apiClient.get("/platform/support");
       setTickets(res.data || []);
     } catch (err) {
-      setError(err?.response?.data?.detail || "Failed to load support tickets.");
+      setError(
+        err?.response?.data?.detail || "Failed to load support tickets.",
+      );
     } finally {
       setLoading(false);
     }
@@ -57,7 +58,9 @@ export default function PlatformSupportPage() {
       setSelectedTicket(null);
       fetchTickets();
     } catch (err) {
-      setModalError(err?.response?.data?.detail || "Failed to update support ticket.");
+      setModalError(
+        err?.response?.data?.detail || "Failed to update support ticket.",
+      );
     } finally {
       setUpdating(false);
     }
@@ -118,12 +121,21 @@ export default function PlatformSupportPage() {
                   </tr>
                 ) : (
                   tickets.map((t) => (
-                    <tr key={t.issue_id} className="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
-                      <td className="p-3 font-mono font-medium">{t.issue_id}</td>
-                      <td className="p-3 font-medium text-gray-900 dark:text-white">{t.institution_id}</td>
+                    <tr
+                      key={t.issue_id}
+                      className="hover:bg-gray-50/50 dark:hover:bg-gray-800/50"
+                    >
+                      <td className="p-3 font-mono font-medium">
+                        {t.issue_id}
+                      </td>
+                      <td className="p-3 font-medium text-gray-900 dark:text-white">
+                        {t.institution_id}
+                      </td>
                       <td className="p-3">{t.module}</td>
                       <td className="p-3">
-                        <div className="font-medium text-gray-900 dark:text-white">{t.title}</div>
+                        <div className="font-medium text-gray-900 dark:text-white">
+                          {t.title}
+                        </div>
                         {t.error_reference && (
                           <span className="text-xs font-mono text-red-600 dark:text-red-400">
                             Ref: {t.error_reference}
@@ -131,14 +143,22 @@ export default function PlatformSupportPage() {
                         )}
                       </td>
                       <td className="p-3">
-                        <span className={`text-xs font-semibold ${t.priority === 'High' ? 'text-red-600' : 'text-gray-600'}`}>
+                        <span
+                          className={`text-xs font-semibold ${t.priority === "High" ? "text-red-600" : "text-gray-600"}`}
+                        >
                           {t.priority}
                         </span>
                       </td>
                       <td className="p-3">{getStatusBadge(t.status)}</td>
-                      <td className="p-3 text-xs text-gray-500">{t.created_at}</td>
+                      <td className="p-3 text-xs text-gray-500">
+                        {t.created_at}
+                      </td>
                       <td className="p-3 text-right">
-                        <Button size="sm" variant="secondary" onClick={() => openUpdateModal(t)}>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => openUpdateModal(t)}
+                        >
                           Manage
                         </Button>
                       </td>
@@ -160,12 +180,18 @@ export default function PlatformSupportPage() {
         >
           <form onSubmit={handleUpdateSubmit} className="space-y-4">
             {modalError && (
-              <div className="p-3 bg-red-50 text-red-700 text-sm rounded-md">{modalError}</div>
+              <div className="p-3 bg-red-50 text-red-700 text-sm rounded-md">
+                {modalError}
+              </div>
             )}
 
             <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-md space-y-1 text-sm">
-              <p><strong>Title:</strong> {selectedTicket.title}</p>
-              <p><strong>Description:</strong> {selectedTicket.description}</p>
+              <p>
+                <strong>Title:</strong> {selectedTicket.title}
+              </p>
+              <p>
+                <strong>Description:</strong> {selectedTicket.description}
+              </p>
               {selectedTicket.error_reference && (
                 <p className="text-xs text-red-600 font-mono">
                   <strong>Error Ref:</strong> {selectedTicket.error_reference}
@@ -194,7 +220,11 @@ export default function PlatformSupportPage() {
             />
 
             <div className="flex justify-end gap-3 pt-3 border-t">
-              <Button type="button" variant="secondary" onClick={() => setSelectedTicket(null)}>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setSelectedTicket(null)}
+              >
                 Cancel
               </Button>
               <Button type="submit" disabled={updating}>

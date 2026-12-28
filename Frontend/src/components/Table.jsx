@@ -1,7 +1,13 @@
 import { useMemo, useState } from "react";
 import Button from "./Button.jsx";
 
-export default function Table({ columns = [], rows, data, getRowKey, pageSize = 8 }) {
+export default function Table({
+  columns = [],
+  rows,
+  data,
+  getRowKey,
+  pageSize = 8,
+}) {
   const rawRows = Array.isArray(rows) ? rows : Array.isArray(data) ? data : [];
   const defaultSortKey = columns[0]?.key || columns[0]?.accessor || "";
   const [sortKey, setSortKey] = useState(defaultSortKey);
@@ -12,7 +18,9 @@ export default function Table({ columns = [], rows, data, getRowKey, pageSize = 
     const copy = [...rawRows];
     if (!sortKey) return copy;
     copy.sort((a, b) => {
-      const col = columns.find((c) => c.key === sortKey || c.accessor === sortKey);
+      const col = columns.find(
+        (c) => c.key === sortKey || c.accessor === sortKey,
+      );
       const accessor = col?.accessor || col?.key || sortKey;
       const first = String(a[sortKey] ?? a[accessor] ?? "").toLowerCase();
       const second = String(b[sortKey] ?? b[accessor] ?? "").toLowerCase();
@@ -117,12 +125,18 @@ export default function Table({ columns = [], rows, data, getRowKey, pageSize = 
             ) : (
               visibleRows.map((row, rowIdx) => (
                 <tr
-                  key={getRowKey ? getRowKey(row) : (row.user_id || row.id || row.complaint_id || rowIdx)}
+                  key={
+                    getRowKey
+                      ? getRowKey(row)
+                      : row.user_id || row.id || row.complaint_id || rowIdx
+                  }
                   className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors duration-150"
                 >
                   {columns.map((column, colIdx) => (
                     <td
-                      key={column.key || column.accessor || column.header || colIdx}
+                      key={
+                        column.key || column.accessor || column.header || colIdx
+                      }
                       className="px-4 py-3.5 text-slate-700 dark:text-slate-200 font-medium"
                     >
                       {cellValue(column, row)}
@@ -146,19 +160,28 @@ export default function Table({ columns = [], rows, data, getRowKey, pageSize = 
           </div>
         ) : (
           visibleRows.map((row, rowIdx) => {
-            const actionsColumn = columns.find((c) => (c.key || c.accessor) === "actions");
+            const actionsColumn = columns.find(
+              (c) => (c.key || c.accessor) === "actions",
+            );
             const infoColumns = columns.filter((c) => c !== actionsColumn);
             return (
               <div
-                key={getRowKey ? getRowKey(row) : (row.user_id || row.id || row.complaint_id || rowIdx)}
+                key={
+                  getRowKey
+                    ? getRowKey(row)
+                    : row.user_id || row.id || row.complaint_id || rowIdx
+                }
                 className="flex flex-col gap-2 p-4 active:bg-slate-50 dark:active:bg-slate-800/40"
               >
                 {infoColumns.map((column, colIdx) => {
                   const value = cellValue(column, row);
-                  if (value === null || value === undefined || value === "") return null;
+                  if (value === null || value === undefined || value === "")
+                    return null;
                   return (
                     <div
-                      key={column.key || column.accessor || column.header || colIdx}
+                      key={
+                        column.key || column.accessor || column.header || colIdx
+                      }
                       className="flex items-start justify-between gap-3 text-sm"
                     >
                       <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500 pt-0.5">

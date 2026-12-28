@@ -1,5 +1,12 @@
 import { useState } from "react";
-import { Printer, Copy, Check, X, Shield, KeyRound, Phone, User } from "lucide-react";
+import {
+  Printer,
+  Copy,
+  Check,
+  X,
+  KeyRound,
+  Phone,
+} from "lucide-react";
 import Button from "./Button.jsx";
 
 export default function CredentialSlipModal({ slip, slips = [], onClose }) {
@@ -88,7 +95,9 @@ export default function CredentialSlipModal({ slip, slips = [], onClose }) {
               </div>
 
               <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                Instructions: Log in using your 10-digit mobile number and this temporary password. You will be required to choose a new password on your first login.
+                Instructions: Log in using your 10-digit mobile number and this
+                temporary password. You will be required to choose a new
+                password on your first login.
               </p>
 
               <div className="pt-1 flex items-center justify-end gap-2 print:hidden">
@@ -132,4 +141,3 @@ export default function CredentialSlipModal({ slip, slips = [], onClose }) {
     </div>
   );
 }
-

@@ -1,11 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import axios from "../../api/axios";
-import { useAuth } from "../../context/AuthContext.jsx";
 
 export default function InboxPage() {
   const [conversations, setConversations] = useState([]);
-  const { user } = useAuth();
 
   useEffect(() => {
     let mounted = true;

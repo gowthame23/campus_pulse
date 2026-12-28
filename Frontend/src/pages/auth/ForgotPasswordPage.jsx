@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
 import {
@@ -10,9 +10,6 @@ import {
   Loader2,
   Sun,
   Moon,
-  Globe,
-  ChevronDown,
-  Check,
 } from "lucide-react";
 import Button from "../../components/Button.jsx";
 import Input from "../../components/Input.jsx";
@@ -20,29 +17,9 @@ import Toast from "../../components/Toast.jsx";
 import { authService } from "../../services/authService.js";
 import { getApiError } from "../../api/axios.js";
 import { useTheme } from "../../context/ThemeContext.jsx";
-import { useLanguage } from "../../context/LanguageContext.jsx";
-
-const LANGUAGES = [
-  { code: "en", label: "English" },
-  { code: "te", label: "తెలుగు" },
-  { code: "hi", label: "हिन्दी" },
-];
 
 export default function ForgotPasswordPage() {
   const { setThemeMode, activeTheme } = useTheme();
-  const { language, setLanguage } = useLanguage();
-  const [langMenuOpen, setLangMenuOpen] = useState(false);
-  const langRef = useRef(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (langRef.current && !langRef.current.contains(e.target)) {
-        setLangMenuOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
   const [step, setStep] = useState(1);
   const [resetId, setResetId] = useState("");
   const [resetToken, setResetToken] = useState("");
@@ -66,10 +43,18 @@ export default function ForgotPasswordPage() {
       });
       setResetId(response.data.reset_id);
       setRecipientEmail(values.email);
-      setMessage(response.data.message || "OTP sent to your email. Enter the verification code below.");
+      setMessage(
+        response.data.message ||
+          "OTP sent to your email. Enter the verification code below.",
+      );
       setStep(2);
     } catch (err) {
-      setError(getApiError(err, "Failed to send verification code. Please check your email or network connection."));
+      setError(
+        getApiError(
+          err,
+          "Failed to send verification code. Please check your email or network connection.",
+        ),
+      );
     }
   };
 
@@ -106,53 +91,20 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-4 py-12 transition-colors duration-200">
-      {/* Top-Right Corner outside the box: Compact Language Dropdown (Exact match to Login Page) */}
-      <div className="fixed top-4 right-4 z-30" ref={langRef}>
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => setLangMenuOpen((prev) => !prev)}
-            className="flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 hover:bg-white dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 shadow-xs backdrop-blur-xs transition-colors cursor-pointer"
-            title="Select language"
-            aria-label="Select language"
-          >
-            <Globe className="h-3.5 w-3.5 text-primary" />
-            <span>{LANGUAGES.find((l) => l.code === language)?.label || "English"}</span>
-            <ChevronDown className={`h-3 w-3 text-slate-400 transition-transform ${langMenuOpen ? "rotate-180" : ""}`} />
-          </button>
-
-          {langMenuOpen && (
-            <div className="absolute right-0 mt-1 w-28 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-lg py-1 z-30 animate-in fade-in zoom-in-95 duration-100">
-              {LANGUAGES.map((l) => (
-                <button
-                  key={l.code}
-                  type="button"
-                  onClick={() => {
-                    setLanguage(l.code);
-                    setLangMenuOpen(false);
-                  }}
-                  className={`w-full flex items-center justify-between px-2.5 py-1.5 text-xs font-medium text-left transition-colors cursor-pointer ${
-                    language === l.code
-                      ? "bg-primary/10 text-primary font-bold"
-                      : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-                  }`}
-                >
-                  <span>{l.label}</span>
-                  {language === l.code && <Check className="h-3.5 w-3.5 text-primary" />}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+    <main className="relative flex min-h-screen items-center justify-center bg-sky-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-4 py-12 transition-colors duration-200">
 
       <div className="relative w-full max-w-[420px] rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-md md:p-8 animate-in fade-in duration-200">
         {/* Single Theme Toggle Button inside corner of Card (Exact match to Login Page) */}
         <button
           type="button"
-          onClick={() => setThemeMode(activeTheme === "dark" ? "light" : "dark")}
-          title={activeTheme === "dark" ? "Switch to Light mode" : "Switch to Dark mode"}
+          onClick={() =>
+            setThemeMode(activeTheme === "dark" ? "light" : "dark")
+          }
+          title={
+            activeTheme === "dark"
+              ? "Switch to Light mode"
+              : "Switch to Dark mode"
+          }
           aria-label="Toggle theme"
           className="absolute top-3.5 right-3.5 z-20 flex items-center justify-center h-8 w-8 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
         >
@@ -254,10 +206,15 @@ export default function ForgotPasswordPage() {
                 <span>&#10003; Verification Code Sent</span>
               </div>
               <p className="text-blue-700 dark:text-blue-300">
-                Code sent to <span className="font-bold text-blue-900 dark:text-blue-100">{recipientEmail}</span>. Please check your inbox.
+                Code sent to{" "}
+                <span className="font-bold text-blue-900 dark:text-blue-100">
+                  {recipientEmail}
+                </span>
+                . Please check your inbox.
               </p>
               <p className="text-amber-700 dark:text-amber-300 font-medium pt-1 border-t border-blue-200/50 dark:border-blue-800/50">
-                &#9888;&#65039; Check your <strong>Spam / Junk</strong> folder if it does not appear in your Primary inbox within 30 seconds.
+                &#9888;&#65039; Check your <strong>Spam / Junk</strong> folder
+                if it does not appear in your Primary inbox within 30 seconds.
               </p>
             </div>
 

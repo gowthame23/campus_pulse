@@ -5,7 +5,12 @@ import Card from "../../components/Card.jsx";
 import Loader from "../../components/Loader.jsx";
 import Button from "../../components/Button.jsx";
 import Badge from "../../components/Badge.jsx";
-import { Shield, CheckCircle, Server, Activity, HelpCircle } from "lucide-react";
+import {
+  Shield,
+  CheckCircle,
+  Server,
+  Activity,
+} from "lucide-react";
 import apiClient from "../../api/axios.js";
 
 export default function SuperAdminDashboard() {
@@ -21,7 +26,9 @@ export default function SuperAdminDashboard() {
         const res = await apiClient.get("/platform/dashboard");
         setData(res.data);
       } catch (err) {
-        setError(err?.response?.data?.detail || "Failed to load platform dashboard.");
+        setError(
+          err?.response?.data?.detail || "Failed to load platform dashboard.",
+        );
       } finally {
         setLoading(false);
       }
@@ -111,7 +118,8 @@ export default function SuperAdminDashboard() {
               <div className="space-y-3 text-xs">
                 <div className="flex justify-between items-center py-1.5 border-b border-slate-100 dark:border-slate-800/60">
                   <span className="text-slate-600 dark:text-slate-400 flex items-center gap-2">
-                    <Server className="w-3.5 h-3.5 text-slate-400" /> Platform Core Version
+                    <Server className="w-3.5 h-3.5 text-slate-400" /> Platform
+                    Core Version
                   </span>
                   <span className="font-bold text-slate-900 dark:text-slate-100">
                     v{data.platform_version}
@@ -119,15 +127,18 @@ export default function SuperAdminDashboard() {
                 </div>
                 <div className="flex justify-between items-center py-1.5 border-b border-slate-100 dark:border-slate-800/60">
                   <span className="text-slate-600 dark:text-slate-400 flex items-center gap-2">
-                    <CheckCircle className="w-3.5 h-3.5 text-emerald-500" /> Tenant Deployments
+                    <CheckCircle className="w-3.5 h-3.5 text-emerald-500" />{" "}
+                    Tenant Deployments
                   </span>
                   <span className="font-bold text-slate-900 dark:text-slate-100">
-                    {data.active_institutions} / {data.total_registered_institutions} Active
+                    {data.active_institutions} /{" "}
+                    {data.total_registered_institutions} Active
                   </span>
                 </div>
                 <div className="flex justify-between items-center py-1.5">
                   <span className="text-slate-600 dark:text-slate-400 flex items-center gap-2">
-                    <Shield className="w-3.5 h-3.5 text-teal-600" /> Operational Data Boundary
+                    <Shield className="w-3.5 h-3.5 text-sky-600" /> Operational
+                    Data Boundary
                   </span>
                   <Badge tone="success">Isolated</Badge>
                 </div>
@@ -137,15 +148,20 @@ export default function SuperAdminDashboard() {
             <Card className="!p-5">
               <div className="pb-3 border-b border-slate-100 dark:border-slate-800 mb-3">
                 <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                  <Shield className="h-4 w-4 text-teal-600" />
+                  <Shield className="h-4 w-4 text-sky-600" />
                   Data Privacy & Boundary Scope
                 </h2>
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-3">
-                Super Admin operates strictly at the platform infrastructure level. Institutional operational data (complaints, student records, staff profiles, location bookings) is strictly isolated and inaccessible.
+                Super Admin operates strictly at the platform infrastructure
+                level. Institutional operational data (complaints, student
+                records, staff profiles, location bookings) is strictly isolated
+                and inaccessible.
               </p>
               <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-800 text-[11px] space-y-1 text-slate-700 dark:text-slate-300">
-                <p className="font-bold text-slate-900 dark:text-slate-100">Platform Capabilities:</p>
+                <p className="font-bold text-slate-900 dark:text-slate-100">
+                  Platform Capabilities:
+                </p>
                 <ul className="list-disc list-inside space-y-0.5 text-slate-600 dark:text-slate-400">
                   <li>Tenant Institution Registry & Onboarding</li>
                   <li>Platform Technical Support Ticket Resolution</li>

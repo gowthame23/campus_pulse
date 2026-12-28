@@ -1,17 +1,8 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import {
   Megaphone,
   Pin,
-  AlertOctagon,
-  CheckCircle2,
-  Clock,
-  Filter,
   Search,
-  Plus,
-  Eye,
-  CheckSquare,
-  Layers,
-  Sparkles,
 } from "lucide-react";
 import Button from "../components/Button.jsx";
 import Card from "../components/Card.jsx";
@@ -113,7 +104,7 @@ export default function AnnouncementPage() {
       await announcementService.markRead(annId);
       setMessage("Notice marked as read.");
       reload();
-    } catch (err) {
+    } catch {
       setError("Failed to mark notice as read.");
     }
   };
@@ -144,7 +135,9 @@ export default function AnnouncementPage() {
         priority,
         requires_acknowledgement: Boolean(reqAck),
         is_pinned: priority === "High" || priority === "Critical",
-        targets: [{ target_type: targetType, target_value: targetVal || "All" }],
+        targets: [
+          { target_type: targetType, target_value: targetVal || "All" },
+        ],
       });
       setMessage(`Announcement '${cleanTitle}' published successfully.`);
       setShowComposerModal(false);
@@ -169,7 +162,8 @@ export default function AnnouncementPage() {
 
   const handleDeleteAnnouncement = async (e, annId) => {
     e.stopPropagation();
-    if (!window.confirm("Are you sure you want to delete this announcement?")) return;
+    if (!window.confirm("Are you sure you want to delete this announcement?"))
+      return;
     try {
       await announcementService.delete(annId);
       setMessage("Announcement deleted successfully.");
@@ -178,9 +172,7 @@ export default function AnnouncementPage() {
       }
       reload();
     } catch (err) {
-      setError(
-        err?.response?.data?.detail || "Failed to delete announcement.",
-      );
+      setError(err?.response?.data?.detail || "Failed to delete announcement.");
     }
   };
 
@@ -196,7 +188,7 @@ export default function AnnouncementPage() {
         setReadershipMetrics(stats?.data || null);
       }
       reload();
-    } catch (err) {
+    } catch {
       // Non-blocking read tracking
     }
   };
@@ -209,7 +201,7 @@ export default function AnnouncementPage() {
         setSelectedAnnouncement((prev) => ({ ...prev, is_acknowledged: true }));
       }
       reload();
-    } catch (err) {
+    } catch {
       setError("Acknowledgement failed.");
     }
   };
@@ -241,9 +233,19 @@ export default function AnnouncementPage() {
       {/* Dashboard Overview Cards — 4 compact filters side-by-side in one row */}
       <div className="grid grid-cols-4 gap-1.5 sm:gap-3">
         {[
-          { key: "active", label: "Active", value: metrics.totalActive, accent: true },
+          {
+            key: "active",
+            label: "Active",
+            value: metrics.totalActive,
+            accent: true,
+          },
           { key: "unread", label: "Unread", value: metrics.unread },
-          { key: "critical", label: "Critical", value: metrics.critical, critical: true },
+          {
+            key: "critical",
+            label: "Critical",
+            value: metrics.critical,
+            critical: true,
+          },
           { key: "pendingAck", label: "Pending", value: metrics.pendingAck },
         ].map((item) => {
           const isSelected = quickFilter === item.key;
@@ -279,8 +281,8 @@ export default function AnnouncementPage() {
                   isSelected
                     ? "bg-primary text-white"
                     : item.critical && item.value > 0
-                    ? "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
-                    : "bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-100"
+                      ? "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
+                      : "bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-100"
                 }`}
               >
                 {item.value}
@@ -424,7 +426,9 @@ export default function AnnouncementPage() {
                       <Button
                         variant="subtle"
                         size="sm"
-                        onClick={(e) => handleMarkReadDirectly(e, ann.announcement_id)}
+                        onClick={(e) =>
+                          handleMarkReadDirectly(e, ann.announcement_id)
+                        }
                         className="font-bold text-xs text-sky-600 hover:text-sky-700 bg-sky-50 hover:bg-sky-100"
                       >
                         Mark as Read
@@ -444,7 +448,9 @@ export default function AnnouncementPage() {
                       <Button
                         variant="subtle"
                         size="sm"
-                        onClick={(e) => handleDeleteAnnouncement(e, ann.announcement_id)}
+                        onClick={(e) =>
+                          handleDeleteAnnouncement(e, ann.announcement_id)
+                        }
                         className="font-bold text-xs text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100"
                       >
                         Delete
@@ -555,7 +561,6 @@ export default function AnnouncementPage() {
             onSubmit={handleCreateAnnouncement}
             className="grid gap-4 text-xs"
           >
-
             <Input
               label="Notice Title"
               placeholder="e.g. Mid-Semester Exam Schedule Released"
@@ -669,7 +674,11 @@ export default function AnnouncementPage() {
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={saving || !canCreate} className="font-bold">
+              <Button
+                type="submit"
+                disabled={saving || !canCreate}
+                className="font-bold"
+              >
                 {saving ? "Publishing..." : "Publish Notice"}
               </Button>
             </div>

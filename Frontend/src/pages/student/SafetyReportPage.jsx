@@ -2,13 +2,10 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Shield,
-  ShieldAlert,
   PhoneCall,
   Send,
-  MessageSquare,
   ArrowLeft,
   CheckCircle2,
-  AlertTriangle,
   Lock,
   Search,
 } from "lucide-react";
@@ -31,7 +28,10 @@ const CATEGORIES = [
 ];
 
 export default function SafetyReportPage() {
-  const [statusConfig, setStatusConfig] = useState({ enabled: false, emergency_numbers: "112" });
+  const [statusConfig, setStatusConfig] = useState({
+    enabled: false,
+    emergency_numbers: "112",
+  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [toast, setToast] = useState(null);
@@ -56,8 +56,10 @@ export default function SafetyReportPage() {
     async function checkStatus() {
       try {
         const res = await safetyReportService.getStatus();
-        setStatusConfig(res.data || { enabled: false, emergency_numbers: "112" });
-      } catch (err) {
+        setStatusConfig(
+          res.data || { enabled: false, emergency_numbers: "112" },
+        );
+      } catch {
         setStatusConfig({ enabled: false, emergency_numbers: "112" });
       } finally {
         setLoading(false);
@@ -104,7 +106,9 @@ export default function SafetyReportPage() {
       setActiveCase(res.data);
       setLookupCode(code);
     } catch (err) {
-      setError(getApiError(err, "Could not find case. Please check your case code."));
+      setError(
+        getApiError(err, "Could not find case. Please check your case code."),
+      );
       setActiveCase(null);
     } finally {
       setLookingUp(false);
@@ -117,7 +121,10 @@ export default function SafetyReportPage() {
     setSendingReply(true);
 
     try {
-      await safetyReportService.sendMessage(activeCase.case_code, replyText.trim());
+      await safetyReportService.sendMessage(
+        activeCase.case_code,
+        replyText.trim(),
+      );
       setReplyText("");
       // Refresh case
       const res = await safetyReportService.getByCaseCode(activeCase.case_code);
@@ -130,7 +137,9 @@ export default function SafetyReportPage() {
   };
 
   if (loading) {
-    return <Loader label="Checking safety system status..." variant="skeleton" />;
+    return (
+      <Loader label="Checking safety system status..." variant="skeleton" />
+    );
   }
 
   if (!statusConfig.enabled) {
@@ -143,8 +152,9 @@ export default function SafetyReportPage() {
           Safety Reports Disabled
         </h2>
         <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-          The anonymous safety reporting system is currently disabled by institution administration.
-          If this is an immediate emergency, please call <strong>{statusConfig.emergency_numbers || "112"}</strong>.
+          The anonymous safety reporting system is currently disabled by
+          institution administration. If this is an immediate emergency, please
+          call <strong>{statusConfig.emergency_numbers || "112"}</strong>.
         </p>
         <Link
           to="/"
@@ -160,7 +170,11 @@ export default function SafetyReportPage() {
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       {toast && (
-        <Toast tone={toast.tone} message={toast.message} onClose={() => setToast(null)} />
+        <Toast
+          tone={toast.tone}
+          message={toast.message}
+          onClose={() => setToast(null)}
+        />
       )}
 
       <div>
@@ -188,7 +202,8 @@ export default function SafetyReportPage() {
               Immediate Danger or Medical Emergency?
             </div>
             <div className="text-sm font-black">
-              Call Campus Emergency Services: {statusConfig.emergency_numbers || "112"}
+              Call Campus Emergency Services:{" "}
+              {statusConfig.emergency_numbers || "112"}
             </div>
           </div>
         </div>
@@ -240,8 +255,9 @@ export default function SafetyReportPage() {
               Report Submitted Securely
             </h3>
             <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto">
-              Your identity is completely sealed. Campus admins have been alerted. Save your
-              unique confidential Case Code to check replies anonymously:
+              Your identity is completely sealed. Campus admins have been
+              alerted. Save your unique confidential Case Code to check replies
+              anonymously:
             </p>
 
             <div className="inline-block p-4 rounded-2xl bg-white dark:bg-slate-900 border-2 border-emerald-500 shadow-md">
@@ -277,8 +293,9 @@ export default function SafetyReportPage() {
                 Confidentiality & Non-Retaliation Policy
               </div>
               <p className="text-[11px] leading-relaxed text-blue-900/90 dark:text-blue-300">
-                Reports are private and go only to the admin. Genuine reports are never penalised,
-                even if they cannot be proven. Deliberately false reports may lead to action.
+                Reports are private and go only to the admin. Genuine reports
+                are never penalised, even if they cannot be proven. Deliberately
+                false reports may lead to action.
               </p>
             </div>
 
@@ -327,7 +344,9 @@ export default function SafetyReportPage() {
                 className="w-full font-bold py-2.5 text-xs flex items-center justify-center gap-1.5 shadow-sm"
               >
                 <Shield className="h-4 w-4" />
-                {submitting ? "Encrypting & Submitting..." : "Submit Anonymous Report"}
+                {submitting
+                  ? "Encrypting & Submitting..."
+                  : "Submit Anonymous Report"}
               </Button>
             </form>
           </Card>
@@ -413,7 +432,11 @@ export default function SafetyReportPage() {
                     }`}
                   >
                     <div className="flex items-center justify-between gap-4 text-[10px] font-bold opacity-75">
-                      <span>{msg.sender_type === "admin" ? "🛡️ Campus Admin" : "🔒 You (Anonymous)"}</span>
+                      <span>
+                        {msg.sender_type === "admin"
+                          ? "🛡️ Campus Admin"
+                          : "🔒 You (Anonymous)"}
+                      </span>
                       <span>{formatDate(msg.created_at)}</span>
                     </div>
                     <p className="whitespace-pre-wrap">{msg.body}</p>
@@ -422,7 +445,10 @@ export default function SafetyReportPage() {
               </div>
 
               {/* Reply Box */}
-              <form onSubmit={handleSendReply} className="flex gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <form
+                onSubmit={handleSendReply}
+                className="flex gap-2 pt-2 border-t border-slate-200 dark:border-slate-800"
+              >
                 <input
                   type="text"
                   placeholder="Send confidential reply to admin..."
@@ -446,4 +472,3 @@ export default function SafetyReportPage() {
     </div>
   );
 }
-

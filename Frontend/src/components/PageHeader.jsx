@@ -13,7 +13,9 @@ export default function PageHeader({ title, description, actions, children }) {
         )}
       </div>
       {actionContent && (
-        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 shrink-0">{actionContent}</div>
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 shrink-0">
+          {actionContent}
+        </div>
       )}
     </div>
   );

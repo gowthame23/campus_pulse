@@ -29,7 +29,7 @@ export default function CoverageGapsPage() {
     try {
       const res = await teamService.getCoverageGaps();
       setGaps(res.data || res || {});
-    } catch (err) {
+    } catch {
       setError("Failed to load coverage gaps.");
     } finally {
       setLoading(false);
@@ -57,11 +57,17 @@ export default function CoverageGapsPage() {
             Coverage Gaps
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Rule C8 operational audits: departments lacking coordinators, teams lacking backups, inactive coordinators, and warden vacancies.
+            Rule C8 operational audits: departments lacking coordinators, teams
+            lacking backups, inactive coordinators, and warden vacancies.
           </p>
         </div>
 
-        <Button variant="ghost" onClick={loadGaps} className="p-2 self-start sm:self-auto" title="Refresh">
+        <Button
+          variant="ghost"
+          onClick={loadGaps}
+          className="p-2 self-start sm:self-auto"
+          title="Refresh"
+        >
           <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
         </Button>
       </div>
@@ -73,7 +79,9 @@ export default function CoverageGapsPage() {
       )}
 
       {loading ? (
-        <div className="p-12 text-center text-sm text-slate-500">Checking coverage across all campus departments and locations...</div>
+        <div className="p-12 text-center text-sm text-slate-500">
+          Checking coverage across all campus departments and locations...
+        </div>
       ) : totalGaps === 0 ? (
         <div className="bg-white dark:bg-slate-900 rounded-2xl p-12 text-center border border-slate-200 dark:border-slate-800 shadow-sm">
           <CheckCircle2 className="h-12 w-12 text-emerald-500 mx-auto mb-3" />
@@ -81,7 +89,9 @@ export default function CoverageGapsPage() {
             Full Operational Coverage!
           </h2>
           <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
-            All campus departments are covered by active coordinators, every team has a backup coordinator, all coordinators are active, and all locations have assigned wardens.
+            All campus departments are covered by active coordinators, every
+            team has a backup coordinator, all coordinators are active, and all
+            locations have assigned wardens.
           </p>
         </div>
       ) : (
@@ -95,19 +105,30 @@ export default function CoverageGapsPage() {
                   Departments Without Coordinator ({uncoveredPairs.length})
                 </h2>
               </div>
-              <span className="text-xs text-rose-600 font-semibold">Critical Gap</span>
+              <span className="text-xs text-rose-600 font-semibold">
+                Critical Gap
+              </span>
             </div>
 
             {uncoveredPairs.length === 0 ? (
-              <p className="text-xs text-emerald-600 font-medium">All campus departments have assigned coordinators.</p>
+              <p className="text-xs text-emerald-600 font-medium">
+                All campus departments have assigned coordinators.
+              </p>
             ) : (
               <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {uncoveredPairs.map((p, idx) => (
-                  <div key={idx} className="py-3 flex items-center justify-between gap-3 text-xs">
+                  <div
+                    key={idx}
+                    className="py-3 flex items-center justify-between gap-3 text-xs"
+                  >
                     <div>
-                      <span className="font-bold text-slate-900 dark:text-slate-100">{p.department_name}</span>
+                      <span className="font-bold text-slate-900 dark:text-slate-100">
+                        {p.department_name}
+                      </span>
                       <span className="text-slate-400 mx-2">—</span>
-                      <span className="font-medium text-slate-500 dark:text-slate-400">Campus-wide Department (No coordinator appointed)</span>
+                      <span className="font-medium text-slate-500 dark:text-slate-400">
+                        Campus-wide Department (No coordinator appointed)
+                      </span>
                     </div>
                     <Button
                       size="sm"
@@ -133,18 +154,30 @@ export default function CoverageGapsPage() {
                   Teams with Inactive Coordinator ({inactiveCoordTeams.length})
                 </h2>
               </div>
-              <span className="text-xs text-rose-600 font-semibold">Action Required</span>
+              <span className="text-xs text-rose-600 font-semibold">
+                Action Required
+              </span>
             </div>
 
             {inactiveCoordTeams.length === 0 ? (
-              <p className="text-xs text-emerald-600 font-medium">All team coordinators are active.</p>
+              <p className="text-xs text-emerald-600 font-medium">
+                All team coordinators are active.
+              </p>
             ) : (
               <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {inactiveCoordTeams.map((t) => (
-                  <div key={t.team_id} className="py-3 flex items-center justify-between gap-3 text-xs">
+                  <div
+                    key={t.team_id}
+                    className="py-3 flex items-center justify-between gap-3 text-xs"
+                  >
                     <div>
-                      <div className="font-bold text-slate-900 dark:text-slate-100">{t.name}</div>
-                      <div className="text-slate-500">Coordinator ID: {t.coordinator_id} is inactive / disabled</div>
+                      <div className="font-bold text-slate-900 dark:text-slate-100">
+                        {t.name}
+                      </div>
+                      <div className="text-slate-500">
+                        Coordinator ID: {t.coordinator_id} is inactive /
+                        disabled
+                      </div>
                     </div>
                     <Button
                       size="sm"
@@ -170,18 +203,30 @@ export default function CoverageGapsPage() {
                   Teams with No Backup Coordinator ({noBackupTeams.length})
                 </h2>
               </div>
-              <span className="text-xs text-amber-600 font-semibold">Warning</span>
+              <span className="text-xs text-amber-600 font-semibold">
+                Warning
+              </span>
             </div>
 
             {noBackupTeams.length === 0 ? (
-              <p className="text-xs text-emerald-600 font-medium">All teams have backup coordinators configured.</p>
+              <p className="text-xs text-emerald-600 font-medium">
+                All teams have backup coordinators configured.
+              </p>
             ) : (
               <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {noBackupTeams.map((t) => (
-                  <div key={t.team_id} className="py-3 flex items-center justify-between gap-3 text-xs">
+                  <div
+                    key={t.team_id}
+                    className="py-3 flex items-center justify-between gap-3 text-xs"
+                  >
                     <div>
-                      <div className="font-bold text-slate-900 dark:text-slate-100">{t.name}</div>
-                      <div className="text-slate-500">If coordinator takes leave, complaints will escalate directly to Warden/Manager.</div>
+                      <div className="font-bold text-slate-900 dark:text-slate-100">
+                        {t.name}
+                      </div>
+                      <div className="text-slate-500">
+                        If coordinator takes leave, complaints will escalate
+                        directly to Warden/Manager.
+                      </div>
                     </div>
                     <Button
                       size="sm"
@@ -207,18 +252,29 @@ export default function CoverageGapsPage() {
                   Locations Without Warden ({noWardenLocations.length})
                 </h2>
               </div>
-              <span className="text-xs text-indigo-600 font-semibold">Setup Gap</span>
+              <span className="text-xs text-indigo-600 font-semibold">
+                Setup Gap
+              </span>
             </div>
 
             {noWardenLocations.length === 0 ? (
-              <p className="text-xs text-emerald-600 font-medium">All active locations have wardens assigned.</p>
+              <p className="text-xs text-emerald-600 font-medium">
+                All active locations have wardens assigned.
+              </p>
             ) : (
               <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {noWardenLocations.map((loc) => (
-                  <div key={loc.location_id} className="py-3 flex items-center justify-between gap-3 text-xs">
+                  <div
+                    key={loc.location_id}
+                    className="py-3 flex items-center justify-between gap-3 text-xs"
+                  >
                     <div>
-                      <div className="font-bold text-slate-900 dark:text-slate-100">{loc.location_name}</div>
-                      <div className="text-slate-500">No in-charge supervisor assigned.</div>
+                      <div className="font-bold text-slate-900 dark:text-slate-100">
+                        {loc.location_name}
+                      </div>
+                      <div className="text-slate-500">
+                        No in-charge supervisor assigned.
+                      </div>
                     </div>
                     <Button
                       size="sm"
@@ -239,4 +295,3 @@ export default function CoverageGapsPage() {
     </div>
   );
 }
-

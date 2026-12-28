@@ -13,7 +13,11 @@ function readStoredUser() {
   if (!value) return null;
   try {
     const parsed = JSON.parse(value);
-    if (parsed && typeof parsed.name === "string" && parsed.name.startsWith("=")) {
+    if (
+      parsed &&
+      typeof parsed.name === "string" &&
+      parsed.name.startsWith("=")
+    ) {
       parsed.name = "Student User";
       localStorage.setItem(USER_KEY, JSON.stringify(parsed));
     }
@@ -38,7 +42,7 @@ function readAndClearInitialSessionMessage() {
       localStorage.removeItem(SESSION_MESSAGE_KEY);
       return lMsg;
     }
-  } catch {}
+  } catch { /* storage can be unavailable (private mode); ignore */ }
   return "";
 }
 
@@ -62,7 +66,7 @@ export function AuthProvider({ children }) {
       } else {
         sessionStorage.removeItem(SESSION_MESSAGE_KEY);
       }
-    } catch {}
+    } catch { /* storage can be unavailable (private mode); ignore */ }
     setToken(null);
     setUser(null);
     setSessionMessage(message);
@@ -71,9 +75,18 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     const expire = () =>
       clearSession("Your session expired. Please login again.");
+    const deactivate = () =>
+      clearSession(
+        "Your account has been deactivated or suspended. Please contact an administrator.",
+      );
     window.addEventListener("campus-pulse-session-expired", expire);
-    return () =>
+    window.addEventListener("session-expired", expire);
+    window.addEventListener("account-deactivated", deactivate);
+    return () => {
       window.removeEventListener("campus-pulse-session-expired", expire);
+      window.removeEventListener("session-expired", expire);
+      window.removeEventListener("account-deactivated", deactivate);
+    };
   }, []);
 
   useEffect(() => {
@@ -88,7 +101,6 @@ export function AuthProvider({ children }) {
         if (!active) return;
         localStorage.setItem(USER_KEY, JSON.stringify(response.data));
         setUser(response.data);
-        window.dispatchEvent(new CustomEvent("campus-pulse-user-loaded", { detail: response.data }));
       } catch (error) {
         if (error.response?.status === 401) {
           clearSession("Your session expired. Please login again.");
@@ -120,7 +132,9 @@ export function AuthProvider({ children }) {
         const apiBase =
           import.meta.env.VITE_API_BASE_URL ||
           import.meta.env.VITE_API_URL ||
-          (typeof window !== "undefined" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1"
+          (typeof window !== "undefined" &&
+          window.location.hostname !== "localhost" &&
+          window.location.hostname !== "127.0.0.1"
             ? `${window.location.protocol}//${window.location.hostname}:8000`
             : "http://127.0.0.1:8000");
         const wsBase = apiBase.replace(/^http/, "ws");
@@ -160,14 +174,14 @@ export function AuthProvider({ children }) {
                 setUser((prev) =>
                   JSON.stringify(prev) === JSON.stringify(res.data)
                     ? prev
-                    : res.data
+                    : res.data,
                 );
               }
             })
             .catch(() => {});
           try {
             ws.send("ping");
-          } catch {}
+          } catch { /* socket may already be closed; ignore */ }
         });
 
         ws.addEventListener("message", (evt) => {
@@ -178,7 +192,13 @@ export function AuthProvider({ children }) {
           }
           try {
             const payload = JSON.parse(evt.data);
-            if (payload?.type === "pong" || payload?.type === "ping" || payload?.event === "pong" || payload?.event === "ping") return;
+            if (
+              payload?.type === "pong" ||
+              payload?.type === "ping" ||
+              payload?.event === "pong" ||
+              payload?.event === "ping"
+            )
+              return;
             window.dispatchEvent(
               new CustomEvent("campus-pulse-notification", { detail: payload }),
             );
@@ -198,14 +218,20 @@ export function AuthProvider({ children }) {
           // On non-normal close, reconnect with exponential backoff using a newly fetched single-use ticket
           if (!isCancelled && evt.code !== 1000) {
             reconnectAttempts++;
-            const backoffDelay = Math.min(30000, 1000 * Math.pow(2, Math.min(reconnectAttempts, 5)));
+            const backoffDelay = Math.min(
+              30000,
+              1000 * Math.pow(2, Math.min(reconnectAttempts, 5)),
+            );
             reconnectTimeout = setTimeout(connect, backoffDelay);
           }
         });
       } catch {
         if (!isCancelled) {
           reconnectAttempts++;
-          const backoffDelay = Math.min(30000, 1000 * Math.pow(2, Math.min(reconnectAttempts, 5)));
+          const backoffDelay = Math.min(
+            30000,
+            1000 * Math.pow(2, Math.min(reconnectAttempts, 5)),
+          );
           reconnectTimeout = setTimeout(connect, backoffDelay);
         }
       }
@@ -218,7 +244,7 @@ export function AuthProvider({ children }) {
       } else {
         try {
           ws.send("ping");
-        } catch {}
+        } catch { /* socket may already be closed; ignore */ }
       }
     }, 30000);
 
@@ -229,10 +255,14 @@ export function AuthProvider({ children }) {
       if (reconnectTimeout) clearTimeout(reconnectTimeout);
       clearInterval(fallbackPollTimer);
       try {
-        if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+        if (
+          ws &&
+          (ws.readyState === WebSocket.OPEN ||
+            ws.readyState === WebSocket.CONNECTING)
+        ) {
           ws.close(1000, "Component unmounted");
         }
-      } catch {}
+      } catch { /* socket may already be closed; ignore */ }
     };
   }, [token, user]);
 
@@ -244,16 +274,14 @@ export function AuthProvider({ children }) {
     try {
       sessionStorage.removeItem(SESSION_MESSAGE_KEY);
       localStorage.removeItem(SESSION_MESSAGE_KEY);
-    } catch {}
+    } catch { /* storage can be unavailable (private mode); ignore */ }
     setToken(accessToken);
     setUser(currentUser);
     setSessionMessage("");
-    window.dispatchEvent(new CustomEvent("campus-pulse-user-loaded", { detail: currentUser }));
-
     // Trigger push notification subscription after login (not on first page load)
     try {
       pushService.subscribeUser().catch(() => {});
-    } catch {}
+    } catch { /* push subscription is optional; ignore */ }
 
     return currentUser;
   };
@@ -267,7 +295,7 @@ export function AuthProvider({ children }) {
           pushService.unsubscribeUser(),
           new Promise((resolve) => setTimeout(resolve, 500)),
         ]);
-      } catch {}
+      } catch { /* push unsubscribe is best-effort; ignore */ }
       if (activeToken) {
         await authService.logout(activeToken);
       }
@@ -287,7 +315,7 @@ export function AuthProvider({ children }) {
     try {
       sessionStorage.removeItem(SESSION_MESSAGE_KEY);
       localStorage.removeItem(SESSION_MESSAGE_KEY);
-    } catch {}
+    } catch { /* storage can be unavailable (private mode); ignore */ }
     setSessionMessage("");
   };
 

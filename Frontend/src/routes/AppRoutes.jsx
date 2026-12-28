@@ -7,25 +7,56 @@ import { ROLES } from "../utils/constants";
 
 // Lazy-loaded page components for route-level code splitting
 const LoginPage = lazy(() => import("../pages/auth/LoginPage.jsx"));
-const ForgotPasswordPage = lazy(() => import("../pages/auth/ForgotPasswordPage.jsx"));
-const ActivateAccountPage = lazy(() => import("../pages/auth/ActivateAccountPage.jsx"));
-const ChangePasswordPage = lazy(() => import("../pages/auth/ChangePasswordPage.jsx"));
+const ForgotPasswordPage = lazy(
+  () => import("../pages/auth/ForgotPasswordPage.jsx"),
+);
+const ActivateAccountPage = lazy(
+  () => import("../pages/auth/ActivateAccountPage.jsx"),
+);
+const ChangePasswordPage = lazy(
+  () => import("../pages/auth/ChangePasswordPage.jsx"),
+);
 const ProfilePage = lazy(() => import("../pages/ProfilePage.jsx"));
-const StudentDashboard = lazy(() => import("../pages/student/StudentDashboard.jsx"));
-const CreateComplaintPage = lazy(() => import("../pages/student/CreateComplaintPage.jsx"));
-const ComplaintListPage = lazy(() => import("../pages/complaints/ComplaintListPage.jsx"));
-const PublicComplaintsPage = lazy(() => import("../pages/complaints/PublicComplaintsPage.jsx"));
-const ComplaintDetailsPage = lazy(() => import("../pages/complaints/ComplaintDetailsPage.jsx"));
-const CoordinatorDashboard = lazy(() => import("../pages/coordinator/CoordinatorDashboard.jsx"));
-const LocationDashboard = lazy(() => import("../pages/location/LocationDashboard.jsx"));
-const ManagerDashboard = lazy(() => import("../pages/manager/ManagerDashboard.jsx"));
+const StudentDashboard = lazy(
+  () => import("../pages/student/StudentDashboard.jsx"),
+);
+const CreateComplaintPage = lazy(
+  () => import("../pages/student/CreateComplaintPage.jsx"),
+);
+const ComplaintListPage = lazy(
+  () => import("../pages/complaints/ComplaintListPage.jsx"),
+);
+const ComplaintDetailsPage = lazy(
+  () => import("../pages/complaints/ComplaintDetailsPage.jsx"),
+);
+const CoordinatorDashboard = lazy(
+  () => import("../pages/coordinator/CoordinatorDashboard.jsx"),
+);
+const LocationDashboard = lazy(
+  () => import("../pages/location/LocationDashboard.jsx"),
+);
+const ManagerDashboard = lazy(
+  () => import("../pages/manager/ManagerDashboard.jsx"),
+);
 const AdminDashboard = lazy(() => import("../pages/admin/AdminDashboard.jsx"));
-const UserManagementPage = lazy(() => import("../pages/admin/UserManagementPage.jsx"));
-const DepartmentManagementPage = lazy(() => import("../pages/admin/DepartmentManagementPage.jsx"));
-const LocationManagementPage = lazy(() => import("../pages/admin/LocationManagementPage.jsx"));
-const IssueManagementPage = lazy(() => import("../pages/admin/IssueManagementPage.jsx"));
-const DataCleanupPage = lazy(() => import("../pages/admin/DataCleanupPage.jsx"));
-const SystemSettingsPage = lazy(() => import("../pages/admin/SystemSettingsPage.jsx"));
+const UserManagementPage = lazy(
+  () => import("../pages/admin/UserManagementPage.jsx"),
+);
+const DepartmentManagementPage = lazy(
+  () => import("../pages/admin/DepartmentManagementPage.jsx"),
+);
+const LocationManagementPage = lazy(
+  () => import("../pages/admin/LocationManagementPage.jsx"),
+);
+const IssueManagementPage = lazy(
+  () => import("../pages/admin/IssueManagementPage.jsx"),
+);
+const DataCleanupPage = lazy(
+  () => import("../pages/admin/DataCleanupPage.jsx"),
+);
+const SystemSettingsPage = lazy(
+  () => import("../pages/admin/SystemSettingsPage.jsx"),
+);
 const AuditLogPage = lazy(() => import("../pages/admin/AuditLogPage.jsx"));
 const NotificationsPage = lazy(() => import("../pages/NotificationsPage.jsx"));
 const ChatPage = lazy(() => import("../pages/chat/ChatPage.jsx"));
@@ -38,21 +69,42 @@ const AnnouncementPage = lazy(() => import("../pages/AnnouncementPage.jsx"));
 const FeedbackPage = lazy(() => import("../pages/FeedbackPage.jsx"));
 const ReportsPage = lazy(() => import("../pages/ReportsPage.jsx"));
 const GlobalSearchPage = lazy(() => import("../pages/GlobalSearchPage.jsx"));
-const BackupManagementPage = lazy(() => import("../pages/BackupManagementPage.jsx"));
-const SuperAdminDashboard = lazy(() => import("../pages/superadmin/SuperAdminDashboard.jsx"));
-const InstitutionRegistryPage = lazy(() => import("../pages/superadmin/InstitutionRegistryPage.jsx"));
-const PlatformSupportPage = lazy(() => import("../pages/superadmin/PlatformSupportPage.jsx"));
-const PlatformHealthPage = lazy(() => import("../pages/superadmin/PlatformHealthPage.jsx"));
-const TechnicalSupportPage = lazy(() => import("../pages/admin/TechnicalSupportPage.jsx"));
+const BackupManagementPage = lazy(
+  () => import("../pages/BackupManagementPage.jsx"),
+);
+const SuperAdminDashboard = lazy(
+  () => import("../pages/superadmin/SuperAdminDashboard.jsx"),
+);
+const InstitutionRegistryPage = lazy(
+  () => import("../pages/superadmin/InstitutionRegistryPage.jsx"),
+);
+const PlatformSupportPage = lazy(
+  () => import("../pages/superadmin/PlatformSupportPage.jsx"),
+);
+const PlatformHealthPage = lazy(
+  () => import("../pages/superadmin/PlatformHealthPage.jsx"),
+);
+const TechnicalSupportPage = lazy(
+  () => import("../pages/admin/TechnicalSupportPage.jsx"),
+);
 const WorkloadPage = lazy(() => import("../pages/complaints/WorkloadPage.jsx"));
 const ResolvedPage = lazy(() => import("../pages/complaints/ResolvedPage.jsx"));
-const CoordinatorPerformancePage = lazy(() => import("../pages/coordinator/CoordinatorPerformancePage.jsx"));
+const CoordinatorPerformancePage = lazy(
+  () => import("../pages/coordinator/CoordinatorPerformancePage.jsx"),
+);
 const HealthMapPage = lazy(() => import("../pages/admin/HealthMapPage.jsx"));
-const SafetyReportPage = lazy(() => import("../pages/student/SafetyReportPage.jsx"));
-const SafetyReportsAdminPage = lazy(() => import("../pages/admin/SafetyReportsAdminPage.jsx"));
-const CoverageGapsPage = lazy(() => import("../pages/admin/CoverageGapsPage.jsx"));
-const EmergencyManagementPage = lazy(() => import("../pages/admin/EmergencyManagementPage.jsx"));
-
+const SafetyReportPage = lazy(
+  () => import("../pages/student/SafetyReportPage.jsx"),
+);
+const SafetyReportsAdminPage = lazy(
+  () => import("../pages/admin/SafetyReportsAdminPage.jsx"),
+);
+const CoverageGapsPage = lazy(
+  () => import("../pages/admin/CoverageGapsPage.jsx"),
+);
+const EmergencyManagementPage = lazy(
+  () => import("../pages/admin/EmergencyManagementPage.jsx"),
+);
 
 function RoleHome() {
   const { initializing, isAuthenticated, user } = useAuth();
@@ -82,7 +134,6 @@ function RoleHome() {
 
   return <Navigate to="/403" replace />;
 }
-
 
 export default function AppRoutes() {
   return (
@@ -126,7 +177,7 @@ export default function AppRoutes() {
         <Route
           path="/complaints"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute blockSuperAdmin>
               <ComplaintListPage />
             </ProtectedRoute>
           }
@@ -134,7 +185,14 @@ export default function AppRoutes() {
         <Route
           path="/workload"
           element={
-            <ProtectedRoute roles={[ROLES.ADMINISTRATOR, ROLES.APP_MANAGER, ROLES.LOCATION_IN_CHARGE, ROLES.COORDINATOR]}>
+            <ProtectedRoute
+              roles={[
+                ROLES.ADMINISTRATOR,
+                ROLES.APP_MANAGER,
+                ROLES.LOCATION_IN_CHARGE,
+                ROLES.COORDINATOR,
+              ]}
+            >
               <WorkloadPage />
             </ProtectedRoute>
           }
@@ -142,7 +200,14 @@ export default function AppRoutes() {
         <Route
           path="/coordinators/performance"
           element={
-            <ProtectedRoute roles={[ROLES.ADMINISTRATOR, ROLES.APP_MANAGER, ROLES.LOCATION_IN_CHARGE, ROLES.COORDINATOR]}>
+            <ProtectedRoute
+              roles={[
+                ROLES.ADMINISTRATOR,
+                ROLES.APP_MANAGER,
+                ROLES.LOCATION_IN_CHARGE,
+                ROLES.COORDINATOR,
+              ]}
+            >
               <CoordinatorPerformancePage />
             </ProtectedRoute>
           }
@@ -156,14 +221,6 @@ export default function AppRoutes() {
           }
         />
 
-        <Route
-          path="/public-complaints"
-          element={
-            <ProtectedRoute>
-              <PublicComplaintsPage />
-            </ProtectedRoute>
-          }
-        />
         <Route
           path="/complaints/new"
           element={
@@ -183,7 +240,7 @@ export default function AppRoutes() {
         <Route
           path="/complaints/:complaintId"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute blockSuperAdmin>
               <ComplaintDetailsPage />
             </ProtectedRoute>
           }
@@ -191,7 +248,7 @@ export default function AppRoutes() {
         <Route
           path="/lost-found"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute blockSuperAdmin>
               <LostFoundPage />
             </ProtectedRoute>
           }
@@ -199,7 +256,7 @@ export default function AppRoutes() {
         <Route
           path="/announcements"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute blockSuperAdmin>
               <AnnouncementPage />
             </ProtectedRoute>
           }
@@ -207,7 +264,7 @@ export default function AppRoutes() {
         <Route
           path="/feedback"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute blockSuperAdmin>
               <FeedbackPage />
             </ProtectedRoute>
           }
@@ -215,7 +272,7 @@ export default function AppRoutes() {
         <Route
           path="/reports"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute blockSuperAdmin>
               <ReportsPage />
             </ProtectedRoute>
           }
@@ -223,7 +280,7 @@ export default function AppRoutes() {
         <Route
           path="/search"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute blockSuperAdmin>
               <GlobalSearchPage />
             </ProtectedRoute>
           }
@@ -407,7 +464,14 @@ export default function AppRoutes() {
         <Route
           path="/health-map"
           element={
-            <ProtectedRoute roles={[ROLES.ADMINISTRATOR, ROLES.APP_MANAGER, ROLES.LOCATION_IN_CHARGE, ROLES.STUDENT]}>
+            <ProtectedRoute
+              roles={[
+                ROLES.ADMINISTRATOR,
+                ROLES.APP_MANAGER,
+                ROLES.LOCATION_IN_CHARGE,
+                ROLES.STUDENT,
+              ]}
+            >
               <HealthMapPage />
             </ProtectedRoute>
           }
@@ -415,7 +479,14 @@ export default function AppRoutes() {
         <Route
           path="/health-map/tv"
           element={
-            <ProtectedRoute roles={[ROLES.ADMINISTRATOR, ROLES.APP_MANAGER, ROLES.LOCATION_IN_CHARGE, ROLES.COORDINATOR]}>
+            <ProtectedRoute
+              roles={[
+                ROLES.ADMINISTRATOR,
+                ROLES.APP_MANAGER,
+                ROLES.LOCATION_IN_CHARGE,
+                ROLES.COORDINATOR,
+              ]}
+            >
               <HealthMapPage tvModeOverride={true} />
             </ProtectedRoute>
           }

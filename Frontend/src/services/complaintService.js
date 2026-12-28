@@ -4,25 +4,34 @@ export const complaintService = {
   list: (params = {}) => apiClient.get("/complaints", { params }),
   getById: (complaintId) => apiClient.get(`/complaints/${complaintId}`),
   create: (payload) => apiClient.post("/complaints", payload),
-  update: (complaintId, payload) => apiClient.patch(`/complaints/${complaintId}`, payload),
-  delete: (complaintId, reason = "") => apiClient.delete(`/complaints/${complaintId}`, { data: { reason } }),
+  update: (complaintId, payload) =>
+    apiClient.patch(`/complaints/${complaintId}`, payload),
+  delete: (complaintId, reason = "") =>
+    apiClient.delete(`/complaints/${complaintId}`, { data: { reason } }),
   requestCancellation: (complaintId, reason) =>
-    apiClient.post(`/complaints/${complaintId}/request-cancellation`, { reason }),
+    apiClient.post(`/complaints/${complaintId}/request-cancellation`, {
+      reason,
+    }),
   approveCancellation: (complaintId, note = "") =>
     apiClient.post(`/complaints/${complaintId}/approve-cancellation`, { note }),
   rejectCancellation: (complaintId, reason) =>
-    apiClient.post(`/complaints/${complaintId}/reject-cancellation`, { reason }),
+    apiClient.post(`/complaints/${complaintId}/reject-cancellation`, {
+      reason,
+    }),
   requestDeletion: (complaintId, reason) =>
-    apiClient.post(`/complaints/${complaintId}/request-cancellation`, { reason }),
+    apiClient.post(`/complaints/${complaintId}/request-cancellation`, {
+      reason,
+    }),
   approveDeletion: (complaintId, note = "") =>
     apiClient.post(`/complaints/${complaintId}/approve-cancellation`, { note }),
   rejectDeletion: (complaintId, reason) =>
-    apiClient.post(`/complaints/${complaintId}/reject-cancellation`, { reason }),
+    apiClient.post(`/complaints/${complaintId}/reject-cancellation`, {
+      reason,
+    }),
   getEligibleAssignees: (complaintId) =>
     apiClient.get(`/complaints/${complaintId}/eligible-assignees`),
   assign: (complaintId, coordinatorId, reason = "") =>
     apiClient.post(`/complaints/${complaintId}/assign`, {
-
       coordinator_id: coordinatorId,
       reason,
     }),
@@ -38,10 +47,10 @@ export const complaintService = {
       correct_location_id: correctLocationId,
       note,
     }),
-  take: (complaintId) =>
-    apiClient.post(`/complaints/${complaintId}/take`),
+  take: (complaintId) => apiClient.post(`/complaints/${complaintId}/take`),
   accept: (complaintId) => apiClient.post(`/complaints/${complaintId}/accept`),
-  startWork: (complaintId) => apiClient.post(`/complaints/${complaintId}/start-work`),
+  startWork: (complaintId) =>
+    apiClient.post(`/complaints/${complaintId}/start-work`),
   addProgressNote: (complaintId, note) =>
     apiClient.post(`/complaints/${complaintId}/progress-notes`, { note }),
   recordProgress: (complaintId, note = "", photoUrl = null, noteCode = null) =>
@@ -63,9 +72,16 @@ export const complaintService = {
   updateStatus: (complaintId, status) =>
     apiClient.patch(`/complaints/${complaintId}/status`, { status }),
   resolve: (complaintId, payload = "") =>
-    apiClient.put(`/complaints/${complaintId}/resolve`, typeof payload === "string" ? { notes: payload } : payload),
+    apiClient.put(
+      `/complaints/${complaintId}/resolve`,
+      typeof payload === "string" ? { notes: payload } : payload,
+    ),
   wardenVerify: (complaintId, verdict, notes = "", extra = {}) =>
-    apiClient.post(`/complaints/${complaintId}/warden-verify`, { verdict, notes, ...extra }),
+    apiClient.post(`/complaints/${complaintId}/warden-verify`, {
+      verdict,
+      notes,
+      ...extra,
+    }),
   verify: (complaintId) => apiClient.post(`/complaints/${complaintId}/verify`),
   reopen: (complaintId, reason) =>
     apiClient.post(`/complaints/${complaintId}/reopen`, { reason }),
@@ -98,18 +114,19 @@ export const complaintService = {
   escalate: (complaintId, reason) =>
     apiClient.post(`/complaints/${complaintId}/escalate`, { reason }),
   getWorkload: () => apiClient.get("/complaints/workload"),
-  getResolved: (params = {}) => apiClient.get("/complaints/resolved", { params }),
-  getCoordinatorStats: (params = {}) => apiClient.get("/coordinators/stats", { params }),
+  getResolved: (params = {}) =>
+    apiClient.get("/complaints/resolved", { params }),
+  getCoordinatorStats: (params = {}) =>
+    apiClient.get("/coordinators/stats", { params }),
   getCoverageGaps: () => apiClient.get("/departments/coverage-gaps"),
   getWsTicket: () => apiClient.post("/api/ws-ticket"),
-  getFeedback: (complaintId) => apiClient.get(`/complaints/${complaintId}/feedback`),
-  submitFeedback: (complaintId, payload) => apiClient.post(`/complaints/${complaintId}/feedback`, payload),
-  translate: (complaintId, targetLanguage) =>
-    apiClient.post(`/complaints/${complaintId}/translate`, { target_language: targetLanguage }),
+  getFeedback: (complaintId) =>
+    apiClient.get(`/complaints/${complaintId}/feedback`),
+  submitFeedback: (complaintId, payload) =>
+    apiClient.post(`/complaints/${complaintId}/feedback`, payload),
   reroute: (complaintId, destinationDepartmentId, reason) =>
     apiClient.post(`/complaints/${complaintId}/reroute`, {
       destination_department_id: destinationDepartmentId,
       reason,
     }),
 };
-

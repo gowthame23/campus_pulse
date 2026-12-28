@@ -2,10 +2,6 @@ import { useState, useEffect } from "react";
 import {
   FileText,
   Download,
-  Calendar,
-  Clock,
-  Search,
-  Filter,
   FileSpreadsheet,
 } from "lucide-react";
 import Button from "../components/Button.jsx";
@@ -24,8 +20,8 @@ import { formatDate } from "../utils/dateFormatter.js";
 export default function ReportsPage() {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState("generator"); // 'generator' | 'schedules'
-  const [typeFilter, setTypeFilter] = useState("");
-  const [query, setQuery] = useState("");
+  const [typeFilter] = useState("");
+  const [query] = useState("");
 
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -57,16 +53,18 @@ export default function ReportsPage() {
   );
 
   const { data: schedules } = useAsyncData(
-    async () => (await reportService.getSchedules()).data,
-    [],
+    // Schedules and summary are staff-only in the API.
+    async () => (isStaffAdmin ? (await reportService.getSchedules()).data : []),
+    [isStaffAdmin],
   );
 
   useEffect(() => {
+    if (!isStaffAdmin) return;
     reportService
       .getSummary()
       .then((res) => setSummaryMetrics(res.data))
       .catch(() => {});
-  }, [reports]);
+  }, [reports, isStaffAdmin]);
 
   const handleGenerateReport = async (e) => {
     e.preventDefault();

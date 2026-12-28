@@ -7,9 +7,12 @@ export const setupService = {
   },
 
   getTemplateBlob: async (type, format = "csv") => {
-    const res = await apiClient.get(`/setup/import/template?type=${type}&format=${format}`, {
-      responseType: "blob",
-    });
+    const res = await apiClient.get(
+      `/setup/import/template?type=${type}&format=${format}`,
+      {
+        responseType: "blob",
+      },
+    );
     return res.data;
   },
 
@@ -39,8 +42,9 @@ export const setupService = {
   },
 
   resetTeamMemberPassword: async (teamId, userId) => {
-    const res = await apiClient.post(`/teams/${teamId}/members/${userId}/reset-password`);
+    const res = await apiClient.post(
+      `/teams/${teamId}/members/${userId}/reset-password`,
+    );
     return res.data;
   },
 };
-

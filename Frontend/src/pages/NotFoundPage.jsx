@@ -4,7 +4,7 @@ import Button from "../components/Button.jsx";
 
 export default function NotFoundPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12">
+    <main className="flex min-h-screen items-center justify-center bg-sky-50 px-4 py-12">
       <section className="w-full max-w-[420px] rounded-xl border border-slate-200/80 bg-white p-8 text-center shadow-md animate-in fade-in duration-200">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-blue-50 text-primary shadow-xs">
           <HelpCircle className="h-7 w-7" />

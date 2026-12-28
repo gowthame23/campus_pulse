@@ -12,4 +12,3 @@ export const safetyReportService = {
   reveal: (reportId, reason) =>
     apiClient.post(`/safety-reports/${reportId}/reveal`, { reason }),
 };
-

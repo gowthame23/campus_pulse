@@ -2,15 +2,8 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import {
   CheckCircle2,
-  AlertCircle,
   ChevronDown,
   ChevronUp,
-  Sparkles,
-  Users,
-  MapPin,
-  Layers,
-  Phone,
-  ShieldAlert,
   ArrowRight,
   RefreshCw,
 } from "lucide-react";
@@ -63,7 +56,9 @@ export default function SetupChecklistWidget() {
       done: students?.is_ready,
       fixLink: students?.link || "/admin/users",
       fixLabel: "Import Students",
-      desc: students?.is_ready ? `${students.count} students active` : "No students imported yet",
+      desc: students?.is_ready
+        ? `${students.count} students active`
+        : "No students imported yet",
     },
     {
       id: "locations",
@@ -71,7 +66,9 @@ export default function SetupChecklistWidget() {
       done: locations?.is_ready,
       fixLink: locations?.link || "/admin/locations",
       fixLabel: "Add Locations",
-      desc: locations?.is_ready ? `${locations.count} campus locations active` : "No locations registered",
+      desc: locations?.is_ready
+        ? `${locations.count} campus locations active`
+        : "No locations registered",
     },
     {
       id: "coverage",
@@ -132,11 +129,13 @@ export default function SetupChecklistWidget() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className={`flex h-8 w-8 items-center justify-center rounded-xl font-bold text-sm ${
-            is_complete
-              ? "bg-emerald-500 text-white"
-              : "bg-blue-600 text-white"
-          }`}>
+          <div
+            className={`flex h-8 w-8 items-center justify-center rounded-xl font-bold text-sm ${
+              is_complete
+                ? "bg-emerald-500 text-white"
+                : "bg-blue-600 text-white"
+            }`}
+          >
             {is_complete ? "✓" : "⚡"}
           </div>
           <div>
@@ -146,7 +145,8 @@ export default function SetupChecklistWidget() {
               </h3>
               {is_complete && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                  <CheckCircle2 className="h-3 w-3" /> Setup complete — ready to use
+                  <CheckCircle2 className="h-3 w-3" /> Setup complete — ready to
+                  use
                 </span>
               )}
             </div>
@@ -208,7 +208,9 @@ export default function SetupChecklistWidget() {
                         <div className="h-4 w-4 rounded-full border-2 border-slate-300 dark:border-slate-600 flex items-center justify-center" />
                       )}
                     </span>
-                    <span className="font-bold leading-tight">{item.label}</span>
+                    <span className="font-bold leading-tight">
+                      {item.label}
+                    </span>
                   </div>
                   <p className="text-[11px] text-slate-500 pl-6">{item.desc}</p>
                 </div>
@@ -231,4 +233,3 @@ export default function SetupChecklistWidget() {
     </Card>
   );
 }
-

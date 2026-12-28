@@ -1,47 +1,21 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams, Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import {
   CheckCircle2,
   ShieldCheck,
-  KeyRound,
   AlertCircle,
   Loader2,
   Sun,
   Moon,
-  Globe,
-  ChevronDown,
-  Check,
 } from "lucide-react";
 import Button from "../../components/Button.jsx";
 import Input from "../../components/Input.jsx";
-import Toast from "../../components/Toast.jsx";
 import { authService } from "../../services/authService.js";
 import { useTheme } from "../../context/ThemeContext.jsx";
-import { useLanguage } from "../../context/LanguageContext.jsx";
-
-const LANGUAGES = [
-  { code: "en", label: "English" },
-  { code: "te", label: "తెలుగు" },
-  { code: "hi", label: "हिन्दी" },
-];
 
 export default function ActivateAccountPage() {
   const { setThemeMode, activeTheme } = useTheme();
-  const { language, setLanguage } = useLanguage();
-  const [langMenuOpen, setLangMenuOpen] = useState(false);
-  const langRef = useRef(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (langRef.current && !langRef.current.contains(e.target)) {
-        setLangMenuOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token");
   const navigate = useNavigate();
@@ -63,7 +37,7 @@ export default function ActivateAccountPage() {
     if (!token) {
       setVerifying(false);
       setVerifyError(
-        "No activation token was provided in the link. Please check your activation email or link."
+        "No activation token was provided in the link. Please check your activation email or link.",
       );
       return;
     }
@@ -75,7 +49,7 @@ export default function ActivateAccountPage() {
       } catch (err) {
         setVerifyError(
           err?.response?.data?.detail ||
-            "Invalid or expired activation link. Please request a new activation link from your Admin."
+            "Invalid or expired activation link. Please request a new activation link from your Admin.",
         );
       } finally {
         setVerifying(false);
@@ -107,7 +81,7 @@ export default function ActivateAccountPage() {
     } catch (err) {
       setSubmitError(
         err?.response?.data?.detail ||
-          "Failed to activate account. Please try again."
+          "Failed to activate account. Please try again.",
       );
     }
   };
@@ -115,54 +89,7 @@ export default function ActivateAccountPage() {
   const newPassword = watch("new_password");
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-4 py-12 transition-colors duration-200">
-      {/* Top-Right Corner outside the box: Compact Language Dropdown (Exact match to Login Page) */}
-      <div className="fixed top-4 right-4 z-30" ref={langRef}>
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => setLangMenuOpen((prev) => !prev)}
-            className="flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 hover:bg-white dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 shadow-xs backdrop-blur-xs transition-colors cursor-pointer"
-            title="Select language"
-            aria-label="Select language"
-          >
-            <Globe className="h-3.5 w-3.5 text-primary" />
-            <span>
-              {LANGUAGES.find((l) => l.code === language)?.label || "English"}
-            </span>
-            <ChevronDown
-              className={`h-3 w-3 text-slate-400 transition-transform ${
-                langMenuOpen ? "rotate-180" : ""
-              }`}
-            />
-          </button>
-
-          {langMenuOpen && (
-            <div className="absolute right-0 mt-1 w-28 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-lg py-1 z-30 animate-in fade-in zoom-in-95 duration-100">
-              {LANGUAGES.map((l) => (
-                <button
-                  key={l.code}
-                  type="button"
-                  onClick={() => {
-                    setLanguage(l.code);
-                    setLangMenuOpen(false);
-                  }}
-                  className={`w-full flex items-center justify-between px-2.5 py-1.5 text-xs font-medium text-left transition-colors cursor-pointer ${
-                    language === l.code
-                      ? "bg-primary/10 text-primary font-bold"
-                      : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-                  }`}
-                >
-                  <span>{l.label}</span>
-                  {language === l.code && (
-                    <Check className="h-3.5 w-3.5 text-primary" />
-                  )}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+    <main className="relative flex min-h-screen items-center justify-center bg-sky-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-4 py-12 transition-colors duration-200">
 
       <div className="relative w-full max-w-[420px] rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-md md:p-8 animate-in fade-in duration-200">
         {/* Single Theme Toggle Button inside corner of Card (Exact match to Login Page) */}

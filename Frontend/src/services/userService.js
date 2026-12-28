@@ -19,7 +19,8 @@ export const userService = {
     }),
   getDeletionImpact: (userId) =>
     apiClient.get(`/users/${userId}/deletion-impact`),
-  resendActivation: (userId) => apiClient.post(`/users/${userId}/resend-activation`),
+  resendActivation: (userId) =>
+    apiClient.post(`/users/${userId}/resend-activation`),
   forceDelete: (userId) => apiClient.delete(`/users/${userId}`),
   listRecycleBin: () => apiClient.get("/users/recycle-bin"),
   restoreUser: (userId) => apiClient.post(`/users/${userId}/restore`),
@@ -35,29 +36,48 @@ export const userService = {
     formData.append("file", file);
     if (options.default_program || options.program) {
       formData.append("program", options.program || options.default_program);
-      formData.append("default_program", options.program || options.default_program);
+      formData.append(
+        "default_program",
+        options.program || options.default_program,
+      );
     }
     if (options.default_academic_year || options.academic_year) {
-      formData.append("academic_year", options.academic_year || options.default_academic_year);
-      formData.append("default_academic_year", options.academic_year || options.default_academic_year);
+      formData.append(
+        "academic_year",
+        options.academic_year || options.default_academic_year,
+      );
+      formData.append(
+        "default_academic_year",
+        options.academic_year || options.default_academic_year,
+      );
     }
     if (options.default_year || options.year) {
       formData.append("year", options.year || options.default_year);
       formData.append("default_year", options.year || options.default_year);
     }
     if (options.default_location_id || options.location_id) {
-      formData.append("location_id", options.location_id || options.default_location_id);
-      formData.append("default_location_id", options.location_id || options.default_location_id);
+      formData.append(
+        "location_id",
+        options.location_id || options.default_location_id,
+      );
+      formData.append(
+        "default_location_id",
+        options.location_id || options.default_location_id,
+      );
     }
     if (options.update_existing !== undefined) {
       formData.append("update_existing", String(options.update_existing));
     }
     const params = {};
-    if (options.default_program) params.default_program = options.default_program;
-    if (options.default_academic_year) params.default_academic_year = options.default_academic_year;
+    if (options.default_program)
+      params.default_program = options.default_program;
+    if (options.default_academic_year)
+      params.default_academic_year = options.default_academic_year;
     if (options.default_year) params.default_year = options.default_year;
-    if (options.default_location_id) params.default_location_id = options.default_location_id;
-    if (options.update_existing !== undefined) params.update_existing = options.update_existing;
+    if (options.default_location_id)
+      params.default_location_id = options.default_location_id;
+    if (options.update_existing !== undefined)
+      params.update_existing = options.update_existing;
     return apiClient.post("/users/import", formData, {
       params,
       headers: {
@@ -81,4 +101,3 @@ export const userService = {
   updateResponsibilityAndRole: (userId, payload) =>
     apiClient.put(`/users/${userId}/responsibility-and-role`, payload),
 };
-

@@ -41,7 +41,10 @@ export default function StatCard({
             {value}
           </motion.span>
           {accent && (
-            <span className="h-2 w-2 rounded-full bg-amber-500 shrink-0 animate-pulse" title="Action required" />
+            <span
+              className="h-2 w-2 rounded-full bg-amber-500 shrink-0 animate-pulse"
+              title="Action required"
+            />
           )}
         </div>
         {onClick && (

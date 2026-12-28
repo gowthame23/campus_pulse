@@ -26,15 +26,20 @@ export const departmentService = {
   getUnassignedCombinations: () =>
     apiClient.get("/departments/coordinators/unassigned-combinations"),
   getCoverageGaps: () => apiClient.get("/departments/coverage-gaps"),
-  getSlaConfig: (departmentId) => apiClient.get(`/departments/${departmentId}/sla-config`),
-  updateSlaConfig: (departmentId, payload) => apiClient.put(`/departments/${departmentId}/sla-config`, payload),
-  getOperatingLocations: (departmentId) => apiClient.get(`/departments/${departmentId}/locations`),
+  getSlaConfig: (departmentId) =>
+    apiClient.get(`/departments/${departmentId}/sla-config`),
+  updateSlaConfig: (departmentId, payload) =>
+    apiClient.put(`/departments/${departmentId}/sla-config`, payload),
+  getOperatingLocations: (departmentId) =>
+    apiClient.get(`/departments/${departmentId}/locations`),
   assignLocations: (departmentId, locationIds) =>
     apiClient.put(`/departments/${departmentId}/locations`, {
       location_ids: locationIds,
     }),
-  getEligibleEmployees: (departmentId) => apiClient.get(`/departments/${departmentId}/eligible-employees`),
-  getCategoryPrioritiesStatus: () => apiClient.get("/departments/category-priorities/status"),
+  getEligibleEmployees: (departmentId) =>
+    apiClient.get(`/departments/${departmentId}/eligible-employees`),
+  getCategoryPrioritiesStatus: () =>
+    apiClient.get("/departments/category-priorities/status"),
   getCategoryPriorities: (departmentId, locationId) =>
     apiClient.get(`/departments/${departmentId}/category-priorities`, {
       params: locationId ? { location_id: locationId } : {},

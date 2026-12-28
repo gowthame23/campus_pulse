@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import {
   Phone,
@@ -16,7 +16,6 @@ import {
   Loader2,
   RefreshCw,
 } from "lucide-react";
-import Button from "./Button.jsx";
 import { emergencyService } from "../services/emergencyService.js";
 import { useLanguage } from "../context/LanguageContext.jsx";
 
@@ -43,15 +42,22 @@ export function getCategoryLabel(name = "", t) {
   if (!t) return name;
   const lower = name.toLowerCase();
   if (lower.includes("elec")) return t("emergency.cat_electrical", name);
-  if (lower.includes("plumb") || lower.includes("water")) return t("emergency.cat_plumbing", name);
+  if (lower.includes("plumb") || lower.includes("water"))
+    return t("emergency.cat_plumbing", name);
   if (lower.includes("lift")) return t("emergency.cat_lift", name);
-  if (lower.includes("fire") || lower.includes("smoke")) return t("emergency.cat_fire", name);
+  if (lower.includes("fire") || lower.includes("smoke"))
+    return t("emergency.cat_fire", name);
   if (lower.includes("med")) return t("emergency.cat_medical", name);
   if (lower.includes("oth")) return t("emergency.cat_other", name);
   return name;
 }
 
-export default function EmergencySheet({ isOpen, onClose, userLocationId, onEmergencyCreated }) {
+export default function EmergencySheet({
+  isOpen,
+  onClose,
+  userLocationId,
+  onEmergencyCreated,
+}) {
   const { t } = useLanguage();
   const [step, setStep] = useState("categories"); // "categories" | "calling"
   const [categories, setCategories] = useState([]);
@@ -60,7 +66,7 @@ export default function EmergencySheet({ isOpen, onClose, userLocationId, onEmer
   const [callList, setCallList] = useState([]);
   const [loadingCallList, setLoadingCallList] = useState(false);
   const [createdComplaintId, setCreatedComplaintId] = useState(null);
-  const [reachedState, setReachedState] = useState(null); // null | true | false
+  const [, setReachedState] = useState(null); // null | true | false
   const [submittingReached, setSubmittingReached] = useState(false);
   const [reAlertMessage, setReAlertMessage] = useState("");
   // Per-contact call outcome: undefined | "called" | "noanswer"
@@ -107,7 +113,7 @@ export default function EmergencySheet({ isOpen, onClose, userLocationId, onEmer
     setStep("calling");
 
     try {
-      // 1. Auto-create Critical complaint (Rule 2.3e)
+      // 1. Auto-create a Critical complaint
       const compRes = await emergencyService.createEmergency({
         category: cat.category_id || cat.name,
         location_id: userLocationId || null,
@@ -116,7 +122,7 @@ export default function EmergencySheet({ isOpen, onClose, userLocationId, onEmer
       setCreatedComplaintId(cid);
       if (onEmergencyCreated) onEmergencyCreated(compRes.data);
 
-      // 2. Fetch prioritized call list (Rule 2.3d)
+      // 2. Fetch the call list, most important first
       const callRes = await emergencyService.getCallList(
         cat.category_id || cat.name,
         userLocationId || null,
@@ -131,8 +137,15 @@ export default function EmergencySheet({ isOpen, onClose, userLocationId, onEmer
           userLocationId || null,
         );
         setCallList(callRes.data || []);
-      } catch (e2) {
-        setCallList([{ name: "National Emergency", role: "Emergency Services", phone: "112", is_hotline: true }]);
+      } catch {
+        setCallList([
+          {
+            name: "National Emergency",
+            role: "Emergency Services",
+            phone: "112",
+            is_hotline: true,
+          },
+        ]);
       }
     } finally {
       setLoadingCallList(false);
@@ -143,13 +156,18 @@ export default function EmergencySheet({ isOpen, onClose, userLocationId, onEmer
   // only appears after BOTH stage-1 contacts did not respond. No automatic escalation.
   const stage1 = callList.filter((c) => (c.stage || 1) === 1);
   const stage2 = callList.filter((c) => c.stage === 2);
-  const stage1AllNoAnswer = stage1.length > 0 && stage1.every((c) => outcomes[c.phone] === "noanswer");
-  const visibleContacts = stage1AllNoAnswer || stage1.length === 0 ? [...stage1, ...stage2] : stage1;
+  const stage1AllNoAnswer =
+    stage1.length > 0 && stage1.every((c) => outcomes[c.phone] === "noanswer");
+  const visibleContacts =
+    stage1AllNoAnswer || stage1.length === 0 ? [...stage1, ...stage2] : stage1;
   const everyoneTried =
-    callList.length > 0 && callList.every((c) => outcomes[c.phone] === "noanswer");
+    callList.length > 0 &&
+    callList.every((c) => outcomes[c.phone] === "noanswer");
 
   const handleCallClick = (contact) => {
-    setOutcomes((prev) => (prev[contact.phone] ? prev : { ...prev, [contact.phone]: "called" }));
+    setOutcomes((prev) =>
+      prev[contact.phone] ? prev : { ...prev, [contact.phone]: "called" },
+    );
   };
 
   const handleAnswer = async (contact, reached) => {
@@ -176,7 +194,9 @@ export default function EmergencySheet({ isOpen, onClose, userLocationId, onEmer
         console.error("Failed to record no-answer:", err);
       }
     }
-    setReAlertMessage(`${contact.name} did not respond. Please call the next contact.`);
+    setReAlertMessage(
+      `${contact.name} did not respond. Please call the next contact.`,
+    );
   };
 
   if (!isOpen) return null;
@@ -190,7 +210,6 @@ export default function EmergencySheet({ isOpen, onClose, userLocationId, onEmer
         className="bg-white dark:bg-slate-900 w-full sm:max-w-lg mx-auto rounded-t-3xl sm:rounded-3xl shadow-2xl border border-rose-200 dark:border-rose-950/60 overflow-hidden flex flex-col max-h-[88vh] sm:max-h-[85vh] my-0 sm:my-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        
         {/* Header */}
         <div className="bg-rose-600 px-5 py-4 text-white flex items-center justify-between shrink-0 shadow-sm">
           <div className="flex items-center gap-2.5">
@@ -205,7 +224,10 @@ export default function EmergencySheet({ isOpen, onClose, userLocationId, onEmer
               </h2>
               <p className="text-xs text-rose-100 font-medium">
                 {step === "categories"
-                  ? t("emergency.sheet_desc", "Select a category to immediately connect and alert staff")
+                  ? t(
+                      "emergency.sheet_desc",
+                      "Select a category to immediately connect and alert staff",
+                    )
                   : "Critical complaint logged. Staff alerted."}
               </p>
             </div>
@@ -232,11 +254,14 @@ export default function EmergencySheet({ isOpen, onClose, userLocationId, onEmer
                 <div className="grid grid-cols-2 gap-3">
                   {categories.map((cat) => {
                     const IconComponent = getCategoryIcon(cat.name);
-                    const isFireOrMedical = /fire|smoke|medical/i.test(cat.name);
+                    const isFireOrMedical = /fire|smoke|medical/i.test(
+                      cat.name,
+                    );
                     const label = getCategoryLabel(cat.name, t);
                     const hasSubtext =
                       cat.department_name &&
-                      cat.department_name.toLowerCase() !== cat.name.toLowerCase() &&
+                      cat.department_name.toLowerCase() !==
+                        cat.name.toLowerCase() &&
                       !cat.department_name.startsWith("DEPT");
                     return (
                       <button
@@ -257,7 +282,9 @@ export default function EmergencySheet({ isOpen, onClose, userLocationId, onEmer
                         >
                           <IconComponent className="h-6 w-6" />
                         </div>
-                        <span className="text-sm font-bold line-clamp-1">{label}</span>
+                        <span className="text-sm font-bold line-clamp-1">
+                          {label}
+                        </span>
                         {hasSubtext && (
                           <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
                             {cat.department_name}
@@ -272,13 +299,17 @@ export default function EmergencySheet({ isOpen, onClose, userLocationId, onEmer
               <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                 <span className="flex items-center gap-1.5">
                   <Shield className="h-3.5 w-3.5 text-rose-500" />
-                  {t("emergency.national_hotline", "National Hotline 112 always accessible")}
+                  {t(
+                    "emergency.national_hotline",
+                    "National Hotline 112 always accessible",
+                  )}
                 </span>
                 <a
                   href="tel:112"
                   className="font-bold text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1"
                 >
-                  <Phone className="h-3 w-3" /> {t("emergency.call_112", "Call 112")}
+                  <Phone className="h-3 w-3" />{" "}
+                  {t("emergency.call_112", "Call 112")}
                 </a>
               </div>
             </div>
@@ -293,7 +324,10 @@ export default function EmergencySheet({ isOpen, onClose, userLocationId, onEmer
               ) : (
                 <div className="p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 rounded-xl text-rose-900 dark:text-rose-200 text-xs font-semibold flex items-center gap-2">
                   <Clock className="h-4 w-4 text-rose-600 shrink-0" />
-                  <span>Complaint #{createdComplaintId} filed with Critical priority. Call responder directly:</span>
+                  <span>
+                    Complaint #{createdComplaintId} filed with Critical
+                    priority. Call responder directly:
+                  </span>
                 </div>
               )}
 
@@ -301,7 +335,9 @@ export default function EmergencySheet({ isOpen, onClose, userLocationId, onEmer
               {loadingCallList ? (
                 <div className="py-8 flex flex-col items-center justify-center gap-2 text-slate-500">
                   <Loader2 className="h-6 w-6 animate-spin text-rose-600" />
-                  <span className="text-xs">Preparing emergency call lines...</span>
+                  <span className="text-xs">
+                    Preparing emergency call lines...
+                  </span>
                 </div>
               ) : (
                 <div className="space-y-2.5">
@@ -369,7 +405,9 @@ export default function EmergencySheet({ isOpen, onClose, userLocationId, onEmer
                     );
                   })}
                   {callList.length === 0 && (
-                    <div className="text-xs text-slate-500">No emergency contacts are configured yet.</div>
+                    <div className="text-xs text-slate-500">
+                      No emergency contacts are configured yet.
+                    </div>
                   )}
                 </div>
               )}
@@ -390,5 +428,7 @@ export default function EmergencySheet({ isOpen, onClose, userLocationId, onEmer
     </div>
   );
 
-  return typeof document !== "undefined" ? createPortal(sheetModal, document.body) : sheetModal;
+  return typeof document !== "undefined"
+    ? createPortal(sheetModal, document.body)
+    : sheetModal;
 }

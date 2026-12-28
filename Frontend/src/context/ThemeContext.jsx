@@ -15,7 +15,9 @@ export function ThemeProvider({ children }) {
     if (themeMode === "dark" || themeMode === "light") {
       return themeMode;
     }
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    return window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
   });
 
   useEffect(() => {
@@ -25,7 +27,9 @@ export function ThemeProvider({ children }) {
       if (mode === "dark" || mode === "light") {
         return mode;
       }
-      return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      return window.matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light";
     };
 
     const current = resolveTheme(themeMode);

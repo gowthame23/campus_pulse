@@ -2,18 +2,7 @@ import { useState, useEffect } from "react";
 import {
   Star,
   MessageSquare,
-  AlertTriangle,
-  CheckCircle2,
-  ThumbsUp,
-  ThumbsDown,
   Search,
-  Plus,
-  Filter,
-  Send,
-  User,
-  ShieldAlert,
-  BarChart3,
-  HelpCircle,
 } from "lucide-react";
 import Button from "../components/Button.jsx";
 import Card from "../components/Card.jsx";
@@ -86,11 +75,13 @@ export default function FeedbackPage() {
   );
 
   useEffect(() => {
+    // Analytics is staff-only in the API; students would just get 403.
+    if (!isStaffAdmin) return;
     feedbackService
       .getAnalytics()
       .then((res) => setAnalytics(res.data))
       .catch(() => {});
-  }, [feedbackList]);
+  }, [feedbackList, isStaffAdmin]);
 
   const handleSubmitFeedback = async (e) => {
     e.preventDefault();
@@ -133,7 +124,7 @@ export default function FeedbackPage() {
       setSelectedFeedback(null);
       setResponseText("");
       reload();
-    } catch (err) {
+    } catch {
       setError("Failed to add response.");
     } finally {
       setResponding(false);

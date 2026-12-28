@@ -4,3 +4,8 @@ dist/
 .gitignore
 .vscode/
 .idea/
+
+# Local env files stay out of the image (build settings come from build args)
+.env
+.env.*
+!.env.example

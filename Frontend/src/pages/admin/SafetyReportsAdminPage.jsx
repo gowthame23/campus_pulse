@@ -1,13 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  ShieldAlert,
-  Shield,
   MessageSquare,
   Lock,
   Unlock,
-  AlertOctagon,
-  CheckCircle2,
   Send,
   ArrowLeft,
   RefreshCw,
@@ -23,10 +19,26 @@ import { getApiError } from "../../api/axios.js";
 import { formatDate } from "../../utils/dateFormatter.js";
 
 const OUTCOMES = [
-  { value: "action_taken", label: "Action Taken", desc: "Security or administrative action was initiated" },
-  { value: "could_not_confirm", label: "Could Not Confirm", desc: "Unable to verify facts (no penalty to student)" },
-  { value: "not_a_safety_issue", label: "Not a Safety Issue", desc: "Redirected to standard facility complaint (no penalty)" },
-  { value: "false_misuse", label: "Deliberate False Misuse", desc: "Intentional harassment/misuse (penalises student, unseals identity with mandatory written justification)" },
+  {
+    value: "action_taken",
+    label: "Action Taken",
+    desc: "Security or administrative action was initiated",
+  },
+  {
+    value: "could_not_confirm",
+    label: "Could Not Confirm",
+    desc: "Unable to verify facts (no penalty to student)",
+  },
+  {
+    value: "not_a_safety_issue",
+    label: "Not a Safety Issue",
+    desc: "Redirected to standard facility complaint (no penalty)",
+  },
+  {
+    value: "false_misuse",
+    label: "Deliberate False Misuse",
+    desc: "Intentional harassment/misuse (penalises student, unseals identity with mandatory written justification)",
+  },
 ];
 
 export default function SafetyReportsAdminPage() {
@@ -58,7 +70,9 @@ export default function SafetyReportsAdminPage() {
       const res = await safetyReportService.list();
       setReports(res.data || []);
       if (selectedCase) {
-        const updated = await safetyReportService.getByCaseCode(selectedCase.case_code);
+        const updated = await safetyReportService.getByCaseCode(
+          selectedCase.case_code,
+        );
         setSelectedCase(updated.data);
       }
     } catch (err) {
@@ -87,9 +101,14 @@ export default function SafetyReportsAdminPage() {
     setSendingReply(true);
 
     try {
-      await safetyReportService.sendMessage(selectedCase.case_code, replyBody.trim());
+      await safetyReportService.sendMessage(
+        selectedCase.case_code,
+        replyBody.trim(),
+      );
       setReplyBody("");
-      const res = await safetyReportService.getByCaseCode(selectedCase.case_code);
+      const res = await safetyReportService.getByCaseCode(
+        selectedCase.case_code,
+      );
       setSelectedCase(res.data);
     } catch (err) {
       setError(getApiError(err, "Failed to send message."));
@@ -104,12 +123,21 @@ export default function SafetyReportsAdminPage() {
     setSubmittingDecision(true);
 
     try {
-      await safetyReportService.decide(selectedCase.report_id, chosenOutcome, decisionNotes.trim());
+      await safetyReportService.decide(
+        selectedCase.report_id,
+        chosenOutcome,
+        decisionNotes.trim(),
+      );
       setShowDecisionModal(false);
       setDecisionNotes("");
-      setToast({ tone: "success", message: "Case decision recorded successfully." });
+      setToast({
+        tone: "success",
+        message: "Case decision recorded successfully.",
+      });
       loadReports();
-      const updated = await safetyReportService.getByCaseCode(selectedCase.case_code);
+      const updated = await safetyReportService.getByCaseCode(
+        selectedCase.case_code,
+      );
       setSelectedCase(updated.data);
     } catch (err) {
       setError(getApiError(err, "Failed to record case decision."));
@@ -121,17 +149,27 @@ export default function SafetyReportsAdminPage() {
   const handleRevealSubmit = async (e) => {
     e.preventDefault();
     if (!selectedCase || !revealReason.trim()) {
-      setError("A written justification is mandatory to unseal confidential identity.");
+      setError(
+        "A written justification is mandatory to unseal confidential identity.",
+      );
       return;
     }
     setSubmittingReveal(true);
 
     try {
-      const res = await safetyReportService.reveal(selectedCase.report_id, revealReason.trim());
+      await safetyReportService.reveal(
+        selectedCase.report_id,
+        revealReason.trim(),
+      );
       setShowRevealModal(false);
       setRevealReason("");
-      setToast({ tone: "warning", message: "Reporter identity unsealed and audited." });
-      const updated = await safetyReportService.getByCaseCode(selectedCase.case_code);
+      setToast({
+        tone: "warning",
+        message: "Reporter identity unsealed and audited.",
+      });
+      const updated = await safetyReportService.getByCaseCode(
+        selectedCase.case_code,
+      );
       setSelectedCase(updated.data);
     } catch (err) {
       setError(getApiError(err, "Failed to reveal reporter identity."));
@@ -143,7 +181,11 @@ export default function SafetyReportsAdminPage() {
   return (
     <div className="space-y-6">
       {toast && (
-        <Toast tone={toast.tone} message={toast.message} onClose={() => setToast(null)} />
+        <Toast
+          tone={toast.tone}
+          message={toast.message}
+          onClose={() => setToast(null)}
+        />
       )}
 
       <div className="flex items-center justify-between gap-4">
@@ -292,16 +334,22 @@ export default function SafetyReportsAdminPage() {
                         ? "IDENTITY UNSEALED (AUDITED)"
                         : "REPORTER IDENTITY CONFIDENTIAL & SEALED"}
                     </div>
-                    {selectedCase.is_revealed && selectedCase.revealed_reporter ? (
+                    {selectedCase.is_revealed &&
+                    selectedCase.revealed_reporter ? (
                       <div className="text-xs text-rose-800 dark:text-rose-300 mt-1">
-                        Student: <strong>{selectedCase.revealed_reporter.name}</strong> (
+                        Student:{" "}
+                        <strong>{selectedCase.revealed_reporter.name}</strong> (
                         {selectedCase.revealed_reporter.email})
                         <br />
-                        Reason: <em>"{selectedCase.revealed_reporter.reveal_reason}"</em>
+                        Reason:{" "}
+                        <em>
+                          "{selectedCase.revealed_reporter.reveal_reason}"
+                        </em>
                       </div>
                     ) : (
                       <div className="text-[11px] text-slate-500">
-                        Protected by safety policy. Sealed in isolated schema table.
+                        Protected by safety policy. Sealed in isolated schema
+                        table.
                       </div>
                     )}
                   </div>
@@ -351,7 +399,11 @@ export default function SafetyReportsAdminPage() {
                       }`}
                     >
                       <div className="flex items-center justify-between gap-4 text-[10px] opacity-75 font-bold">
-                        <span>{msg.sender_type === "admin" ? "🛡️ You (Admin)" : "🔒 Student (Sealed Identity)"}</span>
+                        <span>
+                          {msg.sender_type === "admin"
+                            ? "🛡️ You (Admin)"
+                            : "🔒 Student (Sealed Identity)"}
+                        </span>
                         <span>{formatDate(msg.created_at)}</span>
                       </div>
                       <p className="whitespace-pre-wrap">{msg.body}</p>
@@ -380,7 +432,8 @@ export default function SafetyReportsAdminPage() {
             </Card>
           ) : (
             <Card className="p-12 text-center text-slate-400 text-xs">
-              Select a safety report from the left panel to inspect details and respond.
+              Select a safety report from the left panel to inspect details and
+              respond.
             </Card>
           )}
         </div>
@@ -395,7 +448,9 @@ export default function SafetyReportsAdminPage() {
         >
           <form onSubmit={handleDecisionSubmit} className="space-y-4 text-xs">
             <div>
-              <label className="block font-bold text-slate-700 mb-2">Outcome Decision</label>
+              <label className="block font-bold text-slate-700 mb-2">
+                Outcome Decision
+              </label>
               <div className="space-y-2">
                 {OUTCOMES.map((o) => (
                   <label
@@ -416,7 +471,9 @@ export default function SafetyReportsAdminPage() {
                     />
                     <div>
                       <div className="font-bold">{o.label}</div>
-                      <div className="text-[11px] text-slate-500 font-normal">{o.desc}</div>
+                      <div className="text-[11px] text-slate-500 font-normal">
+                        {o.desc}
+                      </div>
                     </div>
                   </label>
                 ))}
@@ -424,7 +481,9 @@ export default function SafetyReportsAdminPage() {
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Decision Notes / Actions</label>
+              <label className="block font-bold text-slate-700 mb-1">
+                Decision Notes / Actions
+              </label>
               <textarea
                 value={decisionNotes}
                 onChange={(e) => setDecisionNotes(e.target.value)}
@@ -435,10 +494,18 @@ export default function SafetyReportsAdminPage() {
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={() => setShowDecisionModal(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setShowDecisionModal(false)}
+              >
                 Cancel
               </Button>
-              <Button type="submit" variant="primary" disabled={submittingDecision}>
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={submittingDecision}
+              >
                 {submittingDecision ? "Saving..." : "Save Decision"}
               </Button>
             </div>
@@ -455,10 +522,12 @@ export default function SafetyReportsAdminPage() {
         >
           <form onSubmit={handleRevealSubmit} className="space-y-4 text-xs">
             <div className="p-3 rounded-xl bg-rose-50 text-rose-800 border border-rose-200">
-              <span className="font-bold block mb-1">Deliberate False Misuse Warning:</span>
-              Reporter identities may ONLY be unsealed if the complaint was determined to be a
-              deliberate false report or harassment. Every unseal event is permanently recorded in the
-              admin audit trail.
+              <span className="font-bold block mb-1">
+                Deliberate False Misuse Warning:
+              </span>
+              Reporter identities may ONLY be unsealed if the complaint was
+              determined to be a deliberate false report or harassment. Every
+              unseal event is permanently recorded in the admin audit trail.
             </div>
 
             <div>
@@ -476,11 +545,21 @@ export default function SafetyReportsAdminPage() {
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={() => setShowRevealModal(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setShowRevealModal(false)}
+              >
                 Cancel
               </Button>
-              <Button type="submit" variant="danger" disabled={submittingReveal || !revealReason.trim()}>
-                {submittingReveal ? "Unsealing..." : "Confirm & Unseal Identity"}
+              <Button
+                type="submit"
+                variant="danger"
+                disabled={submittingReveal || !revealReason.trim()}
+              >
+                {submittingReveal
+                  ? "Unsealing..."
+                  : "Confirm & Unseal Identity"}
               </Button>
             </div>
           </form>
@@ -489,4 +568,3 @@ export default function SafetyReportsAdminPage() {
     </div>
   );
 }
-

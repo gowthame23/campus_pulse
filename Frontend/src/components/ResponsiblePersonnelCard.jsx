@@ -1,4 +1,4 @@
-import { User, Mail } from "lucide-react";
+import { User } from "lucide-react";
 import Card from "./Card.jsx";
 
 export default function ResponsiblePersonnelCard({
@@ -14,17 +14,11 @@ export default function ResponsiblePersonnelCard({
     complaint.coordinator_name ||
     null;
   const coordEmail =
-    coordinatorUser?.email ||
-    complaint.coordinator_email ||
-    null;
+    coordinatorUser?.email || complaint.coordinator_email || null;
 
   const wardenName =
-    wardenUser?.name ||
-    complaint.location_in_charge_name ||
-    null;
-  const wardenEmail =
-    wardenUser?.email ||
-    null;
+    wardenUser?.name || complaint.location_in_charge_name || null;
+  const wardenEmail = wardenUser?.email || null;
 
   return (
     <Card>
@@ -41,7 +35,11 @@ export default function ResponsiblePersonnelCard({
               Department Coordinator
             </span>
             <div className="font-semibold text-slate-900 dark:text-slate-100 truncate mt-0.5">
-              {coordName || <span className="text-amber-500 italic font-normal">Unassigned</span>}
+              {coordName || (
+                <span className="text-amber-500 italic font-normal">
+                  Unassigned
+                </span>
+              )}
             </div>
           </div>
           {coordEmail && (
@@ -58,7 +56,11 @@ export default function ResponsiblePersonnelCard({
               Location Warden
             </span>
             <div className="font-semibold text-slate-900 dark:text-slate-100 truncate mt-0.5">
-              {wardenName || <span className="text-slate-400 italic font-normal">None Assigned</span>}
+              {wardenName || (
+                <span className="text-slate-400 italic font-normal">
+                  None Assigned
+                </span>
+              )}
             </div>
           </div>
           {wardenEmail && (
@@ -72,7 +74,9 @@ export default function ResponsiblePersonnelCard({
         {complaint.reopen_count > 0 && (
           <div className="flex items-center justify-between text-[11px] pt-1 text-slate-500">
             <span>Reopen Cycles:</span>
-            <span className="font-bold text-rose-600">{complaint.reopen_count} / 3</span>
+            <span className="font-bold text-rose-600">
+              {complaint.reopen_count} / 3
+            </span>
           </div>
         )}
       </div>

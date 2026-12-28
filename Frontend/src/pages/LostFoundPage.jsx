@@ -8,7 +8,6 @@ import {
   Trash2,
   Camera,
   ArrowLeft,
-  Package,
 } from "lucide-react";
 import Button from "../components/Button.jsx";
 import Card from "../components/Card.jsx";
@@ -111,17 +110,14 @@ export default function LostFoundPage() {
     data: rawItems,
     loading,
     reload,
-  } = useAsyncData(
-    async () => {
-      const statusParam = activeTab === "returned" ? "returned" : "active";
-      const res = await lostFoundService.listItems({
-        my_reports: true,
-        status: statusParam,
-      });
-      return res.data || res;
-    },
-    [activeTab],
-  );
+  } = useAsyncData(async () => {
+    const statusParam = activeTab === "returned" ? "returned" : "active";
+    const res = await lostFoundService.listItems({
+      my_reports: true,
+      status: statusParam,
+    });
+    return res.data || res;
+  }, [activeTab]);
 
   const items = useMemo(() => {
     if (!rawItems) return [];
@@ -226,8 +222,16 @@ export default function LostFoundPage() {
 
   return (
     <div className="space-y-6">
-      {message && <Toast message={message} type="success" onClose={() => setMessage("")} />}
-      {error && <Toast message={error} type="error" onClose={() => setError("")} />}
+      {message && (
+        <Toast
+          message={message}
+          type="success"
+          onClose={() => setMessage("")}
+        />
+      )}
+      {error && (
+        <Toast message={error} type="error" onClose={() => setError("")} />
+      )}
 
       <PageHeader
         title="Campus Lost & Found"
@@ -275,23 +279,32 @@ export default function LostFoundPage() {
         </div>
       ) : items.length === 0 ? (
         <EmptyState
-          title={activeTab === "my_reports" ? "No active reports" : "No returned reports"}
+          title={
+            activeTab === "my_reports"
+              ? "No active reports"
+              : "No returned reports"
+          }
           description={
             activeTab === "my_reports"
               ? "You haven't reported any lost or found items yet."
               : "No returned or resolved reports found."
           }
           actionLabel={activeTab === "my_reports" ? "+ Report Item" : undefined}
-          onAction={activeTab === "my_reports" ? () => openReportModal() : undefined}
+          onAction={
+            activeTab === "my_reports" ? () => openReportModal() : undefined
+          }
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {items.map((item) => {
             const isOwner =
-              item.reported_by === user?.user_id || item.reported_by === user?.email;
-            const isResolvedStatus = ["Returned", "Resolved", "Closed"].includes(
-              item.status,
-            );
+              item.reported_by === user?.user_id ||
+              item.reported_by === user?.email;
+            const isResolvedStatus = [
+              "Returned",
+              "Resolved",
+              "Closed",
+            ].includes(item.status);
             const canDelete = isOwner && !isResolvedStatus;
             const photos =
               (item.unique_identifiers || {}).photos ||
@@ -324,7 +337,9 @@ export default function LostFoundPage() {
                         {item.report_type}
                       </span>
                       <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-1">
-                        {item.report_type === "Found" ? "Found by: " : "Reported by: "}
+                        {item.report_type === "Found"
+                          ? "Found by: "
+                          : "Reported by: "}
                         <strong className="text-slate-800 dark:text-slate-200">
                           {item.reported_by_name || item.reported_by || "Me"}
                         </strong>
@@ -352,7 +367,9 @@ export default function LostFoundPage() {
                     <div className="mt-3 text-xs text-slate-600 dark:text-slate-400 flex items-center gap-1 font-medium">
                       <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                       <span>
-                        {item.report_type === "Lost" ? "Last seen: " : "Found at: "}
+                        {item.report_type === "Lost"
+                          ? "Last seen: "
+                          : "Found at: "}
                         <strong className="text-slate-800 dark:text-slate-200">
                           {item.exact_location}
                         </strong>
@@ -365,7 +382,9 @@ export default function LostFoundPage() {
                     <div className="mt-1 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1 font-medium">
                       <Calendar className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                       <span>
-                        {item.report_type === "Lost" ? "Lost on: " : "Found on: "}
+                        {item.report_type === "Lost"
+                          ? "Lost on: "
+                          : "Found on: "}
                         {item.date_lost_found}
                       </span>
                     </div>
@@ -433,15 +452,16 @@ export default function LostFoundPage() {
             reportStep === "choose"
               ? "What happened?"
               : reportType === "Lost"
-              ? "I Lost Something"
-              : "I Found Something"
+                ? "I Lost Something"
+                : "I Found Something"
           }
           onClose={() => setShowReportModal(false)}
         >
           {reportStep === "choose" ? (
             <div className="space-y-4 py-2">
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Select whether you are reporting an item you lost or an item you found on campus.
+                Select whether you are reporting an item you lost or an item you
+                found on campus.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                 <button
@@ -495,7 +515,9 @@ export default function LostFoundPage() {
                 <div className="flex items-center gap-3">
                   <label className="flex h-20 w-24 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800">
                     <Camera className="h-5 w-5 text-slate-400" />
-                    <span className="mt-1 text-[10px] text-slate-500">Upload</span>
+                    <span className="mt-1 text-[10px] text-slate-500">
+                      Upload
+                    </span>
                     <input
                       type="file"
                       accept="image/*"
@@ -538,7 +560,9 @@ export default function LostFoundPage() {
               {/* Location Field */}
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  {reportType === "Lost" ? "Last Known Location (Optional)" : "Found Location *"}
+                  {reportType === "Lost"
+                    ? "Last Known Location (Optional)"
+                    : "Found Location *"}
                 </label>
                 <input
                   type="text"
@@ -546,7 +570,9 @@ export default function LostFoundPage() {
                   value={exactLocation}
                   onChange={(e) => setExactLocation(e.target.value)}
                   placeholder={
-                    reportType === "Lost" ? "e.g. Hostel B, Room 204" : "e.g. Library 1st Floor"
+                    reportType === "Lost"
+                      ? "e.g. Hostel B, Room 204"
+                      : "e.g. Library 1st Floor"
                   }
                   className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                 />
@@ -585,12 +611,12 @@ export default function LostFoundPage() {
                   onClick={(e) => {
                     try {
                       if (e.target.showPicker) e.target.showPicker();
-                    } catch (err) {}
+                    } catch { /* showPicker can throw without user activation; ignore */ }
                   }}
                   onFocus={(e) => {
                     try {
                       if (e.target.showPicker) e.target.showPicker();
-                    } catch (err) {}
+                    } catch { /* showPicker can throw without user activation; ignore */ }
                   }}
                   className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:[color-scheme:dark] cursor-pointer"
                 />
@@ -614,8 +640,8 @@ export default function LostFoundPage() {
                   {saving
                     ? "Submitting..."
                     : reportType === "Lost"
-                    ? "Report Lost"
-                    : "Report Found"}
+                      ? "Report Lost"
+                      : "Report Found"}
                 </Button>
               </div>
             </form>
@@ -631,7 +657,8 @@ export default function LostFoundPage() {
           onClose={() => setShowDetailModal(false)}
         >
           <div className="space-y-4 text-xs">
-            {((selectedItem.unique_identifiers || {}).photos || []).length > 0 && (
+            {((selectedItem.unique_identifiers || {}).photos || []).length >
+              0 && (
               <ItemPhotoImg
                 itemId={selectedItem.item_id}
                 photo={(selectedItem.unique_identifiers.photos || [])[0]}
@@ -656,7 +683,9 @@ export default function LostFoundPage() {
             </div>
 
             <div>
-              <div className="font-semibold text-slate-500 dark:text-slate-400">Description</div>
+              <div className="font-semibold text-slate-500 dark:text-slate-400">
+                Description
+              </div>
               <p className="mt-1 text-slate-800 dark:text-slate-200 whitespace-pre-line">
                 {selectedItem.description}
               </p>
@@ -665,7 +694,9 @@ export default function LostFoundPage() {
             {selectedItem.exact_location && (
               <div>
                 <div className="font-semibold text-slate-500 dark:text-slate-400">
-                  {selectedItem.report_type === "Lost" ? "Last Known Location" : "Found Location"}
+                  {selectedItem.report_type === "Lost"
+                    ? "Last Known Location"
+                    : "Found Location"}
                 </div>
                 <div className="mt-0.5 text-slate-800 dark:text-slate-200 font-medium">
                   {selectedItem.exact_location}
@@ -674,14 +705,18 @@ export default function LostFoundPage() {
             )}
 
             <div>
-              <div className="font-semibold text-slate-500 dark:text-slate-400">Reported By</div>
+              <div className="font-semibold text-slate-500 dark:text-slate-400">
+                Reported By
+              </div>
               <div className="mt-0.5 text-slate-800 dark:text-slate-200 font-medium">
                 {selectedItem.reported_by_name || selectedItem.reported_by}
               </div>
             </div>
 
             <div>
-              <div className="font-semibold text-slate-500 dark:text-slate-400">Report Date</div>
+              <div className="font-semibold text-slate-500 dark:text-slate-400">
+                Report Date
+              </div>
               <div className="mt-0.5 text-slate-500">
                 {formatDate(selectedItem.created_at)}
               </div>

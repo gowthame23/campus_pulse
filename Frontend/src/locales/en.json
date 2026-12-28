@@ -1,14 +1,8 @@
 {
   "app_title": "Campus Pulse",
   "welcome": "Welcome to Campus Pulse",
-  "choose_language": "Choose your preferred language",
   "speech_tip": "Tip: Use the 🎤 on your keyboard to speak instead of typing",
   "continue": "Continue",
-  "select_language": "Language",
-  "english": "English",
-  "telugu": "తెలుగు",
-  "hindi": "हिन्दी",
-
   "common": {
     "save": "Save",
     "saved": "Saved",
@@ -43,12 +37,10 @@
     "department": "Department",
     "location": "Location"
   },
-
   "nav": {
     "dashboard": "Dashboard",
     "complaints": "Complaints",
     "new_complaint": "File a Complaint",
-    "public_complaints": "Public Issues",
     "my_tasks": "My Tasks",
     "workload": "Workload & Triage",
     "resolved": "Resolved Issues",
@@ -69,10 +61,8 @@
     "user_management": "User Management",
     "system_settings": "System Settings"
   },
-
   "complaints": "Complaints",
   "new_complaint": "File a Complaint",
-  "public_complaints": "Public Issues",
   "title": "Title",
   "category": "Category",
   "location": "Location",
@@ -84,7 +74,6 @@
   "search_locations": "Search location...",
   "recent_places": "Recent Places",
   "outside_hostel_warning": "You live in {home}. Do you want to file a complaint for {selected}?",
-  
   "status": "Status",
   "priority": "Priority",
   "submitted": "Submitted",
@@ -101,17 +90,6 @@
   "rejected": "Rejected",
   "admin_review": "Admin Review",
   "pending": "Pending",
-
-  "translation": {
-    "original": "Original",
-    "view_translation": "View Translation",
-    "translating": "Translating...",
-    "translated_badge": "Translated via AI to {lang}",
-    "failed": "Unable to translate. Please try again.",
-    "retry": "Retry Translation",
-    "source_detected": "Detected source: {lang}"
-  },
-
   "actions": {
     "assign": "Assign Complaint",
     "start_work": "Start Work",
@@ -123,7 +101,6 @@
     "reject_cancellation": "Reject Cancellation",
     "delete_complaint": "Delete Complaint"
   },
-
   "categories": {
     "electrical": "Electrical",
     "plumbing": "Plumbing",
@@ -133,7 +110,6 @@
     "mess": "Mess & Dining",
     "general": "General Maintenance"
   },
-
   "feedback": {
     "rate_fix": "Rate the Resolution",
     "thank_you_note": "Send a Thank You Note to your coordinator (optional)",
@@ -142,18 +118,6 @@
     "star": "Star",
     "stars": "Stars"
   },
-
-  "recognitions": {
-    "fixer_of_the_month": "Fixer of the Month",
-    "leaderboard": "Coordinator Leaderboard",
-    "score": "Score",
-    "on_time": "On-Time Rate",
-    "reopen_free": "Zero Reopens",
-    "satisfaction": "Satisfaction",
-    "badges": "Coordinator Badges",
-    "certificate": "View Certificate"
-  },
-
   "health_map": {
     "title": "Campus Health Map",
     "overall_health": "Campus Status",
@@ -164,14 +128,12 @@
     "overdue": "Overdue",
     "pattern_detected": "Pattern Alert"
   },
-
   "safety_reports": {
     "title": "Safety Reports",
     "anonymous_report": "Submit Anonymous Safety Report",
     "case_code": "Confidential Case Code",
     "status": "Report Status"
   },
-
   "roles": {
     "administrator": "Admin",
     "admin": "Admin",
@@ -183,7 +145,6 @@
     "student": "Student",
     "super_admin": "Super Admin"
   },
-
   "emergency": {
     "button": "Emergency",
     "tap_hint": "Tap 3 times for emergency",
@@ -214,7 +175,6 @@
     "national_hotline": "National Hotline 112 always accessible",
     "call_112": "Call 112"
   },
-
   "pills": {
     "report_problem": "Report a problem",
     "lost_found": "Lost & Found",
@@ -230,12 +190,8 @@
     "teams_setup": "Teams & setup",
     "reports": "Reports"
   },
-
   "profile": {
     "personal_info": "Personal Information",
-    "language_preference": "Language Preference",
-    "choose_language_desc": "Choose your default application and complaint translation language",
-    "language_updated": "Language updated successfully",
     "phone": "Phone Number",
     "email": "Email Address",
     "role": "Assigned Role",

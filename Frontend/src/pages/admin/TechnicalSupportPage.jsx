@@ -8,7 +8,10 @@ import Textarea from "../../components/Textarea.jsx";
 import Modal from "../../components/Modal.jsx";
 import Loader from "../../components/Loader.jsx";
 import Badge from "../../components/Badge.jsx";
-import { Plus, HelpCircle, AlertCircle, FileText, CheckCircle2 } from "lucide-react";
+import {
+  Plus,
+  CheckCircle2,
+} from "lucide-react";
 import apiClient from "../../api/axios.js";
 
 export default function TechnicalSupportPage() {
@@ -60,7 +63,10 @@ export default function TechnicalSupportPage() {
       });
       fetchTickets();
     } catch (err) {
-      setFormError(err?.response?.data?.detail || "Failed to submit technical support issue.");
+      setFormError(
+        err?.response?.data?.detail ||
+          "Failed to submit technical support issue.",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -72,7 +78,10 @@ export default function TechnicalSupportPage() {
         title="Technical Support & Platform Escalation"
         description="Report technical issues, error references, or platform queries directly to Campus Pulse Super Admin."
         actions={
-          <Button onClick={() => setModalOpen(true)} className="flex items-center gap-2">
+          <Button
+            onClick={() => setModalOpen(true)}
+            className="flex items-center gap-2"
+          >
             <Plus className="w-4 h-4" /> Report Technical Issue
           </Button>
         }
@@ -102,17 +111,31 @@ export default function TechnicalSupportPage() {
                   <div className="flex justify-between items-start">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs text-gray-500 font-semibold">{t.issue_id}</span>
-                        <h4 className="font-semibold text-gray-900 dark:text-white">{t.title}</h4>
+                        <span className="font-mono text-xs text-gray-500 font-semibold">
+                          {t.issue_id}
+                        </span>
+                        <h4 className="font-semibold text-gray-900 dark:text-white">
+                          {t.title}
+                        </h4>
                       </div>
-                      <span className="text-xs text-gray-500">Module: {t.module} | Submitted: {t.created_at}</span>
+                      <span className="text-xs text-gray-500">
+                        Module: {t.module} | Submitted: {t.created_at}
+                      </span>
                     </div>
-                    <Badge tone={t.status === 'Resolved' || t.status === 'Closed' ? 'success' : 'warning'}>
+                    <Badge
+                      tone={
+                        t.status === "Resolved" || t.status === "Closed"
+                          ? "success"
+                          : "warning"
+                      }
+                    >
                       {t.status}
                     </Badge>
                   </div>
 
-                  <p className="text-sm text-gray-700 dark:text-gray-300">{t.description}</p>
+                  <p className="text-sm text-gray-700 dark:text-gray-300">
+                    {t.description}
+                  </p>
 
                   {t.error_reference && (
                     <div className="text-xs font-mono bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 p-2 rounded">
@@ -123,7 +146,8 @@ export default function TechnicalSupportPage() {
                   {t.resolution_notes && (
                     <div className="text-sm bg-green-50 dark:bg-green-950/40 text-green-800 dark:text-green-200 p-3 rounded-md mt-2 space-y-1">
                       <p className="font-semibold text-xs flex items-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Resolution Notes from Super Admin:
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Resolution
+                        Notes from Super Admin:
                       </p>
                       <p>{t.resolution_notes}</p>
                     </div>
@@ -136,16 +160,24 @@ export default function TechnicalSupportPage() {
       )}
 
       {/* Create Support Modal */}
-      <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title="Report Technical Problem">
+      <Modal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title="Report Technical Problem"
+      >
         <form onSubmit={handleSubmit} className="space-y-4">
           {formError && (
-            <div className="p-3 bg-red-50 text-red-700 text-sm rounded-md">{formError}</div>
+            <div className="p-3 bg-red-50 text-red-700 text-sm rounded-md">
+              {formError}
+            </div>
           )}
 
           <Select
             label="Module / Area"
             value={formData.module}
-            onChange={(e) => setFormData({ ...formData, module: e.target.value })}
+            onChange={(e) =>
+              setFormData({ ...formData, module: e.target.value })
+            }
             options={[
               { value: "General", label: "General System" },
               { value: "Complaints", label: "Complaint Workflow" },
@@ -159,7 +191,9 @@ export default function TechnicalSupportPage() {
           <Input
             label="Issue Title"
             value={formData.title}
-            onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+            onChange={(e) =>
+              setFormData({ ...formData, title: e.target.value })
+            }
             placeholder="Brief summary of technical issue"
             required
           />
@@ -167,7 +201,9 @@ export default function TechnicalSupportPage() {
           <Textarea
             label="Technical Description"
             value={formData.description}
-            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+            onChange={(e) =>
+              setFormData({ ...formData, description: e.target.value })
+            }
             placeholder="Provide technical details or symptoms observed..."
             rows={4}
             required
@@ -176,14 +212,18 @@ export default function TechnicalSupportPage() {
           <Input
             label="Error Reference Identifier (Optional)"
             value={formData.error_reference}
-            onChange={(e) => setFormData({ ...formData, error_reference: e.target.value })}
+            onChange={(e) =>
+              setFormData({ ...formData, error_reference: e.target.value })
+            }
             placeholder="e.g. ERR-123456"
           />
 
           <Select
             label="Priority"
             value={formData.priority}
-            onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
+            onChange={(e) =>
+              setFormData({ ...formData, priority: e.target.value })
+            }
             options={[
               { value: "Low", label: "Low" },
               { value: "Medium", label: "Medium" },
@@ -193,7 +233,11 @@ export default function TechnicalSupportPage() {
           />
 
           <div className="flex justify-end gap-3 pt-3 border-t">
-            <Button type="button" variant="secondary" onClick={() => setModalOpen(false)}>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setModalOpen(false)}
+            >
               Cancel
             </Button>
             <Button type="submit" disabled={submitting}>

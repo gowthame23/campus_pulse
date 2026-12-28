@@ -13,7 +13,8 @@ describe("Frontend Component & Utility Test Suite", () => {
   });
 
   it("exports status and SLA tone calculation helper functions", async () => {
-    const { getStatusTone, getSlaTone } = await import("../utils/statusColor.js");
+    const { getStatusTone, getSlaTone } =
+      await import("../utils/statusColor.js");
     expect(getStatusTone("Pending")).toBe("warning");
     expect(getStatusTone("Closed")).toBe("success");
     expect(getStatusTone("In Progress")).toBe("info");

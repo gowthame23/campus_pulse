@@ -22,7 +22,8 @@ import { getApiError } from "../../api/axios.js";
 export default function HealthMapPage({ tvModeOverride = false }) {
   const routerLocation = useLocation();
   const navigate = useNavigate();
-  const isTvMode = tvModeOverride || routerLocation.pathname === "/health-map/tv";
+  const isTvMode =
+    tvModeOverride || routerLocation.pathname === "/health-map/tv";
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -92,7 +93,7 @@ export default function HealthMapPage({ tvModeOverride = false }) {
       const matchName = loc.location_name?.toLowerCase().includes(q);
       const matchType = loc.location_type?.toLowerCase().includes(q);
       const matchCat = (loc.top_categories || []).some((c) =>
-        c.category?.toLowerCase().includes(q)
+        c.category?.toLowerCase().includes(q),
       );
       if (!matchName && !matchType && !matchCat) return false;
     }
@@ -135,7 +136,10 @@ export default function HealthMapPage({ tvModeOverride = false }) {
             </div>
             <div>
               <h1 className="text-3xl font-black tracking-tight text-white flex items-center gap-3">
-                CAMPUS HEALTH MAP <span className="text-xs px-2.5 py-1 bg-red-600 font-bold rounded-md uppercase tracking-widest">LIVE TV</span>
+                CAMPUS HEALTH MAP{" "}
+                <span className="text-xs px-2.5 py-1 bg-red-600 font-bold rounded-md uppercase tracking-widest">
+                  LIVE TV
+                </span>
               </h1>
               <p className="text-sm font-medium text-slate-400 mt-1">
                 Real-time facility status across all hostel & academic buildings
@@ -147,18 +151,30 @@ export default function HealthMapPage({ tvModeOverride = false }) {
             <div className="flex items-center gap-3">
               <div className="px-5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center gap-3">
                 <span className="h-3 w-3 rounded-full bg-rose-500 animate-ping" />
-                <span className="text-xl font-black text-rose-400">{summary.red_count || 0}</span>
-                <span className="text-xs font-bold text-slate-400 uppercase">Attention</span>
+                <span className="text-xl font-black text-rose-400">
+                  {summary.red_count || 0}
+                </span>
+                <span className="text-xs font-bold text-slate-400 uppercase">
+                  Attention
+                </span>
               </div>
               <div className="px-5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center gap-3">
                 <span className="h-3 w-3 rounded-full bg-amber-500" />
-                <span className="text-xl font-black text-amber-400">{summary.yellow_count || 0}</span>
-                <span className="text-xs font-bold text-slate-400 uppercase">Warning</span>
+                <span className="text-xl font-black text-amber-400">
+                  {summary.yellow_count || 0}
+                </span>
+                <span className="text-xs font-bold text-slate-400 uppercase">
+                  Warning
+                </span>
               </div>
               <div className="px-5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center gap-3">
                 <span className="h-3 w-3 rounded-full bg-emerald-500" />
-                <span className="text-xl font-black text-emerald-400">{summary.green_count || 0}</span>
-                <span className="text-xs font-bold text-slate-400 uppercase">Healthy</span>
+                <span className="text-xl font-black text-emerald-400">
+                  {summary.green_count || 0}
+                </span>
+                <span className="text-xs font-bold text-slate-400 uppercase">
+                  Healthy
+                </span>
               </div>
             </div>
 
@@ -182,8 +198,8 @@ export default function HealthMapPage({ tvModeOverride = false }) {
                 loc.color === "red"
                   ? "bg-rose-950/40 border-rose-600/80 shadow-lg shadow-rose-950/50"
                   : loc.color === "yellow"
-                  ? "bg-amber-950/30 border-amber-500/70 shadow-md shadow-amber-950/40"
-                  : "bg-slate-900/90 border-emerald-600/60"
+                    ? "bg-amber-950/30 border-amber-500/70 shadow-md shadow-amber-950/40"
+                    : "bg-slate-900/90 border-emerald-600/60"
               }`}
             >
               <div>
@@ -196,30 +212,46 @@ export default function HealthMapPage({ tvModeOverride = false }) {
                       loc.color === "red"
                         ? "bg-rose-600 text-white"
                         : loc.color === "yellow"
-                        ? "bg-amber-500 text-slate-950"
-                        : "bg-emerald-600 text-white"
+                          ? "bg-amber-500 text-slate-950"
+                          : "bg-emerald-600 text-white"
                     }`}
                   >
-                    {loc.color === "red" ? "Action Needed" : loc.color === "yellow" ? "Warning" : "Optimal"}
+                    {loc.color === "red"
+                      ? "Action Needed"
+                      : loc.color === "yellow"
+                        ? "Warning"
+                        : "Optimal"}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-3 gap-2 my-4 text-center">
                   <div className="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800">
-                    <div className="text-2xl font-black text-white">{loc.open_count}</div>
-                    <div className="text-[10px] font-bold text-slate-400 uppercase">Open</div>
+                    <div className="text-2xl font-black text-white">
+                      {loc.open_count}
+                    </div>
+                    <div className="text-[10px] font-bold text-slate-400 uppercase">
+                      Open
+                    </div>
                   </div>
                   <div className="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800">
-                    <div className={`text-2xl font-black ${loc.overdue_count > 0 ? "text-rose-400" : "text-slate-400"}`}>
+                    <div
+                      className={`text-2xl font-black ${loc.overdue_count > 0 ? "text-rose-400" : "text-slate-400"}`}
+                    >
                       {loc.overdue_count}
                     </div>
-                    <div className="text-[10px] font-bold text-slate-400 uppercase">Overdue</div>
+                    <div className="text-[10px] font-bold text-slate-400 uppercase">
+                      Overdue
+                    </div>
                   </div>
                   <div className="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800">
-                    <div className={`text-2xl font-black ${loc.near_deadline_count > 0 ? "text-amber-400" : "text-slate-400"}`}>
+                    <div
+                      className={`text-2xl font-black ${loc.near_deadline_count > 0 ? "text-amber-400" : "text-slate-400"}`}
+                    >
                       {loc.near_deadline_count}
                     </div>
-                    <div className="text-[10px] font-bold text-slate-400 uppercase">Near SLA</div>
+                    <div className="text-[10px] font-bold text-slate-400 uppercase">
+                      Near SLA
+                    </div>
                   </div>
                 </div>
 
@@ -227,7 +259,9 @@ export default function HealthMapPage({ tvModeOverride = false }) {
                 {loc.pattern_alerts?.length > 0 && (
                   <div className="mb-3 p-2.5 rounded-xl bg-rose-900/60 border border-rose-500/80 text-rose-200 text-xs font-bold flex items-center gap-2">
                     <Flame className="h-4 w-4 shrink-0 text-rose-400 animate-bounce" />
-                    <span className="truncate">{loc.pattern_alerts[0].message}</span>
+                    <span className="truncate">
+                      {loc.pattern_alerts[0].message}
+                    </span>
                   </div>
                 )}
               </div>
@@ -248,7 +282,9 @@ export default function HealthMapPage({ tvModeOverride = false }) {
                       </span>
                     ))
                   ) : (
-                    <span className="text-xs text-slate-500 italic">No active issues</span>
+                    <span className="text-xs text-slate-500 italic">
+                      No active issues
+                    </span>
                   )}
                 </div>
               </div>
@@ -294,7 +330,9 @@ export default function HealthMapPage({ tvModeOverride = false }) {
             disabled={refreshing}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer shadow-xs transition-all active:scale-95"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin text-primary" : ""}`} />
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${refreshing ? "animate-spin text-primary" : ""}`}
+            />
             Refresh
           </button>
           <Link
@@ -318,7 +356,9 @@ export default function HealthMapPage({ tvModeOverride = false }) {
             <div className="text-2xl font-black text-slate-900 dark:text-slate-100">
               {summary.total_locations || locations.length}
             </div>
-            <div className="text-xs font-semibold text-slate-500">Monitored Locations</div>
+            <div className="text-xs font-semibold text-slate-500">
+              Monitored Locations
+            </div>
           </div>
         </Card>
 
@@ -330,7 +370,9 @@ export default function HealthMapPage({ tvModeOverride = false }) {
             <div className="text-2xl font-black text-rose-600 dark:text-rose-400">
               {summary.red_count || 0}
             </div>
-            <div className="text-xs font-semibold text-rose-700 dark:text-rose-300">Critical / Overdue</div>
+            <div className="text-xs font-semibold text-rose-700 dark:text-rose-300">
+              Critical / Overdue
+            </div>
           </div>
         </Card>
 
@@ -342,7 +384,9 @@ export default function HealthMapPage({ tvModeOverride = false }) {
             <div className="text-2xl font-black text-amber-600 dark:text-amber-400">
               {summary.yellow_count || 0}
             </div>
-            <div className="text-xs font-semibold text-amber-700 dark:text-amber-300">Near Deadline</div>
+            <div className="text-xs font-semibold text-amber-700 dark:text-amber-300">
+              Near Deadline
+            </div>
           </div>
         </Card>
 
@@ -354,7 +398,9 @@ export default function HealthMapPage({ tvModeOverride = false }) {
             <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
               {summary.green_count || 0}
             </div>
-            <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">Healthy Buildings</div>
+            <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+              Healthy Buildings
+            </div>
           </div>
         </Card>
       </div>
@@ -417,7 +463,10 @@ export default function HealthMapPage({ tvModeOverride = false }) {
       </div>
 
       {loading ? (
-        <Loader label="Evaluating campus facility status..." variant="skeleton" />
+        <Loader
+          label="Evaluating campus facility status..."
+          variant="skeleton"
+        />
       ) : error ? (
         <div className="p-4 rounded-xl border border-rose-300 bg-rose-50 text-rose-800 text-xs font-semibold">
           {error}
@@ -428,7 +477,9 @@ export default function HealthMapPage({ tvModeOverride = false }) {
             <Card
               key={loc.location_id}
               className={`p-4 transition-all hover:shadow-md cursor-pointer border-2 ${getStatusColorClass(loc.color)}`}
-              onClick={() => navigate(`/complaints?location_id=${loc.location_id}`)}
+              onClick={() =>
+                navigate(`/complaints?location_id=${loc.location_id}`)
+              }
             >
               <div className="flex items-start justify-between gap-2 mb-2">
                 <div>
@@ -440,27 +491,43 @@ export default function HealthMapPage({ tvModeOverride = false }) {
                   </span>
                 </div>
                 <Badge tone={getBadgeTone(loc.color)}>
-                  {loc.color === "red" ? "Critical" : loc.color === "yellow" ? "Warning" : "Healthy"}
+                  {loc.color === "red"
+                    ? "Critical"
+                    : loc.color === "yellow"
+                      ? "Warning"
+                      : "Healthy"}
                 </Badge>
               </div>
 
               {/* Counts */}
               <div className="grid grid-cols-3 gap-2 my-3 text-center">
                 <div className="bg-white/80 dark:bg-slate-800/80 p-2 rounded-lg border border-slate-200/80 dark:border-slate-700">
-                  <div className="text-lg font-bold text-slate-900 dark:text-slate-100">{loc.open_count}</div>
-                  <div className="text-[9px] font-semibold text-slate-500 uppercase">Open</div>
+                  <div className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                    {loc.open_count}
+                  </div>
+                  <div className="text-[9px] font-semibold text-slate-500 uppercase">
+                    Open
+                  </div>
                 </div>
                 <div className="bg-white/80 dark:bg-slate-800/80 p-2 rounded-lg border border-slate-200/80 dark:border-slate-700">
-                  <div className={`text-lg font-bold ${loc.overdue_count > 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-600"}`}>
+                  <div
+                    className={`text-lg font-bold ${loc.overdue_count > 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-600"}`}
+                  >
                     {loc.overdue_count}
                   </div>
-                  <div className="text-[9px] font-semibold text-slate-500 uppercase">Overdue</div>
+                  <div className="text-[9px] font-semibold text-slate-500 uppercase">
+                    Overdue
+                  </div>
                 </div>
                 <div className="bg-white/80 dark:bg-slate-800/80 p-2 rounded-lg border border-slate-200/80 dark:border-slate-700">
-                  <div className={`text-lg font-bold ${loc.near_deadline_count > 0 ? "text-amber-600 dark:text-amber-400" : "text-slate-600"}`}>
+                  <div
+                    className={`text-lg font-bold ${loc.near_deadline_count > 0 ? "text-amber-600 dark:text-amber-400" : "text-slate-600"}`}
+                  >
                     {loc.near_deadline_count}
                   </div>
-                  <div className="text-[9px] font-semibold text-slate-500 uppercase">Near SLA</div>
+                  <div className="text-[9px] font-semibold text-slate-500 uppercase">
+                    Near SLA
+                  </div>
                 </div>
               </div>
 
@@ -468,7 +535,9 @@ export default function HealthMapPage({ tvModeOverride = false }) {
               {loc.pattern_alerts?.length > 0 && (
                 <div className="mb-3 p-2 rounded-lg bg-rose-100/80 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-900 text-rose-900 dark:text-rose-200 text-[11px] font-semibold flex items-center gap-1.5">
                   <Flame className="h-3.5 w-3.5 text-rose-600 shrink-0" />
-                  <span className="truncate">{loc.pattern_alerts[0].message}</span>
+                  <span className="truncate">
+                    {loc.pattern_alerts[0].message}
+                  </span>
                 </div>
               )}
 
@@ -488,7 +557,9 @@ export default function HealthMapPage({ tvModeOverride = false }) {
                       </span>
                     ))
                   ) : (
-                    <span className="text-[10px] text-slate-400 italic">No open issues</span>
+                    <span className="text-[10px] text-slate-400 italic">
+                      No open issues
+                    </span>
                   )}
                 </div>
               </div>
@@ -499,4 +570,3 @@ export default function HealthMapPage({ tvModeOverride = false }) {
     </div>
   );
 }
-

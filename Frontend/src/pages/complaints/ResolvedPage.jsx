@@ -3,14 +3,9 @@ import { Link } from "react-router-dom";
 import {
   CheckCircle2,
   Search,
-  Filter,
   X,
   RotateCw,
   Eye,
-  Calendar,
-  MapPin,
-  Building,
-  Layers,
 } from "lucide-react";
 import Card from "../../components/Card.jsx";
 import Table from "../../components/Table.jsx";
@@ -54,8 +49,10 @@ export default function ResolvedPage() {
         const locData = locRes.data || locRes;
         const deptData = deptRes.data || deptRes;
         setLocations(Array.isArray(locData) ? locData : locData.items || []);
-        setDepartments(Array.isArray(deptData) ? deptData : deptData.items || []);
-      } catch (e) {
+        setDepartments(
+          Array.isArray(deptData) ? deptData : deptData.items || [],
+        );
+      } catch {
         // ignore fallback
       }
     }
@@ -111,7 +108,13 @@ export default function ResolvedPage() {
   };
 
   const hasActiveFilters =
-    locationId || departmentId || category || priority || dateFrom || dateTo || query;
+    locationId ||
+    departmentId ||
+    category ||
+    priority ||
+    dateFrom ||
+    dateTo ||
+    query;
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -123,7 +126,10 @@ export default function ResolvedPage() {
 
       {/* Filter Toolbar */}
       <Card className="p-4 space-y-4">
-        <form onSubmit={handleSearch} className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+        <form
+          onSubmit={handleSearch}
+          className="flex flex-wrap items-center gap-2.5 sm:gap-3"
+        >
           <div className="relative w-full sm:flex-1 sm:min-w-[200px]">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
             <input
@@ -138,7 +144,10 @@ export default function ResolvedPage() {
           {/* Location Filter */}
           <select
             value={locationId}
-            onChange={(e) => { setLocationId(e.target.value); setPage(1); }}
+            onChange={(e) => {
+              setLocationId(e.target.value);
+              setPage(1);
+            }}
             className="w-full sm:w-auto rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           >
             <option value="">All Locations</option>
@@ -152,7 +161,10 @@ export default function ResolvedPage() {
           {/* Department Filter */}
           <select
             value={departmentId}
-            onChange={(e) => { setDepartmentId(e.target.value); setPage(1); }}
+            onChange={(e) => {
+              setDepartmentId(e.target.value);
+              setPage(1);
+            }}
             className="w-full sm:w-auto rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           >
             <option value="">All Departments</option>
@@ -166,7 +178,10 @@ export default function ResolvedPage() {
           {/* Priority Filter */}
           <select
             value={priority}
-            onChange={(e) => { setPriority(e.target.value); setPage(1); }}
+            onChange={(e) => {
+              setPriority(e.target.value);
+              setPage(1);
+            }}
             className="w-full sm:w-auto rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           >
             <option value="">All Priorities</option>
@@ -185,16 +200,19 @@ export default function ResolvedPage() {
               <input
                 type="date"
                 value={dateFrom}
-                onChange={(e) => { setDateFrom(e.target.value); setPage(1); }}
+                onChange={(e) => {
+                  setDateFrom(e.target.value);
+                  setPage(1);
+                }}
                 onClick={(e) => {
                   try {
                     if (e.target.showPicker) e.target.showPicker();
-                  } catch (err) {}
+                  } catch { /* showPicker can throw without user activation; ignore */ }
                 }}
                 onFocus={(e) => {
                   try {
                     if (e.target.showPicker) e.target.showPicker();
-                  } catch (err) {}
+                  } catch { /* showPicker can throw without user activation; ignore */ }
                 }}
                 className="flex-1 sm:w-36 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:[color-scheme:dark] cursor-pointer outline-none focus:border-primary"
               />
@@ -206,16 +224,19 @@ export default function ResolvedPage() {
               <input
                 type="date"
                 value={dateTo}
-                onChange={(e) => { setDateTo(e.target.value); setPage(1); }}
+                onChange={(e) => {
+                  setDateTo(e.target.value);
+                  setPage(1);
+                }}
                 onClick={(e) => {
                   try {
                     if (e.target.showPicker) e.target.showPicker();
-                  } catch (err) {}
+                  } catch { /* showPicker can throw without user activation; ignore */ }
                 }}
                 onFocus={(e) => {
                   try {
                     if (e.target.showPicker) e.target.showPicker();
-                  } catch (err) {}
+                  } catch { /* showPicker can throw without user activation; ignore */ }
                 }}
                 className="flex-1 sm:w-36 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:[color-scheme:dark] cursor-pointer outline-none focus:border-primary"
               />
@@ -223,7 +244,12 @@ export default function ResolvedPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-            <Button type="submit" variant="primary" size="sm" className="flex-1 sm:flex-initial">
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              className="flex-1 sm:flex-initial"
+            >
               Apply Search
             </Button>
             <Button
@@ -273,7 +299,9 @@ export default function ResolvedPage() {
             <p className="mt-3 text-sm font-semibold text-slate-700 dark:text-slate-300">
               No resolved complaints found matching criteria.
             </p>
-            <p className="text-xs text-slate-400">Try adjusting your filters or search terms.</p>
+            <p className="text-xs text-slate-400">
+              Try adjusting your filters or search terms.
+            </p>
           </div>
         ) : (
           <Table
@@ -289,8 +317,12 @@ export default function ResolvedPage() {
                     >
                       {c.title || c.category || c.complaint_id}
                     </Link>
-                    <div className="text-xs text-slate-500 line-clamp-1">{c.description}</div>
-                    <div className="mt-1 text-[11px] text-slate-400">ID: {c.complaint_id}</div>
+                    <div className="text-xs text-slate-500 line-clamp-1">
+                      {c.description}
+                    </div>
+                    <div className="mt-1 text-[11px] text-slate-400">
+                      ID: {c.complaint_id}
+                    </div>
                   </div>
                 ),
               },
@@ -302,7 +334,9 @@ export default function ResolvedPage() {
                     <div className="font-medium text-slate-800 dark:text-slate-200">
                       {c.location_name || c.location_id}
                     </div>
-                    <div className="text-slate-500">{c.department_name || c.department_id}</div>
+                    <div className="text-slate-500">
+                      {c.department_name || c.department_id}
+                    </div>
                   </div>
                 ),
               },
@@ -339,7 +373,11 @@ export default function ResolvedPage() {
                 accessor: "complaint_id",
                 render: (c) => (
                   <Link to={`/complaints/${c.complaint_id}`}>
-                    <Button size="xs" variant="outline" leftIcon={<Eye className="h-3.5 w-3.5" />}>
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      leftIcon={<Eye className="h-3.5 w-3.5" />}
+                    >
                       View
                     </Button>
                   </Link>

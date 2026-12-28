@@ -3,7 +3,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   FileText,
-  ArrowRight,
   Megaphone,
   Clock,
   Plus,
@@ -13,19 +12,16 @@ import {
   ChevronRight,
   RotateCcw,
   ShieldAlert,
-  Check,
   Search,
 } from "lucide-react";
 import Button from "../../components/Button.jsx";
 import ActionPill from "../../components/ActionPill.jsx";
 import EmptyState from "../../components/EmptyState.jsx";
-import Loader from "../../components/Loader.jsx";
 import StatCard from "../../components/StatCard.jsx";
 import Badge from "../../components/Badge.jsx";
 import Card from "../../components/Card.jsx";
 import Modal from "../../components/Modal.jsx";
 import Toast from "../../components/Toast.jsx";
-import EmergencyButton from "../../components/EmergencyButton.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useLanguage } from "../../context/LanguageContext.jsx";
 import { useAsyncData } from "../../hooks/useAsyncData.js";
@@ -42,8 +38,14 @@ export const getStudentStageText = (complaint) => {
   if (status === "Submitted" || status === "Pending") {
     return "Waiting for coordinator to accept";
   }
-  if (["Assigned", "In Progress", "Waiting for Parts", "Work Started"].includes(status)) {
-    return status === "Waiting for Parts" ? "Coordinator waiting for parts" : "Coordinator working on it";
+  if (
+    ["Assigned", "In Progress", "Waiting for Parts", "Work Started"].includes(
+      status,
+    )
+  ) {
+    return status === "Waiting for Parts"
+      ? "Coordinator waiting for parts"
+      : "Coordinator working on it";
   }
   if (status === "Pending Warden Verification") {
     return "Warden inspecting the fix";
@@ -51,7 +53,8 @@ export const getStudentStageText = (complaint) => {
   if (status === "Waiting for Verification") {
     let hoursLeft = "48h";
     if (complaint.resolved_at) {
-      const deadline = new Date(complaint.resolved_at).getTime() + 48 * 3600 * 1000;
+      const deadline =
+        new Date(complaint.resolved_at).getTime() + 48 * 3600 * 1000;
       const diffMs = deadline - Date.now();
       if (diffMs > 0) {
         const hours = Math.ceil(diffMs / (3600 * 1000));
@@ -62,7 +65,10 @@ export const getStudentStageText = (complaint) => {
     }
     return `Ready for your confirmation (closes in ${hoursLeft} if no response)`;
   }
-  if (status === "Admin Review" || (complaint.reopen_count >= 3 && status === "Reopened")) {
+  if (
+    status === "Admin Review" ||
+    (complaint.reopen_count >= 3 && status === "Reopened")
+  ) {
     return "This complaint is under Admin review. An Admin will review and resolve it.";
   }
   if (status === "Closed" || status === "Closed (Auto Closed)") {
@@ -74,7 +80,9 @@ export const getStudentStageText = (complaint) => {
 const getLocationName = (locId, locations = [], fallbackName = "") => {
   if (fallbackName) return fallbackName;
   if (!locId) return "";
-  const match = (locations || []).find((l) => l.location_id === locId || l.name === locId);
+  const match = (locations || []).find(
+    (l) => l.location_id === locId || l.name === locId,
+  );
   if (match && match.name) return match.name;
   const idStr = String(locId).trim();
   const knownMap = {
@@ -119,13 +127,11 @@ export default function StudentDashboard() {
     return res.data || [];
   }, []);
 
-  const {
-    data: announcementsData,
-    loading: announcementsLoading,
-  } = useAsyncData(async () => {
-    const res = await announcementService.list().catch(() => ({ data: [] }));
-    return res.data || [];
-  }, []);
+  const { data: announcementsData, loading: announcementsLoading } =
+    useAsyncData(async () => {
+      const res = await announcementService.list().catch(() => ({ data: [] }));
+      return res.data || [];
+    }, []);
 
   const { data: locationsData } = useAsyncData(async () => {
     const res = await locationService.list().catch(() => ({ data: [] }));
@@ -171,7 +177,10 @@ export default function StudentDashboard() {
     setActionSubmitting(true);
     try {
       await complaintService.verify(complaintId);
-      setToast({ type: "success", message: "Complaint confirmed and marked closed." });
+      setToast({
+        type: "success",
+        message: "Complaint confirmed and marked closed.",
+      });
       reloadComplaints();
     } catch (err) {
       setToast({
@@ -187,13 +196,22 @@ export default function StudentDashboard() {
     e.preventDefault();
     if (!reopenTarget) return;
     if (!reopenReason.trim()) {
-      setToast({ type: "danger", message: "Please provide a reason why the issue is not fixed." });
+      setToast({
+        type: "danger",
+        message: "Please provide a reason why the issue is not fixed.",
+      });
       return;
     }
     setActionSubmitting(true);
     try {
-      await complaintService.reopen(reopenTarget.complaint_id, reopenReason.trim());
-      setToast({ type: "success", message: "Complaint reopened. Coordinator has been notified." });
+      await complaintService.reopen(
+        reopenTarget.complaint_id,
+        reopenReason.trim(),
+      );
+      setToast({
+        type: "success",
+        message: "Complaint reopened. Coordinator has been notified.",
+      });
       setReopenTarget(null);
       setReopenReason("");
       reloadComplaints();
@@ -217,7 +235,6 @@ export default function StudentDashboard() {
         />
       )}
 
-
       {/* Main Action Pills Block (Max 4) */}
       <motion.div
         className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3"
@@ -229,10 +246,32 @@ export default function StudentDashboard() {
         }}
       >
         {[
-          { icon: Plus, label: t("pills.report_problem", "Report a problem"), to: "/complaints/create", tone: "blue" },
-          { icon: Search, label: t("pills.lost_found", "Lost & Found"), to: "/lost-found", tone: "amber" },
-          { icon: FileText, label: t("pills.my_complaints", "My complaints"), count: complaintsLoading ? undefined : activeComplaints.length, to: "/complaints", tone: "indigo" },
-          { icon: Megaphone, label: t("pills.notices", "Notices"), count: announcementsLoading ? undefined : unreadAnnouncementsCount, to: "/announcements", tone: "emerald" },
+          {
+            icon: Plus,
+            label: t("pills.report_problem", "Report a problem"),
+            to: "/complaints/create",
+            tone: "blue",
+          },
+          {
+            icon: Search,
+            label: t("pills.lost_found", "Lost & Found"),
+            to: "/lost-found",
+            tone: "amber",
+          },
+          {
+            icon: FileText,
+            label: t("pills.my_complaints", "My complaints"),
+            count: complaintsLoading ? undefined : activeComplaints.length,
+            to: "/complaints",
+            tone: "indigo",
+          },
+          {
+            icon: Megaphone,
+            label: t("pills.notices", "Notices"),
+            count: announcementsLoading ? undefined : unreadAnnouncementsCount,
+            to: "/announcements",
+            tone: "purple",
+          },
         ].map((pill) => (
           <motion.div
             key={pill.to}
@@ -241,7 +280,13 @@ export default function StudentDashboard() {
               show: { opacity: 1, y: 0 },
             }}
           >
-            <ActionPill icon={pill.icon} label={pill.label} count={pill.count} to={pill.to} tone={pill.tone} />
+            <ActionPill
+              icon={pill.icon}
+              label={pill.label}
+              count={pill.count}
+              to={pill.to}
+              tone={pill.tone}
+            />
           </motion.div>
         ))}
       </motion.div>
@@ -282,7 +327,8 @@ export default function StudentDashboard() {
                 <AlertCircle className="h-4 w-4" />
               </div>
               <h2 className="text-sm font-bold text-amber-900 dark:text-amber-200">
-                Action Required: Verify Resolved Work ({needAttentionComplaints.length})
+                Action Required: Verify Resolved Work (
+                {needAttentionComplaints.length})
               </h2>
             </div>
             <span className="text-[11px] text-amber-700 dark:text-amber-400">
@@ -320,12 +366,19 @@ export default function StudentDashboard() {
                       <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
                         <span className="flex items-center gap-1">
                           <MapPin className="h-3.5 w-3.5 text-primary" />
-                          {getLocationName(c.location_id, locations, c.location_name)}
+                          {getLocationName(
+                            c.location_id,
+                            locations,
+                            c.location_name,
+                          )}
                         </span>
                         <span>•</span>
                         <span>{c.department_id || "General"}</span>
                         <span>•</span>
-                        <span>Reopen count: <strong>{c.reopen_count || 0} / 3</strong></span>
+                        <span>
+                          Reopen count:{" "}
+                          <strong>{c.reopen_count || 0} / 3</strong>
+                        </span>
                       </div>
                     </div>
 
@@ -342,13 +395,15 @@ export default function StudentDashboard() {
                     <div className="p-3 rounded-lg border border-purple-200 dark:border-purple-800 bg-purple-50 dark:bg-purple-950/30 text-purple-900 dark:text-purple-200 text-xs flex items-center gap-2">
                       <ShieldAlert className="h-4 w-4 text-purple-600 shrink-0" />
                       <span>
-                        This complaint is under Admin review. An Admin will review and resolve it.
+                        This complaint is under Admin review. An Admin will
+                        review and resolve it.
                       </span>
                     </div>
                   ) : (
                     <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
                       <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                        Does this fix resolve your issue? Confirming closes the ticket.
+                        Does this fix resolve your issue? Confirming closes the
+                        ticket.
                       </div>
                       <div className="flex items-center gap-2">
                         <Button
@@ -438,104 +493,122 @@ export default function StudentDashboard() {
           </div>
         ) : complaintsError ? (
           <div className="py-6 text-center space-y-3">
-            <p className="text-xs text-rose-500 font-medium">{complaintsError}</p>
-            <Button size="sm" variant="outline" onClick={() => reloadComplaints()}>
+            <p className="text-xs text-rose-500 font-medium">
+              {complaintsError}
+            </p>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => reloadComplaints()}
+            >
               Retry
             </Button>
           </div>
-        ) : (() => {
-          let listToDisplay = complaints;
-          if (activeTab === "need_attention") listToDisplay = needAttentionComplaints;
-          if (activeTab === "active") listToDisplay = activeComplaints;
+        ) : (
+          (() => {
+            let listToDisplay = complaints;
+            if (activeTab === "need_attention")
+              listToDisplay = needAttentionComplaints;
+            if (activeTab === "active") listToDisplay = activeComplaints;
 
-          if (listToDisplay.length === 0) {
+            if (listToDisplay.length === 0) {
+              return (
+                <EmptyState
+                  title="No complaints in this view"
+                  description={
+                    activeTab === "need_attention"
+                      ? "No complaints currently require your verification."
+                      : activeTab === "active"
+                        ? "You have no active unresolved issues right now."
+                        : "You haven't filed any campus complaints yet."
+                  }
+                />
+              );
+            }
+
             return (
-              <EmptyState
-                title="No complaints in this view"
-                description={
-                  activeTab === "need_attention"
-                    ? "No complaints currently require your verification."
-                    : activeTab === "active"
-                    ? "You have no active unresolved issues right now."
-                    : "You haven't filed any campus complaints yet."
-                }
-              />
-            );
-          }
+              <motion.div
+                className="space-y-3"
+                initial="hidden"
+                animate="show"
+                variants={{
+                  hidden: {},
+                  show: { transition: { staggerChildren: 0.05 } },
+                }}
+              >
+                {listToDisplay.map((c) => (
+                  <motion.div
+                    key={c.complaint_id}
+                    variants={{
+                      hidden: { opacity: 0, y: 10 },
+                      show: { opacity: 1, y: 0 },
+                    }}
+                    whileHover={{ y: -2 }}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-md transition-colors"
+                  >
+                    <div className="space-y-1.5 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <Link
+                          to={`/complaints/${c.complaint_id}`}
+                          className="font-bold text-xs sm:text-sm text-slate-900 dark:text-slate-100 hover:text-primary transition-colors hover:underline truncate"
+                        >
+                          {c.title}
+                        </Link>
+                        <Badge tone={getPriorityTone(c.priority)}>
+                          {c.priority}
+                        </Badge>
+                        <Badge tone={getStatusTone(c.status)}>{c.status}</Badge>
+                        {c.visibility_type === "Community" && (
+                          <Badge tone="info">Community</Badge>
+                        )}
+                      </div>
 
-          return (
-            <motion.div
-              className="space-y-3"
-              initial="hidden"
-              animate="show"
-              variants={{ hidden: {}, show: { transition: { staggerChildren: 0.05 } } }}
-            >
-              {listToDisplay.map((c) => (
-                <motion.div
-                  key={c.complaint_id}
-                  variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }}
-                  whileHover={{ y: -2 }}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-md transition-colors"
-                >
-                  <div className="space-y-1.5 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <Link
-                        to={`/complaints/${c.complaint_id}`}
-                        className="font-bold text-xs sm:text-sm text-slate-900 dark:text-slate-100 hover:text-primary transition-colors hover:underline truncate"
+                      <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 flex-wrap">
+                        <span className="flex items-center gap-1">
+                          <MapPin className="h-3 w-3 text-primary" />
+                          {getLocationName(
+                            c.location_id,
+                            locations,
+                            c.location_name,
+                          )}
+                        </span>
+                        <span>•</span>
+                        <span>{c.department_id || "General"}</span>
+                        <span>•</span>
+                        <span className="flex items-center gap-1">
+                          <Clock className="h-3 w-3" />
+                          {formatDate(c.created_at)}
+                        </span>
+                      </div>
+
+                      {/* Clear Lifecycle Stage Pill */}
+                      <div className="pt-1">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                          📌 {getStudentStageText(c)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="shrink-0 flex items-center gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          navigate(`/complaints/${c.complaint_id}`)
+                        }
+                        className="!h-8 text-xs font-semibold"
                       >
-                        {c.title}
-                      </Link>
-                      <Badge tone={getPriorityTone(c.priority)}>
-                        {c.priority}
-                      </Badge>
-                      <Badge tone={getStatusTone(c.status)}>
-                        {c.status}
-                      </Badge>
-                      {c.visibility_type === "Community" && (
-                        <Badge tone="info">Community</Badge>
-                      )}
+                        View Details
+                        <ChevronRight className="h-3.5 w-3.5 ml-1" />
+                      </Button>
                     </div>
-
-                    <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 flex-wrap">
-                      <span className="flex items-center gap-1">
-                        <MapPin className="h-3 w-3 text-primary" />
-                        {getLocationName(c.location_id, locations, c.location_name)}
-                      </span>
-                      <span>•</span>
-                      <span>{c.department_id || "General"}</span>
-                      <span>•</span>
-                      <span className="flex items-center gap-1">
-                        <Clock className="h-3 w-3" />
-                        {formatDate(c.created_at)}
-                      </span>
-                    </div>
-
-                    {/* Clear Lifecycle Stage Pill */}
-                    <div className="pt-1">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                        📌 {getStudentStageText(c)}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="shrink-0 flex items-center gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => navigate(`/complaints/${c.complaint_id}`)}
-                      className="!h-8 text-xs font-semibold"
-                    >
-                      View Details
-                      <ChevronRight className="h-3.5 w-3.5 ml-1" />
-                    </Button>
-                  </div>
-                </motion.div>
-              ))}
-            </motion.div>
-          );
-        })()}
+                  </motion.div>
+                ))}
+              </motion.div>
+            );
+          })()
+        )}
       </Card>
-
 
       {/* Student Reopen Modal */}
       {reopenTarget && (
@@ -550,13 +623,16 @@ export default function StudentDashboard() {
                 Attempt {(reopenTarget.reopen_count || 0) + 1} of 3
               </span>
               <span>
-                Please clearly explain what remains unfinished. If this complaint is reopened 3 times, it will automatically escalate directly to Admin Review.
+                Please clearly explain what remains unfinished. If this
+                complaint is reopened 3 times, it will automatically escalate
+                directly to Admin Review.
               </span>
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                Why is the issue still not fixed? <span className="text-rose-500">*</span>
+                Why is the issue still not fixed?{" "}
+                <span className="text-rose-500">*</span>
               </label>
               <textarea
                 rows={4}

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Calendar, AlertCircle, Trash2, CheckCircle2 } from "lucide-react";
+import { Calendar, Trash2 } from "lucide-react";
 import Modal from "./Modal.jsx";
 import Button from "./Button.jsx";
 import { leaveService } from "../services/leaveService.js";
@@ -60,7 +60,9 @@ export default function LeaveModal({ isOpen, onClose, onLeaveChanged }) {
         to_date: toDate,
         reason: reason.trim() || undefined,
       });
-      setSuccess(t("leave.success_registered", "Leave registered successfully."));
+      setSuccess(
+        t("leave.success_registered", "Leave registered successfully."),
+      );
       setReason("");
       await loadMyLeaves();
       if (onLeaveChanged) onLeaveChanged();
@@ -72,7 +74,15 @@ export default function LeaveModal({ isOpen, onClose, onLeaveChanged }) {
   };
 
   const handleCancelLeave = async (leaveId) => {
-    if (!confirm(t("leave.confirm_cancel", "Are you sure you want to cancel this leave?"))) return;
+    if (
+      !confirm(
+        t(
+          "leave.confirm_cancel",
+          "Are you sure you want to cancel this leave?",
+        ),
+      )
+    )
+      return;
     setError("");
     try {
       await leaveService.cancelLeave(leaveId);
@@ -85,7 +95,11 @@ export default function LeaveModal({ isOpen, onClose, onLeaveChanged }) {
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={t("leave.title", "Leave Management")}>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t("leave.title", "Leave Management")}
+    >
       <div className="space-y-6">
         {error && (
           <div className="p-3 text-sm bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 rounded-lg border border-rose-200 dark:border-rose-800">
@@ -99,7 +113,10 @@ export default function LeaveModal({ isOpen, onClose, onLeaveChanged }) {
         )}
 
         {/* Create Leave Form */}
-        <form onSubmit={handleCreateLeave} className="space-y-3 bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+        <form
+          onSubmit={handleCreateLeave}
+          className="space-y-3 bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200 dark:border-slate-800"
+        >
           <div className="text-sm font-semibold text-slate-800 dark:text-slate-100 flex items-center gap-2">
             <Calendar className="h-4 w-4 text-blue-500" />
             {t("leave.mark_period", "Mark Leave Period")}
@@ -140,15 +157,25 @@ export default function LeaveModal({ isOpen, onClose, onLeaveChanged }) {
             </label>
             <input
               type="text"
-              placeholder={t("leave.reason_placeholder", "e.g. Sick leave, personal travel...")}
+              placeholder={t(
+                "leave.reason_placeholder",
+                "e.g. Sick leave, personal travel...",
+              )}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               className="w-full text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 outline-none"
             />
           </div>
 
-          <Button type="submit" variant="primary" className="w-full cursor-pointer font-bold" disabled={saving}>
-            {saving ? t("common.saving", "Saving...") : t("leave.save_leave", "Save Leave")}
+          <Button
+            type="submit"
+            variant="primary"
+            className="w-full cursor-pointer font-bold"
+            disabled={saving}
+          >
+            {saving
+              ? t("common.saving", "Saving...")
+              : t("leave.save_leave", "Save Leave")}
           </Button>
         </form>
 
@@ -159,7 +186,9 @@ export default function LeaveModal({ isOpen, onClose, onLeaveChanged }) {
           </div>
 
           {loading ? (
-            <div className="text-center py-4 text-xs text-slate-500">{t("common.loading", "Loading leaves...")}</div>
+            <div className="text-center py-4 text-xs text-slate-500">
+              {t("common.loading", "Loading leaves...")}
+            </div>
           ) : myLeaves.length === 0 ? (
             <div className="text-center py-4 text-xs text-slate-500 dark:text-slate-400">
               {t("leave.no_leaves", "No leaves scheduled.")}
@@ -167,7 +196,8 @@ export default function LeaveModal({ isOpen, onClose, onLeaveChanged }) {
           ) : (
             <div className="space-y-2 max-h-48 overflow-y-auto">
               {myLeaves.map((l) => {
-                const isActive = l.from_date <= todayStr && todayStr <= l.to_date;
+                const isActive =
+                  l.from_date <= todayStr && todayStr <= l.to_date;
                 return (
                   <div
                     key={l.leave_id}
@@ -175,7 +205,9 @@ export default function LeaveModal({ isOpen, onClose, onLeaveChanged }) {
                   >
                     <div>
                       <div className="text-sm font-medium text-slate-800 dark:text-slate-200 flex items-center gap-2">
-                        <span>{l.from_date} to {l.to_date}</span>
+                        <span>
+                          {l.from_date} to {l.to_date}
+                        </span>
                         {isActive && (
                           <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">
                             {t("coordinator.status_active", "Active")}
@@ -206,4 +238,3 @@ export default function LeaveModal({ isOpen, onClose, onLeaveChanged }) {
     </Modal>
   );
 }
-

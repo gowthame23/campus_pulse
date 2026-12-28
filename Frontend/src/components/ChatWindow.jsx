@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { chatService } from "../services/chatService";
 
-export default function ChatWindow({ otherUserId, itemId }) {
+export default function ChatWindow({ itemId }) {
   const [conversationId, setConversationId] = useState(null);
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState("");

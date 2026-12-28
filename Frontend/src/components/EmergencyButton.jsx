@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, Phone, Shield } from "lucide-react";
 import { emergencyService } from "../services/emergencyService.js";
@@ -53,7 +53,9 @@ export default function EmergencyButton({ userLocationId, compact = false }) {
   };
 
   if (status?.is_locked) {
-    const pauseDate = status.locked_until ? status.locked_until.slice(0, 10) : "soon";
+    const pauseDate = status.locked_until
+      ? status.locked_until.slice(0, 10)
+      : "soon";
     return (
       <div className="flex flex-col items-start gap-1">
         <div className="px-3 py-1.5 rounded-xl bg-amber-100 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 text-xs font-bold border border-amber-300 dark:border-amber-800 flex items-center gap-1.5">
@@ -114,7 +116,7 @@ export default function EmergencyButton({ userLocationId, compact = false }) {
                 </button>
               </div>
             </div>,
-            document.body
+            document.body,
           )}
       </div>
     );
@@ -126,9 +128,7 @@ export default function EmergencyButton({ userLocationId, compact = false }) {
         onClick={handleTap}
         title="Tap 3 times within 3 seconds to open Emergency dialer"
         className={`bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white font-extrabold rounded-2xl shadow-lg shadow-rose-600/30 flex items-center gap-1.5 transition-all select-none active:scale-95 ${
-          compact
-            ? "px-3 py-1.5 text-xs"
-            : "px-4 py-2.5 text-sm"
+          compact ? "px-3 py-1.5 text-xs" : "px-4 py-2.5 text-sm"
         } ${tapCount > 0 ? "ring-4 ring-rose-400/50 animate-pulse bg-rose-700" : ""}`}
       >
         <span className="animate-bounce">🚨</span>

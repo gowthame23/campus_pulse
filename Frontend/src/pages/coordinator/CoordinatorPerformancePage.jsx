@@ -1,20 +1,9 @@
 import { useState, useMemo, useEffect } from "react";
-import { Link } from "react-router-dom";
 import {
-  TrendingUp,
   RotateCw,
   Search,
-  Filter,
-  CheckCircle2,
-  Clock,
-  AlertTriangle,
-  Award,
   Camera,
-  Layers,
-  MapPin,
-  Building,
   User,
-  ShieldAlert,
 } from "lucide-react";
 import PageHeader from "../../components/PageHeader.jsx";
 import Card from "../../components/Card.jsx";
@@ -56,16 +45,28 @@ export default function CoordinatorPerformancePage() {
       if (toDate) params.to = toDate;
 
       const [statsRes, locRes, deptRes] = await Promise.all([
-        complaintService.getCoordinatorStats(params).catch(() => ({ data: [] })),
+        complaintService
+          .getCoordinatorStats(params)
+          .catch(() => ({ data: [] })),
         locationService.list().catch(() => ({ data: [] })),
         departmentService.list().catch(() => ({ data: [] })),
       ]);
 
-      setStats(statsRes.data || []);
+      // Admins get a list; a coordinator gets an object with a "coordinators"
+      // list (their team). Using the object as a list crashed the page.
+      const statsData = statsRes.data;
+      setStats(
+        Array.isArray(statsData)
+          ? statsData
+          : statsData?.coordinators ||
+              (statsData?.coordinator ? [statsData.coordinator] : []),
+      );
       setLocations(locRes.data || []);
       setDepartments(deptRes.data || []);
     } catch (err) {
-      setError(getApiError(err, "Failed to load coordinator performance data."));
+      setError(
+        getApiError(err, "Failed to load coordinator performance data."),
+      );
     } finally {
       setLoading(false);
     }
@@ -143,7 +144,9 @@ export default function CoordinatorPerformancePage() {
             <User className="h-3.5 w-3.5 text-primary shrink-0" />
             {row.name}
           </div>
-          <div className="text-[11px] text-slate-400 font-mono mt-0.5">{row.email}</div>
+          <div className="text-[11px] text-slate-400 font-mono mt-0.5">
+            {row.email}
+          </div>
         </div>
       ),
     },
@@ -152,7 +155,9 @@ export default function CoordinatorPerformancePage() {
       accessor: "accepted",
       render: (row) => (
         <div className="text-xs">
-          <span className="font-bold text-slate-800 dark:text-slate-200">{row.accepted || 0}</span>
+          <span className="font-bold text-slate-800 dark:text-slate-200">
+            {row.accepted || 0}
+          </span>
           <span className="text-slate-400"> accepted</span>
           <div className="text-[11px] text-slate-400">
             {row.auto_assigned || 0} auto-assigned
@@ -165,7 +170,9 @@ export default function CoordinatorPerformancePage() {
       accessor: "in_progress",
       render: (row) => (
         <div className="text-xs">
-          <span className="font-bold text-blue-600 dark:text-blue-400">{row.in_progress || 0}</span>
+          <span className="font-bold text-blue-600 dark:text-blue-400">
+            {row.in_progress || 0}
+          </span>
           <span className="text-slate-400"> working</span>
           {row.waiting_for_parts > 0 && (
             <div className="text-[11px] text-amber-600 dark:text-amber-400 font-semibold">
@@ -189,16 +196,15 @@ export default function CoordinatorPerformancePage() {
       accessor: "on_time",
       render: (row) => {
         const total = (row.on_time || 0) + (row.late || 0);
-        const rate = total > 0 ? Math.round(((row.on_time || 0) / total) * 100) : 100;
+        const rate =
+          total > 0 ? Math.round(((row.on_time || 0) / total) * 100) : 100;
         let tone = "success";
         if (rate < 70) tone = "danger";
         else if (rate < 85) tone = "warning";
 
         return (
           <div className="flex flex-col gap-1 items-start">
-            <Badge tone={tone}>
-              {rate}% On Time
-            </Badge>
+            <Badge tone={tone}>{rate}% On Time</Badge>
             <span className="text-[10px] text-slate-400">
               {row.on_time || 0} on time · {row.late || 0} late
             </span>
@@ -233,13 +239,19 @@ export default function CoordinatorPerformancePage() {
         <div className="text-xs space-y-0.5">
           <div className="flex items-center gap-1">
             <span className="text-slate-500 text-[11px]">Reopens:</span>
-            <span className={`font-semibold ${row.reopens > 0 ? "text-amber-600" : "text-slate-700 dark:text-slate-300"}`}>
+            <span
+              className={`font-semibold ${row.reopens > 0 ? "text-amber-600" : "text-slate-700 dark:text-slate-300"}`}
+            >
               {row.reopens || 0}
             </span>
           </div>
           <div className="flex items-center gap-1">
-            <span className="text-slate-500 text-[11px]">Warden "Not Fixed":</span>
-            <span className={`font-semibold ${row.warden_not_fixed > 0 ? "text-rose-600" : "text-slate-700 dark:text-slate-300"}`}>
+            <span className="text-slate-500 text-[11px]">
+              Warden "Not Fixed":
+            </span>
+            <span
+              className={`font-semibold ${row.warden_not_fixed > 0 ? "text-rose-600" : "text-slate-700 dark:text-slate-300"}`}
+            >
               {row.warden_not_fixed || 0}
             </span>
           </div>
@@ -254,11 +266,14 @@ export default function CoordinatorPerformancePage() {
           <div className="flex items-center gap-1">
             <Camera className="h-3 w-3 text-slate-400" />
             <span className="font-bold text-slate-800 dark:text-slate-200">
-              {row.photo_percent !== undefined ? `${row.photo_percent}%` : "100%"}
+              {row.photo_percent !== undefined
+                ? `${row.photo_percent}%`
+                : "100%"}
             </span>
           </div>
           <div className="text-[10px] text-slate-400">
-            {row.photo_skip_count || 0} skip{row.photo_skip_count === 1 ? "" : "s"}
+            {row.photo_skip_count || 0} skip
+            {row.photo_skip_count === 1 ? "" : "s"}
           </div>
         </div>
       ),
@@ -394,7 +409,11 @@ export default function CoordinatorPerformancePage() {
             </div>
           </div>
 
-          {(selectedLocation || selectedDepartment || fromDate || toDate || searchQuery) && (
+          {(selectedLocation ||
+            selectedDepartment ||
+            fromDate ||
+            toDate ||
+            searchQuery) && (
             <Button
               size="xs"
               variant="ghost"
@@ -432,4 +451,3 @@ export default function CoordinatorPerformancePage() {
     </div>
   );
 }
-

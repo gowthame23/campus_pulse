@@ -1,8 +1,13 @@
 import { describe, it, expect } from "vitest";
-import { COMPLAINT_STATUS, ROLES, PRESET_PROGRESS_NOTES } from "../utils/constants.js";
-import { getStatusTone, getPriorityTone, getSlaTone } from "../utils/statusColor.js";
+import {
+  COMPLAINT_STATUS,
+} from "../utils/constants.js";
+import {
+  getStatusTone,
+  getSlaTone,
+} from "../utils/statusColor.js";
 
-describe("Phase 4: Frontend Complaint Workflow Test Suite", () => {
+describe("Complaint workflow", () => {
   describe("1. Complaint Create Form & Priority Normalization", () => {
     it("determines High priority when marked Urgent", () => {
       const formValues = {
@@ -41,20 +46,28 @@ describe("Phase 4: Frontend Complaint Workflow Test Suite", () => {
     it("handles duplicate suggestion detection for public complaints", () => {
       const visibility = "Public";
       const existingComplaints = [
-        { complaint_id: "CP-101", title: "Water leakage in Room 204", location_id: "LOC_HOSTEL_A" },
-        { complaint_id: "CP-102", title: "Broken fan", location_id: "LOC_HOSTEL_B" },
+        {
+          complaint_id: "CP-101",
+          title: "Water leakage in Room 204",
+          location_id: "LOC_HOSTEL_A",
+        },
+        {
+          complaint_id: "CP-102",
+          title: "Broken fan",
+          location_id: "LOC_HOSTEL_B",
+        },
       ];
 
-      const inputTitle = "water leakage in room";
       const currentLocation = "LOC_HOSTEL_A";
 
-      const matched = visibility === "Public"
-        ? existingComplaints.filter(
-            (c) =>
-              c.location_id === currentLocation &&
-              c.title.toLowerCase().includes("water leakage"),
-          )
-        : [];
+      const matched =
+        visibility === "Public"
+          ? existingComplaints.filter(
+              (c) =>
+                c.location_id === currentLocation &&
+                c.title.toLowerCase().includes("water leakage"),
+            )
+          : [];
 
       expect(matched.length).toBe(1);
       expect(matched[0].complaint_id).toBe("CP-101");
@@ -70,7 +83,8 @@ describe("Phase 4: Frontend Complaint Workflow Test Suite", () => {
       ];
 
       const sorted = [...queue].sort(
-        (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
+        (a, b) =>
+          new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
       );
 
       expect(sorted[0].complaint_id).toBe("C-1");
@@ -88,7 +102,9 @@ describe("Phase 4: Frontend Complaint Workflow Test Suite", () => {
 
       const extractedMessage =
         conflictErrorResponse.data?.detail || "Taken by another coordinator.";
-      expect(extractedMessage).toBe("Complaint already accepted by Ramesh Kumar");
+      expect(extractedMessage).toBe(
+        "Complaint already accepted by Ramesh Kumar",
+      );
     });
 
     it("falls back to generic conflict message when detail is missing", () => {
@@ -105,11 +121,13 @@ describe("Phase 4: Frontend Complaint Workflow Test Suite", () => {
       const skipReason = "";
       const isPhotoSkipped = true;
 
-      const isValid = !isPhotoSkipped || (streak >= 2 ? skipReason.trim().length > 0 : true);
+      const isValid =
+        !isPhotoSkipped || (streak >= 2 ? skipReason.trim().length > 0 : true);
       expect(isValid).toBe(false);
 
       const validReason = "Student attached an irrelevant meme";
-      const isValidWithReason = !isPhotoSkipped || (streak >= 2 ? validReason.trim().length > 0 : true);
+      const isValidWithReason =
+        !isPhotoSkipped || (streak >= 2 ? validReason.trim().length > 0 : true);
       expect(isValidWithReason).toBe(true);
     });
 
@@ -191,10 +209,14 @@ describe("Phase 4: Frontend Complaint Workflow Test Suite", () => {
     });
 
     it("allows standard reopen for 1st and 2nd reopens", () => {
-      const firstReopen = 0 + 1 >= 3 ? COMPLAINT_STATUS.ADMIN_REVIEW : COMPLAINT_STATUS.REOPENED;
+      const firstReopenPrevCount = 0;
+      const firstReopen =
+        firstReopenPrevCount + 1 >= 3 ? COMPLAINT_STATUS.ADMIN_REVIEW : COMPLAINT_STATUS.REOPENED;
       expect(firstReopen).toBe("Reopened");
 
-      const secondReopen = 1 + 1 >= 3 ? COMPLAINT_STATUS.ADMIN_REVIEW : COMPLAINT_STATUS.REOPENED;
+      const secondReopenPrevCount = 1;
+      const secondReopen =
+        secondReopenPrevCount + 1 >= 3 ? COMPLAINT_STATUS.ADMIN_REVIEW : COMPLAINT_STATUS.REOPENED;
       expect(secondReopen).toBe("Reopened");
     });
   });
@@ -222,11 +244,11 @@ describe("Phase 4: Frontend Complaint Workflow Test Suite", () => {
       const futureDeadline = new Date(Date.now() + 3600 * 1000).toISOString();
 
       const isPastOverdue = new Date(pastDeadline).getTime() - Date.now() <= 0;
-      const isFutureOverdue = new Date(futureDeadline).getTime() - Date.now() <= 0;
+      const isFutureOverdue =
+        new Date(futureDeadline).getTime() - Date.now() <= 0;
 
       expect(isPastOverdue).toBe(true);
       expect(isFutureOverdue).toBe(false);
     });
   });
 });
-

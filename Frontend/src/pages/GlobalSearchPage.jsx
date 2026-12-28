@@ -1,13 +1,9 @@
 import { useState, useEffect } from "react";
 import {
   Search,
-  Filter,
   Bookmark,
   History,
-  Sparkles,
-  ExternalLink,
   ArrowRight,
-  ShieldCheck,
   RefreshCw,
   FileText,
   Wrench,
@@ -104,7 +100,7 @@ export default function GlobalSearchPage() {
         .getHistory()
         .then((r) => setHistory(r.data))
         .catch(() => {});
-    } catch (err) {
+    } catch {
       setError("Search request failed.");
     } finally {
       setLoading(false);
@@ -120,7 +116,7 @@ export default function GlobalSearchPage() {
         .getSavedSearches()
         .then((res) => setSavedSearches(res.data))
         .catch(() => {});
-    } catch (err) {
+    } catch {
       setError("Failed to save search.");
     }
   };
@@ -130,7 +126,7 @@ export default function GlobalSearchPage() {
       await searchService.clearHistory();
       setHistory([]);
       setMessage("Search history cleared.");
-    } catch (err) {
+    } catch {
       setError("Failed to clear history.");
     }
   };
@@ -140,7 +136,7 @@ export default function GlobalSearchPage() {
     try {
       const res = await searchService.reindex();
       setMessage(res.data.message);
-    } catch (err) {
+    } catch {
       setError("Search reindex failed.");
     } finally {
       setReindexing(false);
@@ -154,7 +150,7 @@ export default function GlobalSearchPage() {
       case "WorkOrder":
         return <Wrench className="h-4 w-4 text-sky-500" />;
       case "Visitor":
-        return <UserCheck className="h-4 w-4 text-teal-600" />;
+        return <UserCheck className="h-4 w-4 text-sky-600" />;
       case "Asset":
         return <Box className="h-4 w-4 text-emerald-500" />;
       case "Announcement":
@@ -260,7 +256,9 @@ export default function GlobalSearchPage() {
               >
                 <div className="flex items-center gap-2">
                   {getEntityIcon(item.entity_type)}
-                  <span className="font-bold text-slate-900 dark:text-slate-100">{item.title}</span>
+                  <span className="font-bold text-slate-900 dark:text-slate-100">
+                    {item.title}
+                  </span>
                 </div>
                 <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                   {item.entity_type}

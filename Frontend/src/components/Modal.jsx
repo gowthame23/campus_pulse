@@ -3,7 +3,8 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 
 export default function Modal({ title, children, open, isOpen, onClose }) {
-  const isModalOpen = open !== undefined ? open : (isOpen !== undefined ? isOpen : true);
+  const isModalOpen =
+    open !== undefined ? open : isOpen !== undefined ? isOpen : true;
 
   useEffect(() => {
     if (isModalOpen) {
@@ -38,7 +39,9 @@ export default function Modal({ title, children, open, isOpen, onClose }) {
             className="relative max-h-[90vh] w-full max-w-lg overflow-hidden rounded-xl bg-white dark:bg-slate-900 shadow-lg border border-slate-200/80 dark:border-slate-800 flex flex-col text-slate-900 dark:text-slate-100"
           >
             <header className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-5 py-4">
-              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">{title}</h2>
+              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                {title}
+              </h2>
               <button
                 className="flex h-8 w-8 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
                 onClick={onClose}

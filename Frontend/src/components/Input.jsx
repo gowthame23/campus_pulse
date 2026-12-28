@@ -2,7 +2,10 @@ import React, { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 
 const Input = React.forwardRef(
-  ({ label, error, id, type = "text", icon, className = "", ...props }, ref) => {
+  (
+    { label, error, id, type = "text", icon, className = "", ...props },
+    ref,
+  ) => {
     const isPassword = type === "password";
     const [showPassword, setShowPassword] = useState(false);
 

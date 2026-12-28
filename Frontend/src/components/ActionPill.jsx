@@ -1,4 +1,3 @@
-import React from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 
@@ -6,7 +5,7 @@ const MotionLink = motion.create(Link);
 
 /**
  * ActionPill Component
- * 
+ *
  * Shape: wide and short (height 44-48px, never < 44px for touch), fully rounded corners (pill).
  * Content: left to right -> icon (20px) -> label (one line, truncated) -> optional count badge (hidden when 0).
  * Accessible: real <button> or <Link>, label readable by screen readers.
@@ -25,16 +24,16 @@ export default function ActionPill({
 }) {
   const tones = {
     blue: {
-      base: "bg-teal-50/80 dark:bg-teal-950/30 text-teal-800 dark:text-teal-300 border-teal-200/80 dark:border-teal-800/60 hover:bg-teal-100/80 dark:hover:bg-teal-900/40",
-      active: "ring-2 ring-teal-500 bg-teal-100/90 dark:bg-teal-900/50",
-      icon: "text-teal-600 dark:text-teal-400",
-      badge: "bg-teal-600 text-white dark:bg-teal-500",
+      base: "bg-sky-50/80 dark:bg-sky-950/30 text-sky-800 dark:text-sky-300 border-sky-200/80 dark:border-sky-800/60 hover:bg-sky-100/80 dark:hover:bg-sky-900/40",
+      active: "ring-2 ring-sky-500 bg-sky-100/90 dark:bg-sky-900/50",
+      icon: "text-sky-600 dark:text-sky-400",
+      badge: "bg-sky-600 text-white dark:bg-sky-500",
     },
     teal: {
-      base: "bg-teal-50/80 dark:bg-teal-950/30 text-teal-800 dark:text-teal-300 border-teal-200/80 dark:border-teal-800/60 hover:bg-teal-100/80 dark:hover:bg-teal-900/40",
-      active: "ring-2 ring-teal-500 bg-teal-100/90 dark:bg-teal-900/50",
-      icon: "text-teal-600 dark:text-teal-400",
-      badge: "bg-teal-600 text-white dark:bg-teal-500",
+      base: "bg-sky-50/80 dark:bg-sky-950/30 text-sky-800 dark:text-sky-300 border-sky-200/80 dark:border-sky-800/60 hover:bg-sky-100/80 dark:hover:bg-sky-900/40",
+      active: "ring-2 ring-sky-500 bg-sky-100/90 dark:bg-sky-900/50",
+      icon: "text-sky-600 dark:text-sky-400",
+      badge: "bg-sky-600 text-white dark:bg-sky-500",
     },
     amber: {
       base: "bg-amber-50/80 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/60 hover:bg-amber-100/80 dark:hover:bg-amber-900/40",
@@ -56,7 +55,8 @@ export default function ActionPill({
     },
     emerald: {
       base: "bg-emerald-50/80 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/60 hover:bg-emerald-100/80 dark:hover:bg-emerald-900/40",
-      active: "ring-2 ring-emerald-500 bg-emerald-100/90 dark:bg-emerald-900/50",
+      active:
+        "ring-2 ring-emerald-500 bg-emerald-100/90 dark:bg-emerald-900/50",
       icon: "text-emerald-600 dark:text-emerald-400",
       badge: "bg-emerald-600 text-white dark:bg-emerald-500",
     },
@@ -81,7 +81,7 @@ export default function ActionPill({
     px-3 sm:px-4 rounded-full border text-xs sm:text-sm font-semibold tracking-tight
     transition-all duration-150 select-none cursor-pointer
     active:scale-[0.98]
-    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900
+    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900
     ${selectedTone.base}
     ${active ? selectedTone.active : ""}
     ${className}
@@ -89,19 +89,20 @@ export default function ActionPill({
 
   const numCount = Number(count) || 0;
   const showBadge = numCount > 0;
-  const accessibleLabel = ariaLabel || (showBadge ? `${label} (${numCount})` : label);
+  const accessibleLabel =
+    ariaLabel || (showBadge ? `${label} (${numCount})` : label);
 
   const innerContent = (
     <>
       <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 mr-1">
         {Icon && (
-          <span className={`inline-flex shrink-0 transition-transform duration-150 group-hover:scale-110 ${selectedTone.icon}`}>
+          <span
+            className={`inline-flex shrink-0 transition-transform duration-150 group-hover:scale-110 ${selectedTone.icon}`}
+          >
             <Icon className="h-5 w-5" aria-hidden="true" />
           </span>
         )}
-        <span className="truncate text-left leading-tight">
-          {label}
-        </span>
+        <span className="truncate text-left leading-tight">{label}</span>
       </div>
 
       {showBadge && (
@@ -149,4 +150,3 @@ export default function ActionPill({
     </motion.button>
   );
 }
-

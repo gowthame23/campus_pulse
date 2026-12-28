@@ -6,7 +6,15 @@ import Input from "../../components/Input.jsx";
 import Modal from "../../components/Modal.jsx";
 import Loader from "../../components/Loader.jsx";
 import Badge from "../../components/Badge.jsx";
-import { Plus, Building, Mail, Phone, Calendar, Server, Power } from "lucide-react";
+import {
+  Plus,
+  Building,
+  Mail,
+  Phone,
+  Calendar,
+  Server,
+  Power,
+} from "lucide-react";
 import apiClient from "../../api/axios.js";
 
 export default function InstitutionRegistryPage() {
@@ -36,7 +44,10 @@ export default function InstitutionRegistryPage() {
   const [statusError, setStatusError] = useState(null);
 
   const openStatusModal = (inst) => {
-    setStatusTarget({ inst, action: inst.status === "Active" ? "deactivate" : "reactivate" });
+    setStatusTarget({
+      inst,
+      action: inst.status === "Active" ? "deactivate" : "reactivate",
+    });
     setOtpInfo(null);
     setOtpCode("");
     setStatusReason("");
@@ -53,10 +64,14 @@ export default function InstitutionRegistryPage() {
     setStatusError(null);
     try {
       setStatusBusy(true);
-      const res = await apiClient.post(`/platform/institutions/${inst.institution_id}/${action}/request-otp`);
+      const res = await apiClient.post(
+        `/platform/institutions/${inst.institution_id}/${action}/request-otp`,
+      );
       setOtpInfo(res.data);
     } catch (err) {
-      setStatusError(err?.response?.data?.detail || "Could not send the verification code.");
+      setStatusError(
+        err?.response?.data?.detail || "Could not send the verification code.",
+      );
     } finally {
       setStatusBusy(false);
     }
@@ -68,11 +83,14 @@ export default function InstitutionRegistryPage() {
     setStatusError(null);
     try {
       setStatusBusy(true);
-      await apiClient.post(`/platform/institutions/${inst.institution_id}/${action}/confirm`, {
-        action,
-        otp_code: otpCode.trim(),
-        reason: statusReason,
-      });
+      await apiClient.post(
+        `/platform/institutions/${inst.institution_id}/${action}/confirm`,
+        {
+          action,
+          otp_code: otpCode.trim(),
+          reason: statusReason,
+        },
+      );
       setStatusTarget(null);
       fetchInstitutions();
     } catch (err) {
@@ -88,7 +106,9 @@ export default function InstitutionRegistryPage() {
       const res = await apiClient.get("/platform/institutions");
       setInstitutions(res.data || []);
     } catch (err) {
-      setError(err?.response?.data?.detail || "Failed to load institution registry.");
+      setError(
+        err?.response?.data?.detail || "Failed to load institution registry.",
+      );
     } finally {
       setLoading(false);
     }
@@ -115,7 +135,9 @@ export default function InstitutionRegistryPage() {
       });
       fetchInstitutions();
     } catch (err) {
-      setFormError(err?.response?.data?.detail || "Failed to onboard institution.");
+      setFormError(
+        err?.response?.data?.detail || "Failed to onboard institution.",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -127,7 +149,10 @@ export default function InstitutionRegistryPage() {
         title="Platform Institution Registry"
         description="Manage registered institution tenants, platform metadata, and initial admin onboarding."
         actions={
-          <Button onClick={() => setModalOpen(true)} className="flex items-center gap-2">
+          <Button
+            onClick={() => setModalOpen(true)}
+            className="flex items-center gap-2"
+          >
             <Plus className="w-4 h-4" /> Onboard Institution
           </Button>
         }
@@ -144,14 +169,19 @@ export default function InstitutionRegistryPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {institutions.map((inst) => (
-            <Card key={inst.institution_id} className="hover:shadow-md transition-shadow">
+            <Card
+              key={inst.institution_id}
+              className="hover:shadow-md transition-shadow"
+            >
               <div className="flex justify-between items-start mb-3">
                 <div>
                   <h3 className="font-semibold text-lg text-gray-900 dark:text-white flex items-center gap-2">
                     <Building className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
                     {inst.name}
                   </h3>
-                  <span className="text-xs text-gray-500 font-mono">Code: {inst.code}</span>
+                  <span className="text-xs text-gray-500 font-mono">
+                    Code: {inst.code}
+                  </span>
                 </div>
                 <Badge tone={inst.status === "Active" ? "success" : "default"}>
                   {inst.status}
@@ -161,7 +191,9 @@ export default function InstitutionRegistryPage() {
               <div className="space-y-2 text-sm text-gray-600 dark:text-gray-300 border-t border-gray-100 dark:border-gray-800 pt-3">
                 <div className="flex items-center gap-2">
                   <Mail className="w-4 h-4 text-gray-400" />
-                  <span className="truncate">{inst.admin_email} ({inst.admin_name})</span>
+                  <span className="truncate">
+                    {inst.admin_email} ({inst.admin_name})
+                  </span>
                 </div>
                 {inst.contact_info && (
                   <div className="flex items-center gap-2">
@@ -171,11 +203,18 @@ export default function InstitutionRegistryPage() {
                 )}
                 <div className="flex items-center gap-2">
                   <Server className="w-4 h-4 text-gray-400" />
-                  <span>Deployment: <strong className="font-mono text-xs">{inst.deployment_id}</strong></span>
+                  <span>
+                    Deployment:{" "}
+                    <strong className="font-mono text-xs">
+                      {inst.deployment_id}
+                    </strong>
+                  </span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Calendar className="w-4 h-4 text-gray-400" />
-                  <span className="text-xs">Version: v{inst.application_version}</span>
+                  <span className="text-xs">
+                    Version: v{inst.application_version}
+                  </span>
                 </div>
               </div>
 
@@ -199,7 +238,11 @@ export default function InstitutionRegistryPage() {
       <Modal
         isOpen={Boolean(statusTarget)}
         onClose={closeStatusModal}
-        title={statusTarget ? `${statusTarget.action === "deactivate" ? "Deactivate" : "Reactivate"} ${statusTarget.inst.name}` : ""}
+        title={
+          statusTarget
+            ? `${statusTarget.action === "deactivate" ? "Deactivate" : "Reactivate"} ${statusTarget.inst.name}`
+            : ""
+        }
       >
         {statusTarget && (
           <div className="space-y-4">
@@ -210,15 +253,25 @@ export default function InstitutionRegistryPage() {
             </p>
 
             {statusError && (
-              <div className="p-3 bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300 text-sm rounded-md">{statusError}</div>
+              <div className="p-3 bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300 text-sm rounded-md">
+                {statusError}
+              </div>
             )}
 
             {!otpInfo ? (
               <div className="flex justify-end gap-3 pt-3 border-t">
-                <Button type="button" variant="secondary" onClick={closeStatusModal}>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={closeStatusModal}
+                >
                   Cancel
                 </Button>
-                <Button type="button" onClick={requestStatusOtp} disabled={statusBusy}>
+                <Button
+                  type="button"
+                  onClick={requestStatusOtp}
+                  disabled={statusBusy}
+                >
                   {statusBusy ? "Sending..." : "Send verification code"}
                 </Button>
               </div>
@@ -228,14 +281,19 @@ export default function InstitutionRegistryPage() {
                   {otpInfo.message}
                   {otpInfo.demo_otp && (
                     <div className="mt-2">
-                      Demo code: <strong className="font-mono text-base tracking-widest">{otpInfo.demo_otp}</strong>
+                      Demo code:{" "}
+                      <strong className="font-mono text-base tracking-widest">
+                        {otpInfo.demo_otp}
+                      </strong>
                     </div>
                   )}
                 </div>
                 <Input
                   label="Verification code"
                   value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  onChange={(e) =>
+                    setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))
+                  }
                   placeholder="6-digit code"
                   inputMode="numeric"
                   required
@@ -244,22 +302,43 @@ export default function InstitutionRegistryPage() {
                   label="Reason (optional)"
                   value={statusReason}
                   onChange={(e) => setStatusReason(e.target.value)}
-                  placeholder={statusTarget.action === "deactivate" ? "e.g. Subscription ended" : "e.g. Payment received"}
+                  placeholder={
+                    statusTarget.action === "deactivate"
+                      ? "e.g. Subscription ended"
+                      : "e.g. Payment received"
+                  }
                 />
                 <div className="flex justify-between gap-3 pt-3 border-t">
-                  <Button type="button" variant="ghost" onClick={requestStatusOtp} disabled={statusBusy}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={requestStatusOtp}
+                    disabled={statusBusy}
+                  >
                     Resend code
                   </Button>
                   <div className="flex gap-3">
-                    <Button type="button" variant="secondary" onClick={closeStatusModal}>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={closeStatusModal}
+                    >
                       Cancel
                     </Button>
                     <Button
                       type="submit"
-                      variant={statusTarget.action === "deactivate" ? "danger" : "success"}
+                      variant={
+                        statusTarget.action === "deactivate"
+                          ? "danger"
+                          : "success"
+                      }
                       disabled={statusBusy || otpCode.length !== 6}
                     >
-                      {statusBusy ? "Verifying..." : statusTarget.action === "deactivate" ? "Deactivate" : "Reactivate"}
+                      {statusBusy
+                        ? "Verifying..."
+                        : statusTarget.action === "deactivate"
+                          ? "Deactivate"
+                          : "Reactivate"}
                     </Button>
                   </div>
                 </div>
@@ -270,7 +349,11 @@ export default function InstitutionRegistryPage() {
       </Modal>
 
       {/* Onboarding Modal */}
-      <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title="Onboard New Institution">
+      <Modal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title="Onboard New Institution"
+      >
         <form onSubmit={handleOnboardSubmit} className="space-y-4">
           {formError && (
             <div className="p-3 bg-red-50 text-red-700 text-sm rounded-md">
@@ -288,14 +371,18 @@ export default function InstitutionRegistryPage() {
           <Input
             label="Institution Code (Short)"
             value={formData.code}
-            onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
+            onChange={(e) =>
+              setFormData({ ...formData, code: e.target.value.toUpperCase() })
+            }
             placeholder="e.g. ABC"
             required
           />
           <Input
             label="Institution Admin Name"
             value={formData.admin_name}
-            onChange={(e) => setFormData({ ...formData, admin_name: e.target.value })}
+            onChange={(e) =>
+              setFormData({ ...formData, admin_name: e.target.value })
+            }
             placeholder="Full Name"
             required
           />
@@ -303,26 +390,36 @@ export default function InstitutionRegistryPage() {
             label="Institution Admin Email"
             type="email"
             value={formData.admin_email}
-            onChange={(e) => setFormData({ ...formData, admin_email: e.target.value })}
+            onChange={(e) =>
+              setFormData({ ...formData, admin_email: e.target.value })
+            }
             placeholder="admin@institution.edu"
             required
           />
           <Input
             label="Contact Information"
             value={formData.contact_info}
-            onChange={(e) => setFormData({ ...formData, contact_info: e.target.value })}
+            onChange={(e) =>
+              setFormData({ ...formData, contact_info: e.target.value })
+            }
             placeholder="Phone number / address"
           />
           <Input
             label="Initial Admin Password"
             type="password"
             value={formData.admin_password}
-            onChange={(e) => setFormData({ ...formData, admin_password: e.target.value })}
+            onChange={(e) =>
+              setFormData({ ...formData, admin_password: e.target.value })
+            }
             required
           />
 
           <div className="flex justify-end gap-3 pt-3 border-t">
-            <Button type="button" variant="secondary" onClick={() => setModalOpen(false)}>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setModalOpen(false)}
+            >
               Cancel
             </Button>
             <Button type="submit" disabled={submitting}>

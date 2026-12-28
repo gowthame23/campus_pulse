@@ -4,12 +4,9 @@ import {
   Download,
   FileSpreadsheet,
   CheckCircle2,
-  AlertTriangle,
   X,
-  FileText,
   Printer,
   RotateCcw,
-  Check,
 } from "lucide-react";
 import Button from "./Button.jsx";
 import Loader from "./Loader.jsx";
@@ -19,31 +16,55 @@ import { setupService } from "../services/setupService.js";
 const TYPE_CONFIG = {
   locations: {
     title: "Bulk Import Locations",
-    description: "Import rooms, blocks, hostels, and academic buildings with parents and wardens.",
+    description:
+      "Import rooms, blocks, hostels, and academic buildings with parents and wardens.",
     templateFilename: "locations_template",
     columns: ["name", "parent", "type", "warden_email_or_phone"],
   },
   staff: {
     title: "Bulk Import Staff",
-    description: "Import Employees, Coordinators, Wardens, and App Managers. Workers without email get temporary passwords.",
+    description:
+      "Import Employees, Coordinators, Wardens, and App Managers. Workers without email get temporary passwords.",
     templateFilename: "staff_template",
     columns: ["name", "role", "email", "phone", "teams"],
   },
   teams: {
     title: "Bulk Import Teams",
-    description: "Import teams with department, assigned places, coordinator, backup, and workers.",
+    description:
+      "Import teams with department, assigned places, coordinator, backup, and workers.",
     templateFilename: "teams_template",
-    columns: ["team name", "department", "places", "coordinator", "backup", "members"],
+    columns: [
+      "team name",
+      "department",
+      "places",
+      "coordinator",
+      "backup",
+      "members",
+    ],
   },
   emergency_contacts: {
     title: "Bulk Import Emergency Contacts",
-    description: "Import department and location emergency contacts with day/night hours and order.",
+    description:
+      "Import department and location emergency contacts with day/night hours and order.",
     templateFilename: "emergency_contacts_template",
-    columns: ["department", "location", "name", "phone", "order", "day_only", "night_only"],
+    columns: [
+      "department",
+      "location",
+      "name",
+      "phone",
+      "order",
+      "day_only",
+      "night_only",
+    ],
   },
 };
 
-export default function BulkImportModal({ type = "locations", isOpen, onClose, onSuccess }) {
+export default function BulkImportModal({
+  type = "locations",
+  isOpen,
+  onClose,
+  onSuccess,
+}) {
   const config = TYPE_CONFIG[type] || TYPE_CONFIG.locations;
   const fileInputRef = useRef(null);
 
@@ -86,7 +107,9 @@ export default function BulkImportModal({ type = "locations", isOpen, onClose, o
       const preview = await setupService.previewImport(type, selected);
       setPreviewData(preview);
     } catch (err) {
-      setError(err?.response?.data?.detail || "Failed to parse and validate file.");
+      setError(
+        err?.response?.data?.detail || "Failed to parse and validate file.",
+      );
     } finally {
       setLoading(false);
     }
@@ -125,7 +148,9 @@ export default function BulkImportModal({ type = "locations", isOpen, onClose, o
               <FileSpreadsheet className="h-5 w-5 text-primary" />
               {config.title}
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">{config.description}</p>
+            <p className="text-xs text-slate-500 mt-0.5">
+              {config.description}
+            </p>
           </div>
           <button
             type="button"
@@ -169,7 +194,8 @@ export default function BulkImportModal({ type = "locations", isOpen, onClose, o
                   onClick={() => handleDownloadTemplate("xlsx")}
                   className="!h-8 text-xs font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5"
                 >
-                  <FileSpreadsheet className="h-3.5 w-3.5" /> Excel Template (.xlsx)
+                  <FileSpreadsheet className="h-3.5 w-3.5" /> Excel Template
+                  (.xlsx)
                 </Button>
               </div>
             </div>
@@ -189,7 +215,9 @@ export default function BulkImportModal({ type = "locations", isOpen, onClose, o
               >
                 <Upload className="h-6 w-6 text-slate-400 mx-auto" />
                 <p className="text-xs font-bold text-slate-700 dark:text-slate-200">
-                  {file ? file.name : "Click to select or drop CSV or Excel spreadsheet"}
+                  {file
+                    ? file.name
+                    : "Click to select or drop CSV or Excel spreadsheet"}
                 </p>
                 <p className="text-[11px] text-slate-400">
                   Supports .csv, .xlsx, and .xls files
@@ -218,7 +246,12 @@ export default function BulkImportModal({ type = "locations", isOpen, onClose, o
                   </span>
                 )}
               </div>
-              <Button size="sm" variant="ghost" onClick={handleReset} className="!h-7 text-xs">
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={handleReset}
+                className="!h-7 text-xs"
+              >
                 <RotateCcw className="h-3 w-3 mr-1" /> Choose Different File
               </Button>
             </div>
@@ -230,7 +263,9 @@ export default function BulkImportModal({ type = "locations", isOpen, onClose, o
                     <th className="p-2.5">Row</th>
                     <th className="p-2.5">Status</th>
                     {config.columns.map((c) => (
-                      <th key={c} className="p-2.5 capitalize">{c.replace(/_/g, " ")}</th>
+                      <th key={c} className="p-2.5 capitalize">
+                        {c.replace(/_/g, " ")}
+                      </th>
                     ))}
                     <th className="p-2.5">Validation Notes</th>
                   </tr>
@@ -241,9 +276,15 @@ export default function BulkImportModal({ type = "locations", isOpen, onClose, o
                     return (
                       <tr
                         key={r.row_index}
-                        className={isValid ? "hover:bg-slate-50 dark:hover:bg-slate-800/30" : "bg-rose-50/70 dark:bg-rose-950/30"}
+                        className={
+                          isValid
+                            ? "hover:bg-slate-50 dark:hover:bg-slate-800/30"
+                            : "bg-rose-50/70 dark:bg-rose-950/30"
+                        }
                       >
-                        <td className="p-2.5 font-mono text-slate-400">{r.row_index}</td>
+                        <td className="p-2.5 font-mono text-slate-400">
+                          {r.row_index}
+                        </td>
                         <td className="p-2.5">
                           {isValid ? (
                             <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
@@ -256,9 +297,15 @@ export default function BulkImportModal({ type = "locations", isOpen, onClose, o
                           )}
                         </td>
                         {config.columns.map((c) => {
-                          const val = r.raw_data[c] || r.raw_data[c.replace(/_/g, " ")] || "-";
+                          const val =
+                            r.raw_data[c] ||
+                            r.raw_data[c.replace(/_/g, " ")] ||
+                            "-";
                           return (
-                            <td key={c} className="p-2.5 text-slate-700 dark:text-slate-300">
+                            <td
+                              key={c}
+                              className="p-2.5 text-slate-700 dark:text-slate-300"
+                            >
                               {val}
                             </td>
                           );
@@ -310,9 +357,18 @@ export default function BulkImportModal({ type = "locations", isOpen, onClose, o
               </div>
               <p className="text-xs font-semibold">
                 Successfully processed {importResult.total_rows} rows:{" "}
-                <span className="underline">{importResult.imported_count || 0} imported</span>,{" "}
-                <span className="underline">{importResult.updated_count || 0} updated</span>, and{" "}
-                <span className="underline">{importResult.failed_count || 0} skipped</span>.
+                <span className="underline">
+                  {importResult.imported_count || 0} imported
+                </span>
+                ,{" "}
+                <span className="underline">
+                  {importResult.updated_count || 0} updated
+                </span>
+                , and{" "}
+                <span className="underline">
+                  {importResult.failed_count || 0} skipped
+                </span>
+                .
               </p>
             </div>
 
@@ -323,10 +379,12 @@ export default function BulkImportModal({ type = "locations", isOpen, onClose, o
                   <div>
                     <h4 className="font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
                       <Printer className="h-4 w-4 text-amber-600" />
-                      Worker Credential Slips Generated ({importResult.credentials_slips.length})
+                      Worker Credential Slips Generated (
+                      {importResult.credentials_slips.length})
                     </h4>
                     <p className="text-[11px] text-slate-500">
-                      Temporary passwords generated for workers without email. Print or copy slips now.
+                      Temporary passwords generated for workers without email.
+                      Print or copy slips now.
                     </p>
                   </div>
                   <Button
@@ -358,17 +416,34 @@ export default function BulkImportModal({ type = "locations", isOpen, onClose, o
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
                     {importResult.report?.map((r, i) => (
-                      <tr key={i} className={r.status === "Success" ? "hover:bg-slate-50 dark:hover:bg-slate-800/20" : "bg-rose-50/50 dark:bg-rose-950/20"}>
-                        <td className="p-2.5 font-mono text-slate-400">{r.row_index}</td>
-                        <td className="p-2.5 font-bold text-slate-800 dark:text-slate-200">{r.name}</td>
+                      <tr
+                        key={i}
+                        className={
+                          r.status === "Success"
+                            ? "hover:bg-slate-50 dark:hover:bg-slate-800/20"
+                            : "bg-rose-50/50 dark:bg-rose-950/20"
+                        }
+                      >
+                        <td className="p-2.5 font-mono text-slate-400">
+                          {r.row_index}
+                        </td>
+                        <td className="p-2.5 font-bold text-slate-800 dark:text-slate-200">
+                          {r.name}
+                        </td>
                         <td className="p-2.5">
-                          <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                            r.status === "Success" ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300" : "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
-                          }`}>
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                              r.status === "Success"
+                                ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                                : "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
+                            }`}
+                          >
                             {r.action || r.status}
                           </span>
                         </td>
-                        <td className="p-2.5 text-slate-500">{r.reason || "-"}</td>
+                        <td className="p-2.5 text-slate-500">
+                          {r.reason || "-"}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -403,4 +478,3 @@ export default function BulkImportModal({ type = "locations", isOpen, onClose, o
     </div>
   );
 }
-

@@ -1,13 +1,10 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertTriangle,
   Phone,
   CheckCircle,
-  Clock,
   UserCheck,
-  ChevronDown,
-  ShieldAlert,
   Loader2,
 } from "lucide-react";
 import { emergencyService } from "../services/emergencyService.js";
@@ -16,7 +13,6 @@ import Button from "./Button.jsx";
 
 export default function PinnedEmergenciesBanner({ onActionDone }) {
   const [emergencies, setEmergencies] = useState([]);
-  const [loading, setLoading] = useState(false);
   const [actingComplaintId, setActingComplaintId] = useState(null);
   const [outcomeTarget, setOutcomeTarget] = useState(null);
   const [selectedOutcome, setSelectedOutcome] = useState("real");
@@ -55,7 +51,10 @@ export default function PinnedEmergenciesBanner({ onActionDone }) {
     if (!outcomeTarget) return;
     setSubmittingOutcome(true);
     try {
-      await emergencyService.markOutcome(outcomeTarget.complaint_id, selectedOutcome);
+      await emergencyService.markOutcome(
+        outcomeTarget.complaint_id,
+        selectedOutcome,
+      );
       setOutcomeTarget(null);
       loadEmergencies();
       if (onActionDone) onActionDone();
@@ -74,7 +73,9 @@ export default function PinnedEmergenciesBanner({ onActionDone }) {
         {emergencies.map((emg) => {
           const isAcked = Boolean(emg.acknowledged_at);
           const ackedName = emg.acknowledged_by_name || emg.acknowledged_by;
-          const ackTime = emg.acknowledged_at ? emg.acknowledged_at.slice(11, 16) : "";
+          const ackTime = emg.acknowledged_at
+            ? emg.acknowledged_at.slice(11, 16)
+            : "";
 
           return (
             <div
@@ -104,9 +105,14 @@ export default function PinnedEmergenciesBanner({ onActionDone }) {
                       {emg.title || emg.description}
                     </h3>
                     <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">
-                      Location: <strong className="text-slate-900 dark:text-slate-100">{emg.location_name || emg.location_id}</strong>
+                      Location:{" "}
+                      <strong className="text-slate-900 dark:text-slate-100">
+                        {emg.location_name || emg.location_id}
+                      </strong>
                       {emg.created_at && (
-                        <span className="ml-2 text-slate-500">• Filed at {emg.created_at.slice(11, 16)}</span>
+                        <span className="ml-2 text-slate-500">
+                          • Filed at {emg.created_at.slice(11, 16)}
+                        </span>
                       )}
                     </p>
                   </div>
@@ -130,7 +136,9 @@ export default function PinnedEmergenciesBanner({ onActionDone }) {
                   ) : (
                     <div className="px-3 py-1.5 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs font-bold flex items-center gap-1.5">
                       <CheckCircle className="h-3.5 w-3.5 text-emerald-600" />
-                      <span>{ackedName} is on it at {ackTime}</span>
+                      <span>
+                        {ackedName} is on it at {ackTime}
+                      </span>
                     </div>
                   )}
 
@@ -153,7 +161,7 @@ export default function PinnedEmergenciesBanner({ onActionDone }) {
                 </div>
               </div>
 
-              {/* Team Members Calling List (Rule 2.4c) */}
+              {/* Team members to call */}
               {emg.team_contacts && emg.team_contacts.length > 0 && (
                 <div className="mt-3 pt-2.5">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-rose-800 dark:text-rose-300 mb-2 flex items-center gap-1.5">
@@ -169,7 +177,9 @@ export default function PinnedEmergenciesBanner({ onActionDone }) {
                       >
                         <span className="text-emerald-600">📞</span>
                         <span>{contact.name}</span>
-                        <span className="text-[10px] text-slate-500 font-normal">({contact.role})</span>
+                        <span className="text-[10px] text-slate-500 font-normal">
+                          ({contact.role})
+                        </span>
                       </a>
                     ))}
                   </div>
@@ -180,7 +190,7 @@ export default function PinnedEmergenciesBanner({ onActionDone }) {
         })}
       </div>
 
-      {/* Outcome Selector Modal (Rule 2.5b) */}
+      {/* Pick the outcome */}
       {outcomeTarget && (
         <Modal
           isOpen={Boolean(outcomeTarget)}
@@ -189,7 +199,8 @@ export default function PinnedEmergenciesBanner({ onActionDone }) {
         >
           <form onSubmit={handleMarkOutcomeSubmit} className="space-y-4">
             <p className="text-xs text-slate-600 dark:text-slate-300">
-              Before closing this emergency, record whether this was a real emergency, an accidental mistake, or misuse.
+              Before closing this emergency, record whether this was a real
+              emergency, an accidental mistake, or misuse.
             </p>
 
             <div className="space-y-2">
@@ -213,7 +224,8 @@ export default function PinnedEmergenciesBanner({ onActionDone }) {
                     Real emergency
                   </div>
                   <div className="text-[11px] text-slate-500">
-                    A genuine safety, electrical, plumbing, or life issue occurred.
+                    A genuine safety, electrical, plumbing, or life issue
+                    occurred.
                   </div>
                 </div>
               </label>
@@ -238,7 +250,8 @@ export default function PinnedEmergenciesBanner({ onActionDone }) {
                     Genuine mistake
                   </div>
                   <div className="text-[11px] text-slate-500">
-                    User made an accidental mistake. No strikes are added to the student.
+                    User made an accidental mistake. No strikes are added to the
+                    student.
                   </div>
                 </div>
               </label>
@@ -263,7 +276,9 @@ export default function PinnedEmergenciesBanner({ onActionDone }) {
                     Misuse
                   </div>
                   <div className="text-[11px] text-slate-500">
-                    Intentional prank or frivolous report. Adds a strike to the student (3 strikes in 90 days pauses emergency button for 30 days), and downgrades priority to category default.
+                    Intentional prank or frivolous report. Adds a strike to the
+                    student (3 strikes in 90 days pauses emergency button for 30
+                    days), and downgrades priority to category default.
                   </div>
                 </div>
               </label>

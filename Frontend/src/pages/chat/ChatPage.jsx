@@ -4,13 +4,8 @@ import {
   MessageSquare,
   Send,
   Search,
-  User,
   Users,
-  Clock,
-  CheckCheck,
-  Shield,
   MapPin,
-  Building,
   Plus,
   RefreshCw,
   AlertCircle,
@@ -24,7 +19,8 @@ import { getRoleDisplayName } from "../../utils/constants.js";
 export default function ChatPage() {
   const { itemId } = useParams();
   const [searchParams] = useSearchParams();
-  const targetUserId = searchParams.get("userId") || searchParams.get("user_id");
+  const targetUserId =
+    searchParams.get("userId") || searchParams.get("user_id");
   const targetUserName = searchParams.get("name") || "";
   const { user } = useAuth();
 
@@ -68,15 +64,19 @@ export default function ChatPage() {
     setError("");
     try {
       const [convRes, contactsRes] = await Promise.all([
-        chatService.getConversations({ type: "personal" }).catch(() => ({ data: [] })),
+        chatService
+          .getConversations({ type: "personal" })
+          .catch(() => ({ data: [] })),
         chatService.getContacts().catch(() => ({ data: [] })),
       ]);
       const personalOnly = (convRes.data || []).filter(
-        (c) => c.type === "personal" && (c.other_user_role || "").toLowerCase() !== "student"
+        (c) =>
+          c.type === "personal" &&
+          (c.other_user_role || "").toLowerCase() !== "student",
       );
       setConversations(personalOnly);
       setContacts(contactsRes.data || []);
-    } catch (err) {
+    } catch {
       setError("Failed to load chat conversations. Please try again.");
     } finally {
       setLoading(false);
@@ -92,7 +92,9 @@ export default function ChatPage() {
     if (!targetUserId || loading) return;
 
     // 1. Check if conversation already exists with this user
-    const existing = conversations.find((c) => c.other_user_id === targetUserId);
+    const existing = conversations.find(
+      (c) => c.other_user_id === targetUserId,
+    );
     if (existing) {
       setSelectedConversation(existing);
       setActiveTab("conversations");
@@ -104,11 +106,14 @@ export default function ChatPage() {
       try {
         const resp = await chatService.startPersonalChat(targetUserId);
         const convData = resp.data;
-        const matchingContact = contacts.find((c) => c.user_id === targetUserId);
+        const matchingContact = contacts.find(
+          (c) => c.user_id === targetUserId,
+        );
         const convObj = {
           conversation_id: convData.conversation_id,
           other_user_id: targetUserId,
-          other_user_name: matchingContact?.name || targetUserName || targetUserId,
+          other_user_name:
+            matchingContact?.name || targetUserName || targetUserId,
           other_user_role: matchingContact?.role || "coordinator",
           other_user_email: matchingContact?.email || "",
           last_message: "",
@@ -117,7 +122,9 @@ export default function ChatPage() {
           type: "personal",
         };
         setConversations((prev) => {
-          if (!prev.some((c) => c.conversation_id === convData.conversation_id)) {
+          if (
+            !prev.some((c) => c.conversation_id === convData.conversation_id)
+          ) {
             return [convObj, ...prev];
           }
           return prev;
@@ -193,7 +200,8 @@ export default function ChatPage() {
           return prev.map((c) => {
             if (c.conversation_id === newMsg.conversation_id) {
               const isActive =
-                selectedConversation?.conversation_id === newMsg.conversation_id;
+                selectedConversation?.conversation_id ===
+                newMsg.conversation_id;
               return {
                 ...c,
                 last_message: newMsg.content,
@@ -244,7 +252,7 @@ export default function ChatPage() {
 
       setSelectedConversation(convObj);
       setActiveTab("conversations");
-    } catch (err) {
+    } catch {
       setError("Unable to initiate chat with selected staff member.");
     }
   };
@@ -268,7 +276,8 @@ export default function ChatPage() {
 
       if (savedMsg) {
         setMessages((prev) => {
-          if (prev.some((m) => m.message_id === savedMsg.message_id)) return prev;
+          if (prev.some((m) => m.message_id === savedMsg.message_id))
+            return prev;
           return [...prev, savedMsg];
         });
       }
@@ -288,7 +297,7 @@ export default function ChatPage() {
       );
 
       setTimeout(() => scrollToBottom("smooth"), 50);
-    } catch (err) {
+    } catch {
       setError("Failed to send message. Please verify network connectivity.");
     } finally {
       setSending(false);
@@ -369,7 +378,8 @@ export default function ChatPage() {
               Personal Staff Chat
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-              Real-time 1-to-1 messaging between Admins, App Managers, Wardens, and Coordinators
+              Real-time 1-to-1 messaging between Admins, App Managers, Wardens,
+              and Coordinators
             </p>
           </div>
         </div>
@@ -408,10 +418,15 @@ export default function ChatPage() {
             >
               <MessageSquare className="h-3.5 w-3.5" />
               Recent Chats
-              {conversations.reduce((sum, c) => sum + (c.unread_count || 0), 0) >
-                0 && (
+              {conversations.reduce(
+                (sum, c) => sum + (c.unread_count || 0),
+                0,
+              ) > 0 && (
                 <span className="ml-1 px-1.5 py-0.2 bg-white text-primary text-[10px] font-bold rounded-full">
-                  {conversations.reduce((sum, c) => sum + (c.unread_count || 0), 0)}
+                  {conversations.reduce(
+                    (sum, c) => sum + (c.unread_count || 0),
+                    0,
+                  )}
                 </span>
               )}
             </button>
@@ -465,7 +480,8 @@ export default function ChatPage() {
               ) : (
                 filteredConversations.map((conv) => {
                   const isSelected =
-                    selectedConversation?.conversation_id === conv.conversation_id;
+                    selectedConversation?.conversation_id ===
+                    conv.conversation_id;
                   return (
                     <button
                       key={conv.conversation_id}
@@ -597,7 +613,9 @@ export default function ChatPage() {
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="h-10 w-10 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-sm shrink-0">
                     {selectedConversation.other_user_name
-                      ? selectedConversation.other_user_name.charAt(0).toUpperCase()
+                      ? selectedConversation.other_user_name
+                          .charAt(0)
+                          .toUpperCase()
                       : "U"}
                   </div>
                   <div className="min-w-0">
@@ -634,8 +652,12 @@ export default function ChatPage() {
                 {messages.length === 0 ? (
                   <div className="h-full flex flex-col items-center justify-center text-slate-400 dark:text-slate-500 py-12">
                     <MessageSquare className="h-10 w-10 mb-2 opacity-30" />
-                    <p className="text-sm font-medium">No messages in this conversation yet.</p>
-                    <p className="text-xs">Send a message below to start coordinating!</p>
+                    <p className="text-sm font-medium">
+                      No messages in this conversation yet.
+                    </p>
+                    <p className="text-xs">
+                      Send a message below to start coordinating!
+                    </p>
                   </div>
                 ) : (
                   messages.map((m, idx) => {
@@ -701,7 +723,9 @@ export default function ChatPage() {
                 Select a Conversation
               </h3>
               <p className="text-xs max-w-sm text-slate-500 dark:text-slate-400 mb-4">
-                Choose an existing chat from the left panel or click "New Chat" to begin a 1-to-1 conversation with any staff coordinator or manager.
+                Choose an existing chat from the left panel or click "New Chat"
+                to begin a 1-to-1 conversation with any staff coordinator or
+                manager.
               </p>
               <button
                 type="button"

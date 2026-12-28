@@ -3,9 +3,7 @@ import apiClient from "../api/axios";
 // Helper to convert base64 url VAPID key to Uint8Array
 function urlBase64ToUint8Array(base64String) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding)
-    .replace(/-/g, "+")
-    .replace(/_/g, "/");
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
 
   const rawData = window.atob(base64);
   const outputArray = new Uint8Array(rawData.length);
@@ -28,7 +26,11 @@ export const pushService = {
 
   subscribeUser: async () => {
     if (typeof window === "undefined") return null;
-    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+    if (
+      !("serviceWorker" in navigator) ||
+      !("PushManager" in window) ||
+      !("Notification" in window)
+    ) {
       return null;
     }
 
@@ -78,7 +80,8 @@ export const pushService = {
   },
 
   unsubscribeUser: async () => {
-    if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+    if (typeof window === "undefined" || !("serviceWorker" in navigator))
+      return;
 
     try {
       const registration = await navigator.serviceWorker.getRegistration();

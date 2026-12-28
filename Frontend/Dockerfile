@@ -1,6 +1,7 @@
-# Campus Pulse Frontend — Vite dev server
-FROM node:20-alpine
+# Campus Pulse Frontend: production build served by nginx.
+# For development use `npm run dev` (Vite dev server) instead.
 
+FROM node:24-alpine AS build
 WORKDIR /app
 
 COPY package.json package-lock.json ./
@@ -8,11 +9,13 @@ RUN npm ci
 
 COPY . .
 
-EXPOSE 5173
+# Vite puts VITE_* values into the bundle when it builds. Left empty, the app
+# calls the API on the same host at port 8000 (see src/api/axios.js).
+ARG VITE_API_BASE_URL=
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+RUN npm run build
 
-# CLAUDE.md's documented run command is `npm run dev`, which runs
-# `vite --host 127.0.0.1 --port 5173` (see package.json). 127.0.0.1 only
-# binds the container's loopback interface, which the published port
-# cannot reach from outside — so we invoke vite directly with
-# --host 0.0.0.0 instead, keeping the same port.
-CMD ["npx", "vite", "--host", "0.0.0.0", "--port", "5173"]
+FROM nginx:1.29-alpine
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/dist /usr/share/nginx/html
+EXPOSE 80

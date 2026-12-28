@@ -12,8 +12,6 @@ import {
   Smartphone,
   AlertTriangle,
   Inbox,
-  Clock,
-  Layers,
 } from "lucide-react";
 import Button from "../components/Button.jsx";
 import Card from "../components/Card.jsx";
@@ -267,7 +265,8 @@ export default function NotificationsPage() {
               Notification Delivery Channels
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Control how you receive system alerts, complaint updates, and operational notices.
+              Control how you receive system alerts, complaint updates, and
+              operational notices.
             </p>
           </div>
 
@@ -282,7 +281,8 @@ export default function NotificationsPage() {
                     In-App Notifications
                   </div>
                   <div className="text-xs text-slate-500 dark:text-slate-400">
-                    Receive immediate updates in your browser header drawer and operations list.
+                    Receive immediate updates in your browser header drawer and
+                    operations list.
                   </div>
                 </div>
               </div>
@@ -306,7 +306,8 @@ export default function NotificationsPage() {
                     Email Notifications
                   </div>
                   <div className="text-xs text-slate-500 dark:text-slate-400">
-                    Receive emails for critical escalations, SLA breaches, and security alerts.
+                    Receive emails for critical escalations, SLA breaches, and
+                    security alerts.
                   </div>
                 </div>
               </div>
@@ -330,7 +331,7 @@ export default function NotificationsPage() {
                     Mobile Push Notifications
                   </div>
                   <div className="text-xs text-slate-500 dark:text-slate-400">
-                    Reserved for mobile device integration (Phase 2).
+                    Not available yet.
                   </div>
                 </div>
               </div>

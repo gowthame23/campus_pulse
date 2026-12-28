@@ -14,14 +14,12 @@ import {
   Megaphone,
   Shield,
   ShieldAlert,
-  Layers,
   Activity,
   Building,
   HelpCircle,
   Sun,
   Moon,
   Tag,
-  Sliders,
   PieChart,
   ChevronDown,
   ChevronRight,
@@ -43,7 +41,7 @@ import { ROLES, getRoleDisplayName } from "../utils/constants.js";
 export default function Sidebar({ isOpen, onClose }) {
   const { user, logout } = useAuth();
   const { toggleTheme, isDark } = useTheme();
-  const { language, t } = useLanguage();
+  const { t } = useLanguage();
   const location = useLocation();
   const [confirmLogout, setConfirmLogout] = useState(false);
 
@@ -59,36 +57,36 @@ export default function Sidebar({ isOpen, onClose }) {
 
   const getNavLabel = (label) => {
     const labelKeyMap = {
-      "Dashboard": "nav.dashboard",
-      "Home": "nav.dashboard",
-      "Complaints": "nav.complaints",
-      "Workload": "nav.workload",
+      Dashboard: "nav.dashboard",
+      Home: "nav.dashboard",
+      Complaints: "nav.complaints",
+      Workload: "nav.workload",
       "Resolved Views": "nav.resolved",
       "Lost & Found": "nav.lost_found",
-      "Announcements": "nav.announcements",
-      "Chat": "nav.chat",
-      "Notifications": "nav.notifications",
-      "Users": "nav.user_management",
+      Announcements: "nav.announcements",
+      Chat: "nav.chat",
+      Notifications: "nav.notifications",
+      Users: "nav.user_management",
       "User Management": "nav.user_management",
-      "Students": "Students",
+      Students: "Students",
       "App Managers & Wardens": "App Managers & Wardens",
-                  "Locations": "nav.locations",
-      "Departments": "nav.departments",
+      Locations: "nav.locations",
+      Departments: "nav.departments",
       "Coverage Gaps": "Coverage Gaps",
       "Emergency Setup": "nav.emergency",
       "Issues Taxonomy": "Issues Taxonomy",
       "Campus Health Map": "nav.health_map",
-      "Reports": "nav.reports",
-      "Analytics": "nav.analytics",
+      Reports: "nav.reports",
+      Analytics: "nav.analytics",
       "Safety Reports": "nav.safety_reports",
       "Report Safely": "nav.safety_reports",
       "Audit Log": "nav.audit_logs",
-      "Backups": "Backups",
-      "Settings": "nav.settings",
+      Backups: "Backups",
+      Settings: "nav.settings",
       "Technical Support": "Technical Support",
-      "Profile": "nav.profile",
+      Profile: "nav.profile",
       "My Jobs": "nav.my_tasks",
-      "Institutions": "Institutions",
+      Institutions: "Institutions",
       "Support Requests": "Support Requests",
       "Platform Health": "Platform Health",
     };
@@ -98,13 +96,13 @@ export default function Sidebar({ isOpen, onClose }) {
 
   const getSectionTitle = (title) => {
     const titleKeyMap = {
-      "MAIN": "nav.main",
-      "PLATFORM": "nav.platform",
-      "MANAGEMENT": "nav.management",
-      "INSIGHTS": "nav.insights",
-      "SYSTEM": "nav.system",
-      "ACCOUNT": "nav.account",
-      "WORK": "nav.work",
+      MAIN: "nav.main",
+      PLATFORM: "nav.platform",
+      MANAGEMENT: "nav.management",
+      INSIGHTS: "nav.insights",
+      SYSTEM: "nav.system",
+      ACCOUNT: "nav.account",
+      WORK: "nav.work",
     };
     const key = titleKeyMap[title];
     return key ? t(key, title) : title;
@@ -114,7 +112,7 @@ export default function Sidebar({ isOpen, onClose }) {
     if (!user) return "";
     const rawRole = (user.role || "").toLowerCase();
     return t(`roles.${rawRole}`, getRoleDisplayName(user.role));
-  }, [user, language, t]);
+  }, [user, t]);
 
   const navSections = useMemo(() => {
     const role = (user?.role || "").toLowerCase();
@@ -126,9 +124,21 @@ export default function Sidebar({ isOpen, onClose }) {
           title: "PLATFORM",
           items: [
             { to: "/superadmin", label: "Dashboard", icon: Home },
-            { to: "/superadmin/institutions", label: "Institutions", icon: Building },
-            { to: "/superadmin/support", label: "Support Requests", icon: HelpCircle },
-            { to: "/superadmin/health", label: "Platform Health", icon: Activity },
+            {
+              to: "/superadmin/institutions",
+              label: "Institutions",
+              icon: Building,
+            },
+            {
+              to: "/superadmin/support",
+              label: "Support Requests",
+              icon: HelpCircle,
+            },
+            {
+              to: "/superadmin/health",
+              label: "Platform Health",
+              icon: Activity,
+            },
           ],
         },
         {
@@ -162,15 +172,35 @@ export default function Sidebar({ isOpen, onClose }) {
               label: "User Management",
               icon: Users,
               subItems: [
-                { to: "/admin/users?tab=students", label: "Students", icon: GraduationCap },
-                { to: "/admin/users?tab=supervisors", label: "App Managers & Wardens", icon: ShieldCheck },
-                { to: "/admin/users?tab=staff", label: "Coordinators", icon: Wrench },
+                {
+                  to: "/admin/users?tab=students",
+                  label: "Students",
+                  icon: GraduationCap,
+                },
+                {
+                  to: "/admin/users?tab=supervisors",
+                  label: "App Managers & Wardens",
+                  icon: ShieldCheck,
+                },
+                {
+                  to: "/admin/users?tab=staff",
+                  label: "Coordinators",
+                  icon: Wrench,
+                },
               ],
             },
             { to: "/admin/locations", label: "Locations", icon: MapPin },
             { to: "/admin/departments", label: "Departments", icon: Building },
-            { to: "/admin/coverage-gaps", label: "Coverage Gaps", icon: Activity },
-            { to: "/admin/emergency", label: "Emergency Setup", icon: PhoneCall },
+            {
+              to: "/admin/coverage-gaps",
+              label: "Coverage Gaps",
+              icon: Activity,
+            },
+            {
+              to: "/admin/emergency",
+              label: "Emergency Setup",
+              icon: PhoneCall,
+            },
             { to: "/admin/issues", label: "Issues Taxonomy", icon: Tag },
           ],
         },
@@ -185,11 +215,19 @@ export default function Sidebar({ isOpen, onClose }) {
         {
           title: "SYSTEM",
           items: [
-            { to: "/admin/safety-reports", label: "Safety Reports", icon: ShieldAlert },
+            {
+              to: "/admin/safety-reports",
+              label: "Safety Reports",
+              icon: ShieldAlert,
+            },
             { to: "/admin/audit", label: "Audit Log", icon: Shield },
             { to: "/backups", label: "Backups", icon: Activity },
             { to: "/system/settings", label: "Settings", icon: Settings },
-            { to: "/admin/support", label: "Technical Support", icon: HelpCircle },
+            {
+              to: "/admin/support",
+              label: "Technical Support",
+              icon: HelpCircle,
+            },
           ],
         },
         {
@@ -199,7 +237,7 @@ export default function Sidebar({ isOpen, onClose }) {
       ];
     }
 
-    // 3. APP MANAGER
+    // 3. App manager
     if (role === ROLES.APP_MANAGER) {
       return [
         {
@@ -223,15 +261,35 @@ export default function Sidebar({ isOpen, onClose }) {
               label: "User Management",
               icon: Users,
               subItems: [
-                { to: "/admin/users?tab=students", label: "Students", icon: GraduationCap },
-                { to: "/admin/users?tab=supervisors", label: "App Managers & Wardens", icon: ShieldCheck },
-                { to: "/admin/users?tab=staff", label: "Coordinators", icon: Wrench },
+                {
+                  to: "/admin/users?tab=students",
+                  label: "Students",
+                  icon: GraduationCap,
+                },
+                {
+                  to: "/admin/users?tab=supervisors",
+                  label: "App Managers & Wardens",
+                  icon: ShieldCheck,
+                },
+                {
+                  to: "/admin/users?tab=staff",
+                  label: "Coordinators",
+                  icon: Wrench,
+                },
               ],
             },
             { to: "/admin/locations", label: "Locations", icon: MapPin },
             { to: "/admin/departments", label: "Departments", icon: Building },
-            { to: "/admin/coverage-gaps", label: "Coverage Gaps", icon: Activity },
-            { to: "/admin/emergency", label: "Emergency Setup", icon: PhoneCall },
+            {
+              to: "/admin/coverage-gaps",
+              label: "Coverage Gaps",
+              icon: Activity,
+            },
+            {
+              to: "/admin/emergency",
+              label: "Emergency Setup",
+              icon: PhoneCall,
+            },
           ],
         },
         {
@@ -256,7 +314,7 @@ export default function Sidebar({ isOpen, onClose }) {
       ];
     }
 
-    // 4. WARDEN / LOCATION IN-CHARGE
+    // 4. Warden / location in-charge
     if (role === ROLES.LOCATION_IN_CHARGE) {
       return [
         {
@@ -286,7 +344,7 @@ export default function Sidebar({ isOpen, onClose }) {
       ];
     }
 
-    // 5. COORDINATOR
+    // 5. Coordinator
     if (role === ROLES.COORDINATOR) {
       return [
         {
@@ -308,8 +366,6 @@ export default function Sidebar({ isOpen, onClose }) {
         },
       ];
     }
-
-
 
     // 7. STUDENT (Default)
     return [
@@ -340,7 +396,9 @@ export default function Sidebar({ isOpen, onClose }) {
       navSections.forEach((section) => {
         const title = section.title;
         if (title) {
-          const hasActive = section.items.some((item) => item.to === activePath);
+          const hasActive = section.items.some(
+            (item) => item.to === activePath,
+          );
           if (hasActive) {
             nextState[title] = true;
           }
@@ -364,13 +422,13 @@ export default function Sidebar({ isOpen, onClose }) {
         const isAlwaysOpen = title === "MAIN" || title === "PLATFORM";
         const isOpen = isAlwaysOpen || !!openSections[title];
         const hasActiveChild = section.items.some(
-          (item) => item.to === location.pathname
+          (item) => item.to === location.pathname,
         );
 
         return (
           <div key={title} className="flex flex-col gap-0.5">
-            {section.title && (
-              isAlwaysOpen ? (
+            {section.title &&
+              (isAlwaysOpen ? (
                 <div className="px-3 pt-2 pb-1 text-[10px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
                   {getSectionTitle(section.title)}
                 </div>
@@ -391,19 +449,21 @@ export default function Sidebar({ isOpen, onClose }) {
                     <ChevronRight className="h-3 w-3 shrink-0 text-slate-400 dark:text-slate-500" />
                   )}
                 </button>
-              )
-            )}
+              ))}
 
             {isOpen && (
               <div
                 className={`flex flex-col gap-0.5 transition-all ${
-                  !isAlwaysOpen ? "pl-2 border-l border-slate-200/80 dark:border-slate-800 ml-3.5 my-0.5" : ""
+                  !isAlwaysOpen
+                    ? "pl-2 border-l border-slate-200/80 dark:border-slate-800 ml-3.5 my-0.5"
+                    : ""
                 }`}
               >
                 {section.items.map((link) => {
                   if (link.subItems && link.subItems.length > 0) {
                     const isParentActive = location.pathname === link.to;
-                    const isSubOpen = openSubMenus[link.label] ?? isParentActive;
+                    const isSubOpen =
+                      openSubMenus[link.label] ?? isParentActive;
 
                     return (
                       <div key={link.label} className="flex flex-col gap-0.5">
@@ -421,7 +481,9 @@ export default function Sidebar({ isOpen, onClose }) {
                             className="flex items-center gap-3 flex-1 min-w-0"
                           >
                             <link.icon className="h-4 w-4 shrink-0 transition-transform group-hover:scale-105" />
-                            <span className="truncate">{getNavLabel(link.label)}</span>
+                            <span className="truncate">
+                              {getNavLabel(link.label)}
+                            </span>
                           </NavLink>
                           <button
                             type="button"
@@ -429,6 +491,8 @@ export default function Sidebar({ isOpen, onClose }) {
                               e.stopPropagation();
                               toggleSubMenu(link.label);
                             }}
+                            aria-label={`${isSubOpen ? "Hide" : "Show"} ${link.label} links`}
+                            aria-expanded={isSubOpen}
                             className="p-1 hover:bg-slate-200/50 dark:hover:bg-slate-700/50 rounded"
                           >
                             <ChevronDown
@@ -445,7 +509,9 @@ export default function Sidebar({ isOpen, onClose }) {
                               const [subPath, subQuery] = sub.to.split("?");
                               const isSubActive =
                                 location.pathname === subPath &&
-                                (subQuery ? location.search === `?${subQuery}` : !location.search);
+                                (subQuery
+                                  ? location.search === `?${subQuery}`
+                                  : !location.search);
 
                               return (
                                 <NavLink
@@ -459,7 +525,9 @@ export default function Sidebar({ isOpen, onClose }) {
                                   }`}
                                 >
                                   <sub.icon className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:scale-105" />
-                                  <span className="truncate">{getNavLabel(sub.label)}</span>
+                                  <span className="truncate">
+                                    {getNavLabel(sub.label)}
+                                  </span>
                                 </NavLink>
                               );
                             })}
@@ -483,7 +551,9 @@ export default function Sidebar({ isOpen, onClose }) {
                       }
                     >
                       <link.icon className="h-4 w-4 shrink-0 transition-transform group-hover:scale-105" />
-                      <span className="truncate">{getNavLabel(link.label)}</span>
+                      <span className="truncate">
+                        {getNavLabel(link.label)}
+                      </span>
                     </NavLink>
                   );
                 })}
@@ -513,7 +583,9 @@ export default function Sidebar({ isOpen, onClose }) {
       {/* Role Pill */}
       <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800 text-[11px] font-bold text-slate-700 dark:text-slate-200">
         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-        <span className="truncate">{roleTitle ? `${roleTitle} Portal` : "Portal"}</span>
+        <span className="truncate">
+          {roleTitle ? `${roleTitle} Portal` : "Portal"}
+        </span>
       </div>
     </div>
   );

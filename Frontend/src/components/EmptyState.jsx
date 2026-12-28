@@ -24,7 +24,9 @@ export default function EmptyState({
           />
         </svg>
       </div>
-      <h3 className="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">{title}</h3>
+      <h3 className="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">
+        {title}
+      </h3>
       <p className="mx-auto mt-1 max-w-sm text-xs sm:text-sm text-slate-400 dark:text-slate-400 font-medium">
         {description}
       </p>

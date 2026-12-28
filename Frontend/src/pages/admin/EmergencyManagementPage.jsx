@@ -2,14 +2,10 @@ import { useState, useEffect } from "react";
 import {
   AlertTriangle,
   Plus,
-  Phone,
-  Trash2,
-  Edit,
   Clock,
   Shield,
   Moon,
   Sun,
-  CheckCircle,
   RefreshCw,
   Upload,
 } from "lucide-react";
@@ -25,8 +21,13 @@ import { emergencyService } from "../../services/emergencyService.js";
 import { departmentService } from "../../services/departmentService.js";
 import { locationService } from "../../services/locationService.js";
 import { settingsService } from "../../services/settingsService.js";
+import { useAuth } from "../../context/AuthContext.jsx";
+import { ROLES } from "../../utils/constants.js";
 
 export default function EmergencyManagementPage() {
+  const { user } = useAuth();
+  // System settings (night hours) are administrator-only in the API.
+  const canEditSettings = user?.role === ROLES.ADMINISTRATOR;
   const [activeTab, setActiveTab] = useState("categories"); // "categories" | "contacts" | "settings"
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState(null);
@@ -71,13 +72,18 @@ export default function EmergencyManagementPage() {
   const loadAll = async () => {
     setLoading(true);
     try {
-      const [catsRes, cntsRes, deptsRes, locsRes, settingsRes] = await Promise.all([
-        emergencyService.getCategories(false).catch(() => ({ data: [] })),
-        emergencyService.getContacts({ active_only: false }).catch(() => ({ data: [] })),
-        departmentService.list().catch(() => ({ data: [] })),
-        locationService.list().catch(() => ({ data: [] })),
-        settingsService.getAll().catch(() => ({ data: {} })),
-      ]);
+      const [catsRes, cntsRes, deptsRes, locsRes, settingsRes] =
+        await Promise.all([
+          emergencyService.getCategories(false).catch(() => ({ data: [] })),
+          emergencyService
+            .getContacts({ active_only: false })
+            .catch(() => ({ data: [] })),
+          departmentService.list().catch(() => ({ data: [] })),
+          locationService.list().catch(() => ({ data: [] })),
+          canEditSettings
+            ? settingsService.getAll().catch(() => ({ data: {} }))
+            : Promise.resolve({ data: {} }),
+        ]);
       setCategories(catsRes.data || []);
       setContacts(cntsRes.data || []);
       setDepartments(deptsRes.data || []);
@@ -87,15 +93,29 @@ export default function EmergencyManagementPage() {
       const allSettings = settingsRes.data || {};
       const secList = allSettings.Security || [];
       const genList = allSettings.General || [];
-      const sNameObj = secList.find((s) => s.setting_key === "campus_security_name");
-      const sPhoneObj = secList.find((s) => s.setting_key === "campus_security_phone");
-      const nStartObj = genList.find((s) => s.setting_key === "night_hours_start");
+      const sNameObj = secList.find(
+        (s) => s.setting_key === "campus_security_name",
+      );
+      const sPhoneObj = secList.find(
+        (s) => s.setting_key === "campus_security_phone",
+      );
+      const nStartObj = genList.find(
+        (s) => s.setting_key === "night_hours_start",
+      );
       const nEndObj = genList.find((s) => s.setting_key === "night_hours_end");
 
-      if (sNameObj) setSecurityName(sNameObj.setting_value || sNameObj.value || "Campus Security");
-      if (sPhoneObj) setSecurityPhone(sPhoneObj.setting_value || sPhoneObj.value || "+91 98765 43210");
-      if (nStartObj) setNightStart(nStartObj.setting_value || nStartObj.value || "20:00");
-      if (nEndObj) setNightEnd(nEndObj.setting_value || nEndObj.value || "08:00");
+      if (sNameObj)
+        setSecurityName(
+          sNameObj.setting_value || sNameObj.value || "Campus Security",
+        );
+      if (sPhoneObj)
+        setSecurityPhone(
+          sPhoneObj.setting_value || sPhoneObj.value || "+91 98765 43210",
+        );
+      if (nStartObj)
+        setNightStart(nStartObj.setting_value || nStartObj.value || "20:00");
+      if (nEndObj)
+        setNightEnd(nEndObj.setting_value || nEndObj.value || "08:00");
     } catch (err) {
       console.error("Error loading emergency settings:", err);
       setToast({ type: "danger", message: "Failed to load emergency data." });
@@ -145,17 +165,25 @@ export default function EmergencyManagementPage() {
       setShowCatModal(false);
       loadAll();
     } catch (err) {
-      setToast({ type: "danger", message: err?.response?.data?.detail || "Failed to save category." });
+      setToast({
+        type: "danger",
+        message: err?.response?.data?.detail || "Failed to save category.",
+      });
     }
   };
 
   const handleDeleteCategory = async (catId) => {
-    if (!window.confirm("Are you sure you want to delete this emergency category?")) return;
+    if (
+      !window.confirm(
+        "Are you sure you want to delete this emergency category?",
+      )
+    )
+      return;
     try {
       await emergencyService.deleteCategory(catId);
       setToast({ type: "success", message: "Category deleted." });
       loadAll();
-    } catch (err) {
+    } catch {
       setToast({ type: "danger", message: "Failed to delete category." });
     }
   };
@@ -201,7 +229,10 @@ export default function EmergencyManagementPage() {
 
     try {
       if (editingContact) {
-        await emergencyService.updateContact(editingContact.contact_id, payload);
+        await emergencyService.updateContact(
+          editingContact.contact_id,
+          payload,
+        );
         setToast({ type: "success", message: "Emergency contact updated." });
       } else {
         await emergencyService.createContact(payload);
@@ -210,17 +241,23 @@ export default function EmergencyManagementPage() {
       setShowContactModal(false);
       loadAll();
     } catch (err) {
-      setToast({ type: "danger", message: err?.response?.data?.detail || "Failed to save contact." });
+      setToast({
+        type: "danger",
+        message: err?.response?.data?.detail || "Failed to save contact.",
+      });
     }
   };
 
   const handleDeleteContact = async (cntId) => {
-    if (!window.confirm("Are you sure you want to delete this emergency contact?")) return;
+    if (
+      !window.confirm("Are you sure you want to delete this emergency contact?")
+    )
+      return;
     try {
       await emergencyService.deleteContact(cntId);
       setToast({ type: "success", message: "Contact deleted." });
       loadAll();
-    } catch (err) {
+    } catch {
       setToast({ type: "danger", message: "Failed to delete contact." });
     }
   };
@@ -232,16 +269,28 @@ export default function EmergencyManagementPage() {
     try {
       await settingsService.bulkUpdate({
         settings: [
-          { setting_key: "campus_security_name", setting_value: securityName.trim() },
-          { setting_key: "campus_security_phone", setting_value: securityPhone.trim() },
-          { setting_key: "night_hours_start", setting_value: nightStart.trim() },
+          {
+            setting_key: "campus_security_name",
+            setting_value: securityName.trim(),
+          },
+          {
+            setting_key: "campus_security_phone",
+            setting_value: securityPhone.trim(),
+          },
+          {
+            setting_key: "night_hours_start",
+            setting_value: nightStart.trim(),
+          },
           { setting_key: "night_hours_end", setting_value: nightEnd.trim() },
         ],
         reason: "Emergency settings update",
       });
-      setToast({ type: "success", message: "Emergency security & night hours settings saved." });
+      setToast({
+        type: "success",
+        message: "Emergency security & night hours settings saved.",
+      });
       loadAll();
-    } catch (err) {
+    } catch {
       setToast({ type: "danger", message: "Failed to save settings." });
     } finally {
       setSavingSettings(false);
@@ -270,7 +319,8 @@ export default function EmergencyManagementPage() {
             Emergency System Setup
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Configure emergency categories, prioritized staff phone lines, campus security desk, and night hour filters.
+            Configure emergency categories, prioritized staff phone lines,
+            campus security desk, and night hour filters.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -302,6 +352,7 @@ export default function EmergencyManagementPage() {
         >
           Staff Emergency Contacts ({contacts.length})
         </button>
+        {canEditSettings && (
         <button
           onClick={() => setActiveTab("settings")}
           className={`py-2.5 px-4 font-bold text-xs rounded-t-xl transition-colors border-b-2 whitespace-nowrap shrink-0 ${
@@ -312,6 +363,7 @@ export default function EmergencyManagementPage() {
         >
           Security & Night Hours
         </button>
+        )}
       </div>
 
       {/* Tab 1: Categories */}
@@ -349,22 +401,35 @@ export default function EmergencyManagementPage() {
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {categories.map((cat) => (
-                  <tr key={cat.category_id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
-                    <td className="py-3 px-3 font-semibold text-slate-400">{cat.sort_order}</td>
-                    <td className="py-3 px-3 font-bold text-slate-900 dark:text-slate-100">{cat.name}</td>
+                  <tr
+                    key={cat.category_id}
+                    className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30"
+                  >
+                    <td className="py-3 px-3 font-semibold text-slate-400">
+                      {cat.sort_order}
+                    </td>
+                    <td className="py-3 px-3 font-bold text-slate-900 dark:text-slate-100">
+                      {cat.name}
+                    </td>
                     <td className="py-3 px-3 text-slate-600 dark:text-slate-300">
                       {cat.department_name ? (
                         <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 font-semibold text-[11px]">
                           {cat.department_name}
                         </span>
                       ) : (
-                        <span className="text-slate-400 italic">None (Direct Hotline & Security Priority)</span>
+                        <span className="text-slate-400 italic">
+                          None (Direct Hotline & Security Priority)
+                        </span>
                       )}
                     </td>
                     <td className="py-3 px-3">
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        cat.is_active ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"
-                      }`}>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          cat.is_active
+                            ? "bg-emerald-100 text-emerald-800"
+                            : "bg-slate-100 text-slate-600"
+                        }`}
+                      >
                         {cat.is_active ? "Active" : "Inactive"}
                       </span>
                     </td>
@@ -399,7 +464,8 @@ export default function EmergencyManagementPage() {
                 Department Emergency Contacts
               </h2>
               <p className="text-xs text-slate-500">
-                Staff lines displayed when an emergency occurs. Ordered location-specific first, day/night filtered.
+                Staff lines displayed when an emergency occurs. Ordered
+                location-specific first, day/night filtered.
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -437,11 +503,22 @@ export default function EmergencyManagementPage() {
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {contacts.map((cnt) => (
-                  <tr key={cnt.contact_id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
-                    <td className="py-3 px-3 font-semibold text-slate-400">{cnt.sort_order}</td>
-                    <td className="py-3 px-3 font-bold text-slate-900 dark:text-slate-100">{cnt.name}</td>
-                    <td className="py-3 px-3 font-mono font-bold text-emerald-700 dark:text-emerald-400">{cnt.phone}</td>
-                    <td className="py-3 px-3 text-slate-600 dark:text-slate-300">{cnt.department_name || "All"}</td>
+                  <tr
+                    key={cnt.contact_id}
+                    className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30"
+                  >
+                    <td className="py-3 px-3 font-semibold text-slate-400">
+                      {cnt.sort_order}
+                    </td>
+                    <td className="py-3 px-3 font-bold text-slate-900 dark:text-slate-100">
+                      {cnt.name}
+                    </td>
+                    <td className="py-3 px-3 font-mono font-bold text-emerald-700 dark:text-emerald-400">
+                      {cnt.phone}
+                    </td>
+                    <td className="py-3 px-3 text-slate-600 dark:text-slate-300">
+                      {cnt.department_name || "All"}
+                    </td>
                     <td className="py-3 px-3 text-slate-600 dark:text-slate-300">
                       {cnt.location_name ? (
                         <span className="font-semibold text-rose-700 dark:text-rose-300">
@@ -489,7 +566,7 @@ export default function EmergencyManagementPage() {
       )}
 
       {/* Tab 3: Security & Night Hours Settings */}
-      {activeTab === "settings" && (
+      {canEditSettings && activeTab === "settings" && (
         <Card className="!p-5 space-y-4">
           <form onSubmit={handleSaveSettings} className="space-y-4 max-w-xl">
             <div>
@@ -498,7 +575,8 @@ export default function EmergencyManagementPage() {
                 Campus Security Desk Line
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Always included in emergency call lists right after Warden / Hotline.
+                Always included in emergency call lists right after Warden /
+                Hotline.
               </p>
             </div>
 
@@ -523,7 +601,8 @@ export default function EmergencyManagementPage() {
                 Night Hours Window
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Controls automatic filtering for Day-Only and Night-Only staff contacts.
+                Controls automatic filtering for Day-Only and Night-Only staff
+                contacts.
               </p>
             </div>
 
@@ -562,7 +641,11 @@ export default function EmergencyManagementPage() {
         <Modal
           isOpen={showCatModal}
           onClose={() => setShowCatModal(false)}
-          title={editingCategory ? "Edit Emergency Category" : "Add Emergency Category"}
+          title={
+            editingCategory
+              ? "Edit Emergency Category"
+              : "Add Emergency Category"
+          }
         >
           <form onSubmit={handleSaveCategory} className="space-y-4">
             <Input
@@ -578,8 +661,14 @@ export default function EmergencyManagementPage() {
               value={catDeptId}
               onChange={(e) => setCatDeptId(e.target.value)}
               options={[
-                { value: "", label: "None (Direct Hotline 112 / Campus Security Priority)" },
-                ...departments.map((d) => ({ value: d.department_id, label: d.name })),
+                {
+                  value: "",
+                  label: "None (Direct Hotline 112 / Campus Security Priority)",
+                },
+                ...departments.map((d) => ({
+                  value: d.department_id,
+                  label: d.name,
+                })),
               ]}
             />
 
@@ -601,10 +690,20 @@ export default function EmergencyManagementPage() {
             </label>
 
             <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
-              <Button type="button" variant="outline" size="sm" onClick={() => setShowCatModal(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setShowCatModal(false)}
+              >
                 Cancel
               </Button>
-              <Button type="submit" variant="primary" size="sm" className="bg-rose-600 hover:bg-rose-700">
+              <Button
+                type="submit"
+                variant="primary"
+                size="sm"
+                className="bg-rose-600 hover:bg-rose-700"
+              >
                 Save Category
               </Button>
             </div>
@@ -617,7 +716,9 @@ export default function EmergencyManagementPage() {
         <Modal
           isOpen={showContactModal}
           onClose={() => setShowContactModal(false)}
-          title={editingContact ? "Edit Emergency Contact" : "Add Emergency Contact"}
+          title={
+            editingContact ? "Edit Emergency Contact" : "Add Emergency Contact"
+          }
         >
           <form onSubmit={handleSaveContact} className="space-y-4">
             <Input
@@ -642,7 +743,10 @@ export default function EmergencyManagementPage() {
               onChange={(e) => setCntDeptId(e.target.value)}
               options={[
                 { value: "", label: "All Departments" },
-                ...departments.map((d) => ({ value: d.department_id, label: d.name })),
+                ...departments.map((d) => ({
+                  value: d.department_id,
+                  label: d.name,
+                })),
               ]}
             />
 
@@ -652,7 +756,10 @@ export default function EmergencyManagementPage() {
               onChange={(e) => setCntLocId(e.target.value)}
               options={[
                 { value: "", label: "All Locations (Department-wide)" },
-                ...locations.map((l) => ({ value: l.location_id, label: l.name })),
+                ...locations.map((l) => ({
+                  value: l.location_id,
+                  label: l.name,
+                })),
               ]}
             />
 
@@ -663,7 +770,10 @@ export default function EmergencyManagementPage() {
               options={[
                 { value: "all", label: "24/7 (Shown Day and Night)" },
                 { value: "day", label: "Day Shift Only (Hidden during night)" },
-                { value: "night", label: "Night Shift Only (Hidden during day)" },
+                {
+                  value: "night",
+                  label: "Night Shift Only (Hidden during day)",
+                },
               ]}
             />
 
@@ -685,10 +795,20 @@ export default function EmergencyManagementPage() {
             </label>
 
             <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
-              <Button type="button" variant="outline" size="sm" onClick={() => setShowContactModal(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setShowContactModal(false)}
+              >
                 Cancel
               </Button>
-              <Button type="submit" variant="primary" size="sm" className="bg-rose-600 hover:bg-rose-700">
+              <Button
+                type="submit"
+                variant="primary"
+                size="sm"
+                className="bg-rose-600 hover:bg-rose-700"
+              >
                 Save Contact
               </Button>
             </div>
@@ -703,7 +823,10 @@ export default function EmergencyManagementPage() {
         type="emergency_contacts"
         onSuccess={() => {
           loadAll();
-          setToast({ type: "success", message: "Emergency contacts imported successfully." });
+          setToast({
+            type: "success",
+            message: "Emergency contacts imported successfully.",
+          });
         }}
       />
     </div>
