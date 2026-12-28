@@ -1,0 +1,12 @@
+# Test-only packages for the backend test suite (CI installs this file).
+# Run from Backend/ on Python 3.11 (the deploy version): pip install -r requirements-dev.txt
+-r requirements.txt
+pytest==9.0.3
+pytest-asyncio==1.5.0
+anyio==4.16.0
+httpx==0.29.0
+requests==2.34.2
+websocket-client==1.9.2
+# tests/test_analytics_fixes.py builds the synthetic warehouse with analytics/scripts/generate_synthetic_campus_data.py
+pandas==3.1.0
+numpy==2.4.4
