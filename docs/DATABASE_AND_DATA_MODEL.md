@@ -1,16 +1,19 @@
-# Campus Pulse — Database Architecture, Schema Specification & Data Model
+# CampusPulse database
 
-> **Document Type:** Core Database Specification & Entity-Relationship Reference  
-> **Status:** Verified against `Backend/storage/campus_pulse.db` and SQLite System Catalogs  
-> **Repository:** Campus Pulse (`CampusPulse_co`)  
+The main tables, what they hold, and how data is kept or deleted. Checked against both SQLite and PostgreSQL 16.
 
 ---
 
-## 1. Persistence Architecture & Engine Selection
+## 1. Which database
 
-Campus Pulse utilizes **SQLite 3** as its active persistence engine. The runtime database file is located at `Backend/storage/campus_pulse.db`.
+CampusPulse runs on PostgreSQL or SQLite. One setting decides which:
 
-Active runtime schema comprises ~39 production tables and active indexes. Speculative enterprise tables (~135 unused tables from earlier architecture drafts) are no longer created. `Backend/scripts/drop_unused_tables.py` removes them from older databases.
+- `DATABASE_URL=postgresql://...` is set: PostgreSQL. Each college gets its own schema (`campus_pulse`, `platform`, `institutes__<id>`).
+- `DATABASE_URL` is not set: SQLite files. The main one is `Backend/storage/campus_pulse.db`, plus one file per college.
+
+All queries go through `Backend/storage/db_engine.py`. On SQLite it hands back a normal connection. On PostgreSQL it hands back a connection that takes the same SQLite-style queries and converts them (for example `?` to `%s`, and `INSERT OR IGNORE` to `ON CONFLICT DO NOTHING`). So the rest of the code doesn't need to know which database is running.
+
+The app uses about 39 tables. About 135 unused tables from early drafts were removed.
 
 ```mermaid
 erDiagram
@@ -41,9 +44,9 @@ erDiagram
 
 ---
 
-### Database Configuration & Pragma Directives
+### SQLite settings
 
-The database operates under strict performance and integrity directives initialized on every connection in `Backend/services/auth_service.py` and `Backend/services/complaint_service.py`:
+Every SQLite connection turns on these settings:
 
 ```sql
 PRAGMA journal_mode = WAL;          -- Write-Ahead Logging for concurrent reader execution
@@ -52,17 +55,17 @@ PRAGMA synchronous = NORMAL;        -- Balances durability with disk write laten
 PRAGMA busy_timeout = 5000;         -- 5-second retry timeout for busy lock acquisition
 ```
 
-### Transaction Management & Concurrency Control
-- **Connection Isolation:** Python's standard `sqlite3` context manager (`with self._connect() as conn:`) automatically wraps multi-statement operations in `BEGIN IMMEDIATE` transactions.
-- **Rollback Guarantee:** Any unhandled exception triggers an immediate `conn.rollback()`, ensuring no partial records or corrupted foreign keys remain.
-- **Row Mapping:** All queries set `conn.row_factory = sqlite3.Row`, allowing dict-like column access by name while preserving tuple indexing speed.
+### Saving changes
+- `with self._connect() as conn:` saves the changes if the block works, and undoes them if it fails. This is the same on both databases.
+- On PostgreSQL, foreign keys are checked at the end of a save, so a bulk save can briefly break a link and still finish cleanly.
+- Rows can be read by column name (`row["email"]`) or by position (`row[0]`) on both databases.
 
 ---
 
-## 2. Core Relational Schema Specification
+## 2. Tables
 
 ### 2.1 Table: `users`
-Central user registry for all campus actors.
+Everyone who can log in.
 
 | Column | Type | Nullable | Default | Constraints & Description |
 | :--- | :--- | :--- | :--- | :--- |
@@ -84,7 +87,7 @@ Central user registry for all campus actors.
 ---
 
 ### 2.2 Table: `student_profiles`
-Student academic attributes and hostel residency scoping.
+Extra details for students, including their hostel.
 
 | Column | Type | Nullable | Default | Constraints & Description |
 | :--- | :--- | :--- | :--- | :--- |
@@ -99,7 +102,7 @@ Student academic attributes and hostel residency scoping.
 ---
 
 ### 2.3 Table: `staff_profiles`
-Operational role details for administrators, app managers, wardens, and coordinators.
+Extra details for staff: admins, managers, wardens and coordinators.
 
 | Column | Type | Nullable | Default | Constraints & Description |
 | :--- | :--- | :--- | :--- | :--- |
@@ -112,7 +115,7 @@ Operational role details for administrators, app managers, wardens, and coordina
 ---
 
 ### 2.4 Table: `locations`
-Physical campus facilities and buildings.
+Buildings and places on campus.
 
 | Column | Type | Nullable | Default | Constraints & Description |
 | :--- | :--- | :--- | :--- | :--- |
@@ -127,7 +130,7 @@ Physical campus facilities and buildings.
 ---
 
 ### 2.5 Table: `departments`
-Functional service divisions responsible for resolving issues.
+The teams that fix problems (electrical, plumbing and so on).
 
 | Column | Type | Nullable | Default | Constraints & Description |
 | :--- | :--- | :--- | :--- | :--- |
@@ -140,7 +143,7 @@ Functional service divisions responsible for resolving issues.
 ---
 
 ### 2.6 Table: `coordinator_assignments`
-Mapping table assigning departmental coordinators to specific locations.
+Which coordinator looks after which department at which place.
 
 | Column | Type | Nullable | Default | Constraints & Description |
 | :--- | :--- | :--- | :--- | :--- |
@@ -154,7 +157,7 @@ Mapping table assigning departmental coordinators to specific locations.
 ---
 
 ### 2.7 Table: `complaints`
-Central grievance lifecycle entity.
+The complaints themselves, from raised to closed.
 
 | Column | Type | Nullable | Default | Constraints & Description |
 | :--- | :--- | :--- | :--- | :--- |
@@ -187,7 +190,7 @@ Central grievance lifecycle entity.
 ---
 
 ### 2.8 Table: `user_sessions`
-Active opaque session token registry.
+Logged-in sessions. Only a hash of each token is stored.
 
 | Column | Type | Nullable | Default | Constraints & Description |
 | :--- | :--- | :--- | :--- | :--- |
@@ -200,7 +203,7 @@ Active opaque session token registry.
 ---
 
 ### 2.9 Table: `notifications`
-In-app notification records.
+Notifications shown inside the app.
 
 | Column | Type | Nullable | Default | Constraints & Description |
 | :--- | :--- | :--- | :--- | :--- |
@@ -216,7 +219,7 @@ In-app notification records.
 ---
 
 ### 2.10 Table: `announcements`
-Campus circulars and emergency broadcast bulletins.
+Notices and emergency messages for the campus.
 
 | Column | Type | Nullable | Default | Constraints & Description |
 | :--- | :--- | :--- | :--- | :--- |
@@ -237,7 +240,7 @@ Campus circulars and emergency broadcast bulletins.
 ---
 
 ### 2.11 Table: `audit_logs`
-Immutable audit trail for governance, compliance, and security tracking.
+A record of important actions. Rows can be added but never changed or deleted.
 
 | Column | Type | Nullable | Default | Constraints & Description |
 | :--- | :--- | :--- | :--- | :--- |
@@ -253,7 +256,7 @@ Immutable audit trail for governance, compliance, and security tracking.
 ---
 
 ### 2.12 Table: `coordinator_departments`
-Many-to-many mapping allowing a single coordinator to cover multiple departments.
+Lets one coordinator cover more than one department.
 
 | Column | Type | Nullable | Default | Constraints & Description |
 | :--- | :--- | :--- | :--- | :--- |
@@ -266,7 +269,7 @@ Many-to-many mapping allowing a single coordinator to cover multiple departments
 ---
 
 ### 2.13 Table: `coordinator_locations`
-Many-to-many mapping allowing a single coordinator to cover multiple campus locations.
+Lets one coordinator cover more than one place.
 
 | Column | Type | Nullable | Default | Constraints & Description |
 | :--- | :--- | :--- | :--- | :--- |
@@ -279,7 +282,7 @@ Many-to-many mapping allowing a single coordinator to cover multiple campus loca
 ---
 
 ### 2.14 Table: `push_subscriptions`
-Stores Web Push (VAPID) subscription endpoints and crypto keys for browser push notifications.
+Browser push notification sign-ups.
 
 | Column | Type | Nullable | Default | Constraints & Description |
 | :--- | :--- | :--- | :--- | :--- |
@@ -294,7 +297,7 @@ Stores Web Push (VAPID) subscription endpoints and crypto keys for browser push 
 ---
 
 ### 2.15 Table: `scheduler_lock`
-Lease locking mechanism preventing concurrent scheduler task executions across processes.
+Makes sure only one server runs the scheduled jobs at a time.
 
 | Column | Type | Nullable | Default | Constraints & Description |
 | :--- | :--- | :--- | :--- | :--- |
@@ -306,7 +309,7 @@ Lease locking mechanism preventing concurrent scheduler task executions across p
 ---
 
 ### 2.16 Table: `safety_reports` & `safety_report_identity`
-Confidential student safety reporting and controlled identity disclosure storage.
+Safety reports from students. The reporter's name is stored separately and shown only when allowed.
 
 **`safety_reports`:**
 | Column | Type | Nullable | Default | Constraints & Description |
@@ -333,16 +336,16 @@ Confidential student safety reporting and controlled identity disclosure storage
 
 ---
 
-## 3. Data Lifecycle & Deletion Policies
+## 3. Keeping and deleting data
 
-1. **Soft Deletion vs Physical Deletion:**
-   - **Users:** Soft-deleted via `users.status = 'Inactive'`, `users.active = 0`, and `users.is_deleted = 1`. Physical deletion is strictly prohibited for accounts with complaint, comment, or audit history to maintain institutional integrity.
-   - **Complaints:** Terminal states are `'Closed'` and `'Rejected'`. Complaints are retained permanently for institutional reporting and pattern analysis.
-   - **Sessions:** Physically deleted upon logout or purged by background scheduler upon expiry.
-   - **Notifications:** Marked read or cleared per user; retained in historical activity tables.
-2. **Referential Integrity & Cascades:**
-   - Deleting a user cascade-deletes profile details (`student_profiles`, `staff_profiles`) and session tokens (`user_sessions`).
-   - Foreign key constraints prevent deleting locations or departments that have active complaint records attached.
-3. **Database Backup Strategy:**
-   - Backups are captured using SQLite Online Backup API into `Backend/storage/backups/`.
-   - Point-in-time snapshots preserve complete database state without requiring server downtime.
+1. **What gets deleted:**
+   - **Users** are only marked as deleted (`is_deleted = 1`, `active = 0`). Users who have complaints, comments or audit history are never really removed.
+   - **Complaints** end as `Closed` or `Rejected`, and are kept for reports.
+   - **Sessions** are deleted at logout, or by a scheduled job when they expire.
+   - **Notifications** are marked read or cleared by each user.
+2. **Linked data:**
+   - Deleting a user also deletes their profile and sessions.
+   - A place or department that still has complaints can't be deleted.
+3. **Backups:**
+   - A backup is always a single SQLite file in `Backend/storage/backups/`, even when the app runs on PostgreSQL.
+   - Backups are taken while the app keeps running.

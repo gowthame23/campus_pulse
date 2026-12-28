@@ -1,33 +1,30 @@
-# Campus Pulse — Consolidated REST API Reference & Permissions Inventory
+# CampusPulse API
 
-> **Document Type:** Complete REST API Specification & Endpoint Directory  
-> **Status:** Verified against FastAPI Route Registry (318 Endpoints: 312 application endpoints across 26 routers + 2 WebSockets + 4 OpenAPI/docs routes)  
-> **Repository:** Campus Pulse (`CampusPulse_co`)  
+Every endpoint, and which roles can use it. Checked against the app's route list (22 routers and 2 WebSockets).
 
 ---
 
-## 1. API Architecture & Standards
+## 1. Basics
 
 - **Base URL:** `http://127.0.0.1:8000` (Direct) or `/api` (Reverse Proxy)
-- **Protocol:** HTTP/1.1 with TLS / HTTPS support; WebSockets on `/ws`
-- **Data Interchange:** `application/json` (REST endpoints); `multipart/form-data` (file uploads)
-- **Authentication Scheme:** `Authorization: Bearer <session_token>` header
-- **Error Standard:** Standard FastAPI JSON payload (`{"detail": ...}`):
+- **Live updates:** WebSockets on `/ws`
+- **Format:** JSON, plus `multipart/form-data` for file uploads
+- **Login:** send `Authorization: Bearer <session_token>`
+- **Errors** look like this:
   ```json
   {
     "detail": "Error description string or validation error array"
   }
   ```
-  *(Note: Standard FastAPI JSON payload format with HTTP status codes; not RFC 7807 problem details)*
 
 ---
 
-## 2. API Endpoints Catalog by Module
+## 2. Endpoints
 
 ---
 
-### Module 1: Authentication & Account Management (`/auth`)
-*Router file:* [`Backend/api/routers/auth.py`](../Backend/api/routers/auth.py)
+### Login and accounts (`/auth`)
+Code: [`Backend/api/routers/auth.py`](../Backend/api/routers/auth.py)
 
 | Method | Endpoint | Description | Roles | Auth Required | Request Body / Params | Status Codes |
 | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
@@ -43,8 +40,8 @@
 
 ---
 
-### Module 2: User & Roster Management (`/users`)
-*Router file:* [`Backend/api/routers/users.py`](../Backend/api/routers/users.py)
+### Users (`/users`)
+Code: [`Backend/api/routers/users.py`](../Backend/api/routers/users.py)
 
 | Method | Endpoint | Description | Roles | Auth Required | Request Body / Params | Status Codes |
 | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
@@ -59,8 +56,8 @@
 
 ---
 
-### Module 3: Facility & Location Management (`/locations`)
-*Router file:* [`Backend/api/routers/locations.py`](../Backend/api/routers/locations.py)
+### Places (`/locations`)
+Code: [`Backend/api/routers/locations.py`](../Backend/api/routers/locations.py)
 
 | Method | Endpoint | Description | Roles | Auth Required | Request Body / Params | Status Codes |
 | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
@@ -72,8 +69,8 @@
 
 ---
 
-### Module 4: Department Management (`/departments`)
-*Router file:* [`Backend/api/routers/departments.py`](../Backend/api/routers/departments.py)
+### Departments (`/departments`)
+Code: [`Backend/api/routers/departments.py`](../Backend/api/routers/departments.py)
 
 | Method | Endpoint | Description | Roles | Auth Required | Request Body / Params | Status Codes |
 | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
@@ -85,8 +82,8 @@
 
 ---
 
-### Module 5: Complaint Operations (`/complaints`)
-*Router file:* [`Backend/api/routers/complaints.py`](../Backend/api/routers/complaints.py)
+### Complaints (`/complaints`)
+Code: [`Backend/api/routers/complaints.py`](../Backend/api/routers/complaints.py)
 
 | Method | Endpoint | Description | Roles | Auth Required | Request Body / Params | Status Codes |
 | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
@@ -106,8 +103,8 @@
 
 ---
 
-### Module 6: Campus Announcements & Notices (`/announcements`)
-*Router file:* [`Backend/api/routers/announcements.py`](../Backend/api/routers/announcements.py)
+### Notices (`/announcements`)
+Code: [`Backend/api/routers/announcements.py`](../Backend/api/routers/announcements.py)
 
 | Method | Endpoint | Description | Roles | Auth Required | Request Body / Params | Status Codes |
 | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
@@ -123,8 +120,8 @@
 
 ---
 
-### Module 7: Lost & Found Service (`/lost-found`)
-*Router file:* [`Backend/api/routers/lost_found.py`](../Backend/api/routers/lost_found.py)
+### Lost and found (`/lost-found`)
+Code: [`Backend/api/routers/lost_found.py`](../Backend/api/routers/lost_found.py)
 
 | Method | Endpoint | Description | Roles | Auth Required | Request Body / Params | Status Codes |
 | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
@@ -137,8 +134,8 @@
 
 ---
 
-### Module 8: Notifications & WebSockets (`/notifications`, `/ws`)
-*Router file:* [`Backend/api/routers/notifications.py`](../Backend/api/routers/notifications.py)
+### Notifications (`/notifications`, `/ws`)
+Code: [`Backend/api/routers/notifications.py`](../Backend/api/routers/notifications.py)
 
 | Method | Endpoint | Description | Roles | Auth Required | Request Body / Params | Status Codes |
 | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
@@ -154,13 +151,13 @@
 
 ---
 
-### Module 9: System Governance & Maintenance (`/audit`, `/backups`, `/settings`)
+### Audit log, backups and settings (`/audit`, `/backups`, `/settings`)
 
 | Method | Endpoint | Description | Roles | Auth Required | Request Body / Params | Status Codes |
 | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
 | `GET` | `/audit` | Lists immutable audit log entries | Admin, Manager | Yes | `?action=&entity_type=&limit=` | 200, 403 |
 | `GET` | `/backups` | Lists database backups on disk | Admin, Manager | Yes | None | 200, 403 |
-| `POST` | `/backups` | Triggers immediate SQLite online backup | Admin, Manager | Yes | None | 201, 500 |
+| `POST` | `/backups` | Takes an immediate backup (portable SQLite file) | Admin, Manager | Yes | None | 201, 500 |
 | `POST` | `/backups/{id}/restore`| Schedules offline restore marker (`restore_pending.json`) | Admin | Yes | Path: `id` | 200, 403, 500 |
 | `GET` | `/superadmin/backups/pending-restore`| Checks if offline restore marker is pending | Admin, Super Admin | Yes | None | 200, 403 |
 | `GET` | `/settings` | Retrieves system configuration keys | Admin | Yes | None | 200, 403 |
@@ -168,21 +165,21 @@
 
 ---
 
-### Module 10: Multi-Tenant Platform Operations (`/platform`, `/superadmin`)
-*Router file:* [`Backend/api/routers/platform.py`](../Backend/api/routers/platform.py)  
-*(Note: Campus Pulse operates as a self-contained single-institution deployment per SQLite database. Platform endpoints provide optional multi-campus registration scaffolding)*
+### Colleges and super admin (`/platform`, `/superadmin`)
+Code: [`Backend/api/routers/platform.py`](../Backend/api/routers/platform.py)  
+Each college has its own database (a SQLite file or a PostgreSQL schema). These endpoints add and manage colleges.
 
 | Method | Endpoint | Description | Roles | Auth Required | Request Body / Params | Status Codes |
 | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
 | `GET` | `/superadmin/institutions` | Lists all campus tenant institutions | Super Admin | Yes | None | 200, 403 |
 | `POST` | `/superadmin/institutions` | Registers new university institution | Super Admin | Yes | `InstitutionCreateRequest(...)` | 201, 400, 403 |
-| `GET` | `/superadmin/health` | Comprehensive cluster health status | Super Admin | Yes | None | 200, 403 |
+| `GET` | `/superadmin/health` | Health of all colleges | Super Admin | Yes | None | 200, 403 |
 | `GET` | `/superadmin/support` | Global cross-institution support tickets | Super Admin | Yes | None | 200, 403 |
 
 ---
 
-### Module 11: Confidential Safety Reports (`/safety-reports`)
-*Router file:* [`Backend/api/routers/safety_reports.py`](../Backend/api/routers/safety_reports.py)
+### Safety reports (`/safety-reports`)
+Code: [`Backend/api/routers/safety_reports.py`](../Backend/api/routers/safety_reports.py)
 
 | Method | Endpoint | Description | Roles | Auth Required | Request Body / Params | Status Codes |
 | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
@@ -195,13 +192,13 @@
 
 ---
 
-### Module 12: Employee Work Assignments & Multi-Department Coordination (`/users`, `/teams`)
+### Staff assignments and teams (`/users`, `/teams`)
 
 | Method | Endpoint | Description | Roles | Auth Required | Request Body / Params | Status Codes |
 | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
 | `PUT` | `/users/{user_id}/employee-work-assignments` | Updates employee's department and location assignments | Admin, Manager | Yes | `{"department_ids": [...], "location_ids": [...]}` | 200, 400, 403 |
 | `PUT` | `/users/{user_id}/responsibility-and-role` | Updates employee role and coordinator responsibilities | Admin, Manager | Yes | `{"role": "...", "coordinator_responsibilities": [...]}` | 200, 400, 403 |
-| `POST` | `/users/import` | Bulk user import supporting form-data and query parameters with aliasing | Admin, Manager | Yes | `UploadFile`, `program`/`default_program`, etc. | 200, 400, 403 |
+| `POST` | `/users/import` | Batch user import supporting form-data and query parameters with aliasing | Admin, Manager | Yes | `UploadFile` (CSV/XLSX) | 200, 400, 403 |
 | `GET` | `/teams` | Lists departmental maintenance teams | Admin, Manager | Yes | `?department_id=` | 200, 401, 403 |
 | `POST` | `/teams/{team_id}/members` | Adds member to maintenance team | Admin, Manager | Yes | `{"user_id": "..."}` | 200, 400, 403 |
 
