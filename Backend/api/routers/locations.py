@@ -47,13 +47,19 @@ def list_locations(
     role = (current_user.role or "").lower()
     if role == AppManager.ROLE.lower():
         locs = [
-            l for l in locs
-            if location_service.auth_service.is_app_manager_assigned(current_user.user_id, l.location_id)
+            l
+            for l in locs
+            if location_service.auth_service.is_app_manager_assigned(
+                current_user.user_id, l.location_id
+            )
         ]
     elif role == "location_in_charge":
         locs = [
-            l for l in locs
-            if location_service.auth_service.is_warden_assigned(current_user.user_id, l.location_id)
+            l
+            for l in locs
+            if location_service.auth_service.is_warden_assigned(
+                current_user.user_id, l.location_id
+            )
         ]
     elif role == "coordinator":
         # is_coordinator_assigned() checks one specific (location, department)
@@ -64,7 +70,8 @@ def list_locations(
             coordinator_id=current_user.user_id
         )
         locs = [
-            l for l in locs
+            l
+            for l in locs
             if any(
                 location_service.auth_service.is_coordinator_assigned(
                     current_user.user_id, l.location_id, asgn["department_id"]
@@ -83,7 +90,9 @@ def list_locations(
             if app_managers is None:
                 app_managers = auth_service.list_users(role="app_manager")
             for mgr in app_managers:
-                if auth_service._manager_covers_location(mgr, loc.location_id, loc.name):
+                if auth_service._manager_covers_location(
+                    mgr, loc.location_id, loc.name
+                ):
                     mgr_id = mgr.user_id
                     break
         d["app_manager_id"] = mgr_id
@@ -101,6 +110,7 @@ def list_location_types(
     groups = location_service.list_location_types(
         include_archived=include_archived, user_role=current_user.role
     )
+
     def _enrich_loc(loc, auth_service):
         d = model_to_dict(loc)
         d["app_manager_id"] = auth_service.get_location_app_manager_id(loc.location_id)
@@ -111,7 +121,9 @@ def list_location_types(
             "type_id": g.get("type_id"),
             "type_name": g["type_name"],
             "description": g.get("description"),
-            "locations": [_enrich_loc(l, location_service.auth_service) for l in g["locations"]],
+            "locations": [
+                _enrich_loc(l, location_service.auth_service) for l in g["locations"]
+            ],
         }
         for g in groups
     ]
@@ -132,7 +144,10 @@ def create_location_type(
             for dept_item in payload.departments:
                 try:
                     department_service.create_department(
-                        dept_item.name, dept_item.sla_days, dept_item.complaint_types, location_id=payload.name
+                        dept_item.name,
+                        dept_item.sla_days,
+                        dept_item.complaint_types,
+                        location_id=payload.name,
                     )
                 except Exception:
                     pass
@@ -147,7 +162,11 @@ def create_location_type(
 
 @router.get("/frequent-spots")
 def get_frequent_spots(
-    current_user=Depends(require_roles(Administrator.ROLE, AppManager.ROLE, "location_in_charge", "warden")),
+    current_user=Depends(
+        require_roles(
+            Administrator.ROLE, AppManager.ROLE, "location_in_charge", "warden"
+        )
+    ),
     complaint_service=Depends(get_complaint_service),
     location_service=Depends(get_location_service),
 ):
@@ -165,7 +184,9 @@ def get_frequent_spots(
     with db.get_connection() as conn:
         rows = conn.execute(query).fetchall()
 
-    locations = {l.location_id: l for l in location_service.list_locations(include_archived=True)}
+    locations = {
+        l.location_id: l for l in location_service.list_locations(include_archived=True)
+    }
     location_names = {l.name.lower() for l in locations.values()}
 
     results = []
@@ -176,12 +197,14 @@ def get_frequent_spots(
         if spot.lower() in location_names:
             continue
         loc = locations.get(loc_id)
-        results.append({
-            "location_id": loc_id,
-            "location_name": loc.name if loc else loc_id,
-            "exact_spot": spot,
-            "count": cnt,
-        })
+        results.append(
+            {
+                "location_id": loc_id,
+                "location_name": loc.name if loc else loc_id,
+                "exact_spot": spot,
+                "count": cnt,
+            }
+        )
     return results
 
 
@@ -196,7 +219,9 @@ def create_location_from_spot(
     """One-tap creates a child location inheriting parent's warden and coordinator mappings."""
     parent = location_service.get_location(payload.location_id)
     if not parent:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Parent location not found.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Parent location not found."
+        )
 
     child_name = payload.child_name or f"{parent.name} - {payload.exact_spot.strip()}"
     new_loc = location_service.create_location(
@@ -212,7 +237,9 @@ def create_location_from_spot(
             pass
 
     # Inherit parent's coordinator mappings
-    parent_assignments = auth_service.list_coordinator_assignments(location_id=parent.location_id)
+    parent_assignments = auth_service.list_coordinator_assignments(
+        location_id=parent.location_id
+    )
     for pa in parent_assignments:
         if pa.get("is_active", 1):
             try:
@@ -228,7 +255,11 @@ def create_location_from_spot(
         current_user.user_id,
         "Create Location From Frequent Spot",
         new_loc.location_id,
-        new_value={"parent_id": parent.location_id, "exact_spot": payload.exact_spot, "name": child_name},
+        new_value={
+            "parent_id": parent.location_id,
+            "exact_spot": payload.exact_spot,
+            "name": child_name,
+        },
     )
 
     return model_to_dict(location_service.get_location(new_loc.location_id))
@@ -242,13 +273,17 @@ def get_location(
 ):
     role = (current_user.role or "").lower()
     if role == AppManager.ROLE.lower():
-        if not location_service.auth_service.is_app_manager_assigned(current_user.user_id, location_id):
+        if not location_service.auth_service.is_app_manager_assigned(
+            current_user.user_id, location_id
+        ):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="App Manager cannot access locations outside assigned scope.",
             )
     elif role == "location_in_charge":
-        if not location_service.auth_service.is_warden_assigned(current_user.user_id, location_id):
+        if not location_service.auth_service.is_warden_assigned(
+            current_user.user_id, location_id
+        ):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Warden cannot access unassigned locations.",
@@ -273,7 +308,9 @@ def get_location(
         d = location_service.enrich_location_dict(location)
         mgr_id = getattr(location, "app_manager_id", None)
         if not mgr_id:
-            mgr_id = location_service.auth_service.get_location_app_manager_id(location.location_id)
+            mgr_id = location_service.auth_service.get_location_app_manager_id(
+                location.location_id
+            )
         d["app_manager_id"] = mgr_id
         return d
     except ValueError as error:
@@ -304,7 +341,10 @@ def create_location(
             for dept_item in payload.departments:
                 try:
                     department_service.create_department(
-                        dept_item.name, dept_item.sla_days, dept_item.complaint_types, location_id=location.location_id
+                        dept_item.name,
+                        dept_item.sla_days,
+                        dept_item.complaint_types,
+                        location_id=location.location_id,
                     )
                 except Exception:
                     pass
@@ -472,7 +512,9 @@ def update_location(
         old_value = loc.to_dict()
 
         if (current_user.role or "").lower() == AppManager.ROLE.lower():
-            if not location_service.auth_service.is_app_manager_assigned(current_user.user_id, location_id):
+            if not location_service.auth_service.is_app_manager_assigned(
+                current_user.user_id, location_id
+            ):
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
                     detail="App Manager cannot update locations outside assigned scope.",
@@ -482,13 +524,19 @@ def update_location(
         # If location was archived by an Administrator, only an Administrator can restore it.
         if payload.archived is False and loc.archived:
             archived_by_role = (getattr(loc, "archived_by_role", None) or "").lower()
-            if archived_by_role == Administrator.ROLE.lower() and (current_user.role or "").lower() != Administrator.ROLE.lower():
+            if (
+                archived_by_role == Administrator.ROLE.lower()
+                and (current_user.role or "").lower() != Administrator.ROLE.lower()
+            ):
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
                     detail="Only an Admin can restore a location archived by an Admin.",
                 )
 
-        if payload.app_manager_id is not None and (current_user.role or "").lower() != Administrator.ROLE.lower():
+        if (
+            payload.app_manager_id is not None
+            and (current_user.role or "").lower() != Administrator.ROLE.lower()
+        ):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Only an Admin can assign or unassign an App Manager.",

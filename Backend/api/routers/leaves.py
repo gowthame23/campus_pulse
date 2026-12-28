@@ -59,7 +59,9 @@ def get_my_leaves(
     team_service: TeamService = Depends(get_team_service),
 ):
     """Returns leaves for current user."""
-    return team_service.get_user_leaves(user_id=current_user.user_id, active_only=active_only)
+    return team_service.get_user_leaves(
+        user_id=current_user.user_id, active_only=active_only
+    )
 
 
 @router.get("", response_model=List[Dict[str, Any]])
@@ -94,4 +96,3 @@ def cancel_leave(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(pe))
     except ValueError as ve:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(ve))
-

@@ -1,10 +1,13 @@
+from storage import db_engine
 import os
 import re
 from pathlib import Path
+
 # Ensure environment variables from Backend/.env are loaded immediately if dotenv is available
 try:
     from dotenv import load_dotenv
-    _env_path = Path(__file__).resolve().parent.parent / '.env'
+
+    _env_path = Path(__file__).resolve().parent.parent / ".env"
     if _env_path.exists():
         load_dotenv(dotenv_path=_env_path)
     else:
@@ -35,6 +38,7 @@ async def lifespan(app: FastAPI):
     global scheduler
     # 0. Check and apply pending safe database restore before opening DB connections
     from services.backup_service import apply_pending_restore
+
     apply_pending_restore()
 
     # Register the running event loop so WebSocket pushes triggered from
@@ -72,6 +76,9 @@ if env_type == "production" and reload_env in ("true", "1", "yes"):
         "Auto-reload in production is unsafe."
     )
 
+# Local and private-LAN dev servers (any port). Only used outside production.
+_DEV_ORIGIN_REGEX = r"^http://(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|192\.168\.\d+\.\d+)(:\d+)?$"
+
 cors_origins = [o.strip() for o in (cors_env or "").split(",") if o.strip()]
 if not cors_origins:
     cors_origins = [
@@ -93,11 +100,23 @@ app.add_middleware(
     # back once already to work around an email-delivery bug that had
     # nothing to do with CORS -- if a new preview/production domain needs
     # access, add it to CORS_ORIGINS by name instead of widening this regex.)
-    allow_origin_regex=r"^http://(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|192\.168\.\d+\.\d+)(:\d+)?$",
+    # Production: no private-network origins. Anyone on the same network (e.g.
+    # campus Wi-Fi) could otherwise host a page on a 10.x / 192.168.x address
+    # and make credentialed requests with a visitor's session.
+    allow_origin_regex=None if env_type == "production" else _DEV_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS", "HEAD"],
-    allow_headers=["Authorization", "Content-Type", "Accept", "X-Institute-ID", "X-Tenant-ID", "X-Requested-With", "Origin"],
+    allow_headers=[
+        "Authorization",
+        "Content-Type",
+        "Accept",
+        "X-Institute-ID",
+        "X-Tenant-ID",
+        "X-Requested-With",
+        "Origin",
+    ],
 )
+
 
 @app.middleware("http")
 async def security_headers_middleware(request: Request, call_next):
@@ -116,16 +135,24 @@ async def security_headers_middleware(request: Request, call_next):
         "frame-ancestors 'none'; "
         "object-src 'none';"
     )
-    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(self)"
+    response.headers["Permissions-Policy"] = (
+        "camera=(), microphone=(), geolocation=(self)"
+    )
     # HSTS only makes sense once the connection is actually HTTPS -- forcing
     # it during local HTTP development would make browsers refuse to connect
     # over plain http:// afterward. request.url.scheme reflects Starlette's
     # own view of the connection; x-forwarded-proto covers the common case of
     # running behind a reverse proxy that terminates TLS.
-    is_https = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
+    is_https = (
+        request.url.scheme == "https"
+        or request.headers.get("x-forwarded-proto") == "https"
+    )
     if is_https:
-        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        response.headers["Strict-Transport-Security"] = (
+            "max-age=31536000; includeSubDomains"
+        )
     return response
+
 
 # Register rate limiter middleware for sensitive auth routes
 app.middleware("http")(rate_limit_middleware)
@@ -156,16 +183,13 @@ async def log_request_middleware(request: Request, call_next):
     return response
 
 
-
-
-
 @app.get("/", tags=["root"])
 def root_index():
     return {
         "message": "Campus Pulse API is running",
         "docs": "http://127.0.0.1:8000/docs",
         "redoc": "http://127.0.0.1:8000/redoc",
-        "health": "http://127.0.0.1:8000/health"
+        "health": "http://127.0.0.1:8000/health",
     }
 
 
@@ -173,16 +197,17 @@ def root_index():
 @app.api_route("/api/health", methods=["GET", "HEAD"], tags=["health"])
 @app.api_route("/health", methods=["GET", "HEAD"], tags=["health"])
 def health_check():
-    import sqlite3
     db_path = os.environ.get("DATABASE_PATH", "storage/campus_pulse.db")
     db_reachable = False
     scheduler_last_run = None
     try:
-        with sqlite3.connect(db_path, timeout=3.0) as conn:
+        with db_engine.connect(db_path, timeout=3.0) as conn:
             conn.execute("SELECT 1").fetchone()
             db_reachable = True
             try:
-                row = conn.execute("SELECT expires_at FROM scheduler_lock LIMIT 1").fetchone()
+                row = conn.execute(
+                    "SELECT expires_at FROM scheduler_lock LIMIT 1"
+                ).fetchone()
                 if row and row[0]:
                     scheduler_last_run = str(row[0])
             except Exception:
@@ -232,7 +257,9 @@ async def global_exception_handler(request: Request, exc: Exception):
     # Sanitize exception message to avoid credential leaks in log files
     raw_msg = f"{type(exc).__name__}: {str(exc)}"
     sanitized_msg = re.sub(r"://([^:]+):([^@]+)@", r"://:***@", raw_msg)
-    sanitized_msg = re.sub(r"(?i)(password|token|secret)\s*[:=]\s*\S+", r"\1=***", sanitized_msg)
+    sanitized_msg = re.sub(
+        r"(?i)(password|token|secret)\s*[:=]\s*\S+", r"\1=***", sanitized_msg
+    )
     logger.error(
         f"Time: - | User: {user_id} | Route: {request.url.path} | Exception: {sanitized_msg}\nStack Trace:\n{''.join(traceback.format_tb(exc.__traceback__))}"
     )
@@ -260,13 +287,9 @@ from api.routers import (
     leaves,
     locations,
     lost_found,
-    master,
     notifications,
     platform,
-    programs,
-    public_complaints,
     push,
-    recognitions,
     reports,
     safety_reports,
     search,
@@ -285,7 +308,6 @@ app.include_router(departments.router)
 app.include_router(locations.router)
 app.include_router(issues.router)
 app.include_router(complaints.router)
-app.include_router(public_complaints.router)
 app.include_router(dashboard.router)
 app.include_router(notifications.router)
 app.include_router(settings.router)
@@ -295,18 +317,14 @@ app.include_router(audit.router)
 app.include_router(lost_found.router)
 app.include_router(announcements.router)
 app.include_router(feedback.router)
-app.include_router(recognitions.router)
 app.include_router(safety_reports.router)
 app.include_router(reports.router)
 app.include_router(search.router)
 app.include_router(backups.router)
 app.include_router(chat.router)
 app.include_router(supervisor.router)
-app.include_router(master.router)
-app.include_router(programs.router)
 app.include_router(push.router)
 app.include_router(teams.router)
 app.include_router(leaves.router)
 
 app.include_router(platform.router)
-

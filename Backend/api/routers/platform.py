@@ -1,7 +1,7 @@
 from typing import Optional
 from pydantic import BaseModel, Field, EmailStr
 from fastapi import APIRouter, Depends, HTTPException, status
-from services.tenant_service import get_tenant_service, TenantService
+from services.tenant_service import get_tenant_service
 from api.dependencies import get_platform_service, get_auth_service
 from api.security import require_roles, require_super_admin
 from services.platform_service import PlatformService
@@ -9,14 +9,17 @@ from models.user import User
 
 router = APIRouter(prefix="/platform", tags=["Platform Super Admin"])
 
+
 class PackageUpdateRequest(BaseModel):
     package_id: str
     feature_overrides: Optional[dict] = None
+
 
 class StatusOtpConfirm(BaseModel):
     action: str
     otp_code: str
     reason: Optional[str] = ""
+
 
 class InstitutionOnboardRequest(BaseModel):
     name: str = Field(..., min_length=2)
@@ -25,7 +28,7 @@ class InstitutionOnboardRequest(BaseModel):
     admin_email: EmailStr = Field(...)
     contact_info: Optional[str] = None
     admin_password: str = Field(..., min_length=8)
-    package_id: Optional[str] = 'intermediate'
+    package_id: Optional[str] = "intermediate"
 
 
 class SupportTicketCreate(BaseModel):
@@ -90,12 +93,15 @@ def onboard_institution(
         )
         # Also ensure platform service has metadata mirror
         try:
-            platform_service.onboard_institution(payload.dict(), auth_service=auth_service)
+            platform_service.onboard_institution(
+                payload.dict(), auth_service=auth_service
+            )
         except Exception:
             pass
         return tenant_inst
     except ValueError as e:
         import logging
+
         logging.getLogger("campus_pulse").error(f"ONBOARD_INSTITUTION_ERROR: {e}")
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -124,6 +130,7 @@ def create_support_ticket(
         return platform_service.create_support_ticket(institution_id, payload.dict())
     except ValueError as e:
         import logging
+
         logging.getLogger("campus_pulse").error(f"ONBOARD_INSTITUTION_ERROR: {e}")
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -183,6 +190,7 @@ def update_institution_package(
         )
     except ValueError as e:
         import logging
+
         logging.getLogger("campus_pulse").error(f"ONBOARD_INSTITUTION_ERROR: {e}")
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -210,6 +218,7 @@ def request_deactivation_otp(
         )
     except ValueError as e:
         import logging
+
         logging.getLogger("campus_pulse").error(f"ONBOARD_INSTITUTION_ERROR: {e}")
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -234,6 +243,7 @@ def confirm_deactivation(
         return result
     except ValueError as e:
         import logging
+
         logging.getLogger("campus_pulse").error(f"ONBOARD_INSTITUTION_ERROR: {e}")
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -252,6 +262,7 @@ def request_reactivation_otp(
         )
     except ValueError as e:
         import logging
+
         logging.getLogger("campus_pulse").error(f"ONBOARD_INSTITUTION_ERROR: {e}")
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -276,5 +287,6 @@ def confirm_reactivation(
         return result
     except ValueError as e:
         import logging
+
         logging.getLogger("campus_pulse").error(f"ONBOARD_INSTITUTION_ERROR: {e}")
         raise HTTPException(status_code=400, detail=str(e))

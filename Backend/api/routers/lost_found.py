@@ -3,19 +3,22 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from api.dependencies import get_lost_found_service
 from api.security import block_super_admin, get_current_user, require_feature
 
 router = APIRouter(
-    prefix="/lost-found", tags=["lost-found"], dependencies=[Depends(block_super_admin), Depends(require_feature("lost_and_found"))]
+    prefix="/lost-found",
+    tags=["lost-found"],
+    dependencies=[
+        Depends(block_super_admin),
+        Depends(require_feature("lost_and_found")),
+    ],
 )
 
 
-# ==========================================
-# SCHEMAS
-# ==========================================
+# Schemas
 class ItemUpdateRequest(BaseModel):
     title: Optional[str] = None
     description: Optional[str] = None
@@ -39,9 +42,7 @@ class ClaimReviewRequest(BaseModel):
     decision_notes: Optional[str] = ""
 
 
-# ==========================================
-# 1. ITEM MANAGEMENT API
-# ==========================================
+# 1. Item management API
 class ReportItemPayload(BaseModel):
     type: Optional[str] = None
     report_type: Optional[str] = None
@@ -82,7 +83,11 @@ def create_item(
         title_val = payload.title
         if not title_val or not title_val.strip():
             clean_d = (payload.description or "").strip()
-            title_val = (clean_d[:47] + "...") if len(clean_d) > 50 else clean_d or f"{rpt_type} Item"
+            title_val = (
+                (clean_d[:47] + "...")
+                if len(clean_d) > 50
+                else clean_d or f"{rpt_type} Item"
+            )
 
         return lf_service.create_item(
             report_type=rpt_type,
@@ -135,14 +140,14 @@ def list_items(
 def _visible_item_or_404(lf_service, item_id, current_user):
     item = lf_service.get_item(item_id)
     if not item:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Item not found.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Item not found."
+        )
 
-    role_lower = (current_user.role or "").lower()
-    if role_lower == "student":
-        if item.get("visibility") != "Public" and item.get("reported_by") != current_user.user_id:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Item not found.")
-    elif not lf_service.staff_scope_allows(item, current_user.role, current_user.user_id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Item not found.")
+    if not lf_service.can_view_item(item, current_user.role, current_user.user_id):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Item not found."
+        )
     return item
 
 
@@ -176,21 +181,29 @@ def get_item_photo_file(
         if isinstance(p, str) and p.startswith("/static/lost_found_photos/")
     }
     if filename not in valid_names:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found."
+        )
 
-    base_dir = getattr(lf_service, "storage_dir", Path("storage/lost_found_photos").resolve())
+    base_dir = getattr(
+        lf_service, "storage_dir", Path("storage/lost_found_photos").resolve()
+    )
     target_path = (base_dir / filename).resolve()
     try:
         target_path.relative_to(base_dir)
     except ValueError:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid file path.")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Invalid file path."
+        )
 
     if not target_path.exists():
         alt_path = (Path("storage/lost_found_photos") / filename).resolve()
         if alt_path.exists():
             target_path = alt_path
         else:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found on disk.")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="File not found on disk."
+            )
 
     return FileResponse(path=str(target_path))
 
@@ -260,9 +273,7 @@ def moderate_item(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(err))
 
 
-# ==========================================
-# 2. IMAGE MANAGEMENT API
-# ==========================================
+# 2. Image management API
 @router.post("/items/{item_id}/images", status_code=status.HTTP_201_CREATED)
 def upload_item_image(
     item_id: str,
@@ -313,9 +324,7 @@ def delete_item_image(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(p_err))
 
 
-# ==========================================
-# 3. CLAIM MANAGEMENT & VERIFICATION API
-# ==========================================
+# 3. Claim management and verification API
 class FlexibleClaimRequest(BaseModel):
     claim_reason: Optional[str] = "Item belongs to me"
     proof_description: Optional[str] = ""
@@ -332,8 +341,16 @@ def submit_claim(
     lf_service=Depends(get_lost_found_service),
 ):
     try:
-        reason = (payload.reason if payload and payload.reason else (payload.claim_reason if payload else "Item belongs to me"))
-        proof = (payload.description if payload and payload.description else (payload.proof_description if payload else ""))
+        reason = (
+            payload.reason
+            if payload and payload.reason
+            else (payload.claim_reason if payload else "Item belongs to me")
+        )
+        proof = (
+            payload.description
+            if payload and payload.description
+            else (payload.proof_description if payload else "")
+        )
         return lf_service.submit_claim(
             item_id=item_id,
             claimed_by=current_user.user_id,
@@ -377,7 +394,9 @@ def get_claim(
     role_lower = (current_user.role or "").lower()
     if role_lower == "student":
         item = lf_service.get_item(claim["item_id"])
-        if claim.get("claimed_by") != current_user.user_id and (not item or item.get("reported_by") != current_user.user_id):
+        if claim.get("claimed_by") != current_user.user_id and (
+            not item or item.get("reported_by") != current_user.user_id
+        ):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="You are not authorized to view this claim.",
@@ -393,9 +412,7 @@ def approve_claim(
     current_user=Depends(get_current_user),
     lf_service=Depends(get_lost_found_service),
 ):
-    notes = (
-        payload.decision_notes if payload else "Approved after verification."
-    )
+    notes = payload.decision_notes if payload else "Approved after verification."
     try:
         return lf_service.approve_claim(
             claim_id,
@@ -417,7 +434,11 @@ def reject_claim(
     current_user=Depends(get_current_user),
     lf_service=Depends(get_lost_found_service),
 ):
-    notes = payload.decision_notes if payload and payload.decision_notes else "Ownership proof insufficient"
+    notes = (
+        payload.decision_notes
+        if payload and payload.decision_notes
+        else "Ownership proof insufficient"
+    )
     try:
         return lf_service.reject_claim(
             claim_id,
@@ -431,9 +452,7 @@ def reject_claim(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(err))
 
 
-# ==========================================
-# 4. MATCHING & RETURN WORKFLOW API
-# ==========================================
+# 4. Matching and return workflow API
 @router.get("/matches/{item_id}")
 @router.get("/{item_id}/matches")
 @router.get("/items/{item_id}/matches")
@@ -443,7 +462,7 @@ def run_item_matching(
     current_user=Depends(get_current_user),
     lf_service=Depends(get_lost_found_service),
 ):
-    # Rule 10: 0 matches returns [] (NEVER 404 or 500)
+    # No matches returns [] (never 404 or 500)
     return lf_service.run_matching_engine(item_id)
 
 

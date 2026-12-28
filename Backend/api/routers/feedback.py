@@ -15,9 +15,7 @@ router = APIRouter(
 )
 
 
-# ==========================================
-# SCHEMAS
-# ==========================================
+# Schemas
 class TemplateCreateRequest(BaseModel):
     feedback_type: str
     title: str
@@ -49,9 +47,7 @@ class StaffResponseRequest(BaseModel):
     response: str
 
 
-# ==========================================
-# 1. TEMPLATES & QUESTIONS API
-# ==========================================
+# 1. Templates and questions API
 @router.get("/templates")
 def list_templates(
     feedback_type: Optional[str] = Query(None),
@@ -97,9 +93,7 @@ def add_question(
     )
 
 
-# ==========================================
-# 2. FEEDBACK SUBMISSION & QUERIES API
-# ==========================================
+# 2. Feedback submission and queries API
 @router.post("", status_code=status.HTTP_201_CREATED)
 def submit_feedback(
     payload: FeedbackSubmitRequest,
@@ -194,9 +188,7 @@ def get_feedback(
     return fb
 
 
-# ==========================================
-# 3. STAFF RESPONSES API
-# ==========================================
+# 3. Staff responses API
 @router.post("/{feedback_id}/response", status_code=status.HTTP_201_CREATED)
 def add_staff_response(
     feedback_id: str,
@@ -235,7 +227,10 @@ def get_staff_responses(
         Coordinator.ROLE.lower(),
         LocationInCharge.ROLE.lower(),
     )
-    if current_user.role.lower() not in staff_roles and fb.get("submitted_by") != current_user.user_id:
+    if (
+        current_user.role.lower() not in staff_roles
+        and fb.get("submitted_by") != current_user.user_id
+    ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You are not authorized to view responses for this feedback.",

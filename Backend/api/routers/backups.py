@@ -12,18 +12,14 @@ from models.app_manager import AppManager
 router = APIRouter(prefix="/backups", tags=["backups"])
 
 
-# ==========================================
-# SCHEMAS
-# ==========================================
+# Schemas
 class BackupCreateRequest(BaseModel):
     backup_name: str
     backup_type: str = "Full"
     remarks: Optional[str] = ""
 
 
-# ==========================================
-# 1. BACKUPS & DOWNLOADS API
-# ==========================================
+# 1. Backups and downloads API
 @router.get("/summary")
 def get_backup_summary(
     current_user=Depends(require_roles(Administrator.ROLE, AppManager.ROLE)),
@@ -108,9 +104,7 @@ def download_backup(
     )
 
 
-# ==========================================
-# 2. VERIFICATION & RESTORE ENGINE API
-# ==========================================
+# 2. Verification and restore engine API
 @router.post("/{backup_id}/verify")
 def verify_backup(
     backup_id: str,

@@ -220,7 +220,10 @@ async def websocket_endpoint(
         return
 
     # Ensure user matches target_id or has role-based target access
-    if user.user_id.lower() != target_id.lower() and user.role.lower() != target_id.lower():
+    if (
+        user.user_id.lower() != target_id.lower()
+        and user.role.lower() != target_id.lower()
+    ):
         await websocket.close(code=4001 if ticket else 1008)
         return
 

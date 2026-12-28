@@ -88,7 +88,9 @@ def export_audit_logs(
     media_type = (
         "text/csv"
         if format == "csv"
-        else "application/json" if format == "json" else "application/pdf"
+        else "application/json"
+        if format == "json"
+        else "application/pdf"
     )
     return Response(
         content=content,

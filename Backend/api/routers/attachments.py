@@ -1,4 +1,3 @@
-import os
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
@@ -10,6 +9,8 @@ from api.security import get_current_user
 from models.complaint import Complaint
 
 router = APIRouter(tags=["attachments"])
+
+
 def _ensure_attachment_access(complaint, current_user, complaint_service):
     role = (current_user.role or "").lower()
     if role in ("administrator", "app_manager"):
@@ -28,23 +29,43 @@ def _ensure_attachment_access(complaint, current_user, complaint_service):
         if complaint.assigned_to == current_user.user_id:
             return
         dept = complaint_service.auth_service.get_department(complaint.department_id)
-        if dept and current_user.user_id in (getattr(dept, "coordinator_id", None), getattr(dept, "coordinator_2_id", None)):
+        if dept and current_user.user_id in (
+            getattr(dept, "coordinator_id", None),
+            getattr(dept, "coordinator_2_id", None),
+        ):
             return
-        if getattr(complaint, "team_id", None) and hasattr(complaint_service, "team_service"):
+        if getattr(complaint, "team_id", None) and hasattr(
+            complaint_service, "team_service"
+        ):
             team = complaint_service.team_service.get_team(complaint.team_id)
-            if team and (current_user.user_id in (team.get("coordinator_id"), team.get("backup_coordinator_id")) or complaint_service.team_service.is_user_in_team(team["team_id"], current_user.user_id)):
+            if team and (
+                current_user.user_id
+                in (team.get("coordinator_id"), team.get("backup_coordinator_id"))
+                or complaint_service.team_service.is_user_in_team(
+                    team["team_id"], current_user.user_id
+                )
+            ):
                 return
         try:
             with complaint_service.auth_service._connect() as conn:
                 is_mem = conn.execute(
                     "SELECT 1 FROM employee_work_memberships WHERE user_id = ? AND department_id = ? AND location_id = ?",
-                    (current_user.user_id, complaint.department_id, complaint.location_id)
+                    (
+                        current_user.user_id,
+                        complaint.department_id,
+                        complaint.location_id,
+                    ),
                 ).fetchone()
                 if is_mem:
                     return
         except Exception:
             pass
-        coord_assignments = complaint_service.auth_service.list_coordinator_assignments(coordinator_id=current_user.user_id) or []
+        coord_assignments = (
+            complaint_service.auth_service.list_coordinator_assignments(
+                coordinator_id=current_user.user_id
+            )
+            or []
+        )
         for asgn in coord_assignments:
             a_loc = asgn.get("location_id")
             a_dept = asgn.get("department_id")
@@ -56,10 +77,19 @@ def _ensure_attachment_access(complaint, current_user, complaint_service):
         if getattr(current_user, "location_id", None) == complaint.location_id:
             return
         locs = complaint_service.auth_service.list_locations()
-        assigned_locs = {l.location_id for l in locs if l.in_charge_id == current_user.user_id}
-        if complaint.location_id in assigned_locs or complaint.created_by == current_user.user_id or complaint.assigned_to == current_user.user_id:
+        assigned_locs = {
+            l.location_id for l in locs if l.in_charge_id == current_user.user_id
+        }
+        if (
+            complaint.location_id in assigned_locs
+            or complaint.created_by == current_user.user_id
+            or complaint.assigned_to == current_user.user_id
+        ):
             return
-    raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You do not have access to this complaint's attachments.")
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="You do not have access to this complaint's attachments.",
+    )
 
 
 @router.get(
@@ -171,7 +201,9 @@ def upload_attachments(
         )
 
     uploaded_metadata = []
-    job_start = getattr(complaint, "started_at", None) or getattr(complaint, "assigned_at", None)
+    job_start = getattr(complaint, "started_at", None) or getattr(
+        complaint, "assigned_at", None
+    )
 
     for file in files:
         file_bytes = file.file.read()
@@ -288,8 +320,15 @@ def download_attachment(
         )
 
     from pathlib import Path
-    base_storage_dir = getattr(attachment_service, "storage_dir", Path("storage/attachments").resolve())
-    clean_filename = file_path.replace("/static/attachments/", "").replace("storage\\attachments\\", "").replace("storage/attachments/", "")
+
+    base_storage_dir = getattr(
+        attachment_service, "storage_dir", Path("storage/attachments").resolve()
+    )
+    clean_filename = (
+        file_path.replace("/static/attachments/", "")
+        .replace("storage\\attachments\\", "")
+        .replace("storage/attachments/", "")
+    )
     target_path = (base_storage_dir / clean_filename).resolve()
     try:
         target_path.relative_to(base_storage_dir)

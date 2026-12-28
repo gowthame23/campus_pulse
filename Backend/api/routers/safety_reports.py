@@ -1,11 +1,15 @@
 import random
 import string
 from datetime import datetime, timedelta
-from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, status
 
-from api.dependencies import get_audit_service, get_auth_service, get_complaint_service, get_config_service
+from api.dependencies import (
+    get_audit_service,
+    get_auth_service,
+    get_complaint_service,
+    get_config_service,
+)
 from api.schemas import (
     SafetyReportCreateRequest,
     SafetyReportDecisionRequest,
@@ -14,10 +18,13 @@ from api.schemas import (
 )
 from api.security import get_current_user, require_roles, require_feature
 from models.administrator import Administrator
-from models.student import Student
 from utils.helper import generate_id, now_string
 
-router = APIRouter(prefix="/safety-reports", tags=["safety-reports"], dependencies=[Depends(require_feature("anonymous_reports"))])
+router = APIRouter(
+    prefix="/safety-reports",
+    tags=["safety-reports"],
+    dependencies=[Depends(require_feature("anonymous_reports"))],
+)
 
 
 def _generate_case_code() -> str:
@@ -50,6 +57,7 @@ def create_safety_report(
     if blocked_until:
         try:
             from datetime import timezone
+
             # Normalize to timezone-aware UTC datetime
             clean_str = str(blocked_until).replace("Z", "+00:00")
             dt_blocked = datetime.fromisoformat(clean_str)
@@ -73,30 +81,41 @@ def create_safety_report(
     with db.get_connection() as conn:
         for _ in range(10):
             case_code = _generate_case_code()
-            exists = conn.execute("SELECT 1 FROM safety_reports WHERE case_code = ?", (case_code,)).fetchone()
+            exists = conn.execute(
+                "SELECT 1 FROM safety_reports WHERE case_code = ?", (case_code,)
+            ).fetchone()
             if not exists:
                 break
         else:
             case_code = f"SAFE-{generate_id('')[:4]}"
 
         # Insert anonymous report
-        conn.execute("""
+        conn.execute(
+            """
             INSERT INTO safety_reports (report_id, case_code, category, description, status, created_at)
             VALUES (?, ?, ?, ?, 'submitted', ?)
-        """, (report_id, case_code, payload.category, payload.description, now_ts))
+        """,
+            (report_id, case_code, payload.category, payload.description, now_ts),
+        )
 
         # Insert sealed identity
-        conn.execute("""
+        conn.execute(
+            """
             INSERT INTO safety_report_identity (report_id, reporter_user_id, revealed)
             VALUES (?, ?, 0)
-        """, (report_id, current_user.user_id))
+        """,
+            (report_id, current_user.user_id),
+        )
 
         # Insert initial description as first message
         msg_id = generate_id("SFM")
-        conn.execute("""
+        conn.execute(
+            """
             INSERT INTO safety_report_messages (message_id, report_id, sender_type, body, created_at)
             VALUES (?, ?, 'reporter', ?, ?)
-        """, (msg_id, report_id, payload.description, now_ts))
+        """,
+            (msg_id, report_id, payload.description, now_ts),
+        )
 
         conn.commit()
 
@@ -137,7 +156,9 @@ def get_safety_status(
     config_service=Depends(get_config_service),
 ):
     """Check if safety reports module is enabled and get emergency contact numbers."""
-    enabled = str(config_service.get_setting("safety_reports_enabled")).strip().lower() in ("true", "1", "yes")
+    enabled = str(
+        config_service.get_setting("safety_reports_enabled")
+    ).strip().lower() in ("true", "1", "yes")
     emergency = config_service.get_setting("safety_emergency_numbers") or "112"
     return {"enabled": enabled, "emergency_numbers": emergency}
 
@@ -154,7 +175,15 @@ def get_safety_report_by_case_code(
 
     # Block staff members other than administrator
     user_role = (current_user.role or "").lower()
-    if user_role in ("coordinator", "location_in_charge", "warden", "app_manager", "employee", "supervisor", "security_in_charge"):
+    if user_role in (
+        "coordinator",
+        "location_in_charge",
+        "warden",
+        "app_manager",
+        "employee",
+        "supervisor",
+        "security_in_charge",
+    ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Staff members other than Admin are not permitted to view safety reports.",
@@ -163,21 +192,29 @@ def get_safety_report_by_case_code(
     db = complaint_service.repository
     with db.get_connection() as conn:
         if is_admin:
-            report = conn.execute("""
+            report = conn.execute(
+                """
                 SELECT report_id, case_code, category, description, status, outcome, outcome_notes, created_at, closed_at
                 FROM safety_reports
                 WHERE case_code = ? OR report_id = ?
-            """, (case_code, case_code)).fetchone()
+            """,
+                (case_code, case_code),
+            ).fetchone()
         else:
-            report = conn.execute("""
+            report = conn.execute(
+                """
                 SELECT report_id, case_code, category, description, status, outcome, outcome_notes, created_at, closed_at
                 FROM safety_reports
                 WHERE case_code = ?
-            """, (case_code,)).fetchone()
+            """,
+                (case_code,),
+            ).fetchone()
 
         if not report:
             if not is_admin:
-                id_exists = conn.execute("SELECT 1 FROM safety_reports WHERE report_id = ?", (case_code,)).fetchone()
+                id_exists = conn.execute(
+                    "SELECT 1 FROM safety_reports WHERE report_id = ?", (case_code,)
+                ).fetchone()
                 if id_exists:
                     raise HTTPException(
                         status_code=status.HTTP_403_FORBIDDEN,
@@ -189,23 +226,32 @@ def get_safety_report_by_case_code(
         rep_id = report_dict["report_id"]
 
         # Fetch messages
-        messages = conn.execute("""
+        messages = conn.execute(
+            """
             SELECT message_id, sender_type, body, created_at
             FROM safety_report_messages
             WHERE report_id = ?
             ORDER BY created_at ASC
-        """, (rep_id,)).fetchall()
+        """,
+            (rep_id,),
+        ).fetchall()
         report_dict["messages"] = [dict(m) for m in messages]
 
         # Check identity status & authorization for non-admin
-        identity_row = conn.execute("""
+        identity_row = conn.execute(
+            """
             SELECT reporter_user_id, revealed, revealed_at, revealed_by, reveal_reason
             FROM safety_report_identity
             WHERE report_id = ?
-        """, (rep_id,)).fetchone()
+        """,
+            (rep_id,),
+        ).fetchone()
 
         if not is_admin:
-            if not identity_row or identity_row["reporter_user_id"] != current_user.user_id:
+            if (
+                not identity_row
+                or identity_row["reporter_user_id"] != current_user.user_id
+            ):
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
                     detail="You are not authorized to view this safety report.",
@@ -215,7 +261,9 @@ def get_safety_report_by_case_code(
         if is_admin and identity_row and identity_row["revealed"]:
             reporter_user = auth_service.get_user(identity_row["reporter_user_id"])
             report_dict["revealed_reporter"] = {
-                "user_id": reporter_user.user_id if reporter_user else identity_row["reporter_user_id"],
+                "user_id": reporter_user.user_id
+                if reporter_user
+                else identity_row["reporter_user_id"],
                 "name": reporter_user.name if reporter_user else "Unknown",
                 "email": reporter_user.email if reporter_user else "",
                 "reveal_reason": identity_row["reveal_reason"],
@@ -234,7 +282,15 @@ def send_safety_report_message(
 ):
     """Send an anonymous two-way message on a safety report case."""
     user_role = (current_user.role or "").lower()
-    if user_role in ("coordinator", "location_in_charge", "warden", "app_manager", "employee", "supervisor", "security_in_charge"):
+    if user_role in (
+        "coordinator",
+        "location_in_charge",
+        "warden",
+        "app_manager",
+        "employee",
+        "supervisor",
+        "security_in_charge",
+    ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Staff members other than Admin are not permitted to participate in safety reports.",
@@ -246,21 +302,29 @@ def send_safety_report_message(
     db = complaint_service.repository
     with db.get_connection() as conn:
         if is_admin:
-            report = conn.execute("""
+            report = conn.execute(
+                """
                 SELECT report_id, status
                 FROM safety_reports
                 WHERE case_code = ? OR report_id = ?
-            """, (case_code, case_code)).fetchone()
+            """,
+                (case_code, case_code),
+            ).fetchone()
         else:
-            report = conn.execute("""
+            report = conn.execute(
+                """
                 SELECT report_id, status
                 FROM safety_reports
                 WHERE case_code = ?
-            """, (case_code,)).fetchone()
+            """,
+                (case_code,),
+            ).fetchone()
 
         if not report:
             if not is_admin:
-                id_exists = conn.execute("SELECT 1 FROM safety_reports WHERE report_id = ?", (case_code,)).fetchone()
+                id_exists = conn.execute(
+                    "SELECT 1 FROM safety_reports WHERE report_id = ?", (case_code,)
+                ).fetchone()
                 if id_exists:
                     raise HTTPException(
                         status_code=status.HTTP_403_FORBIDDEN,
@@ -269,24 +333,36 @@ def send_safety_report_message(
             raise HTTPException(status_code=404, detail="Safety report not found.")
 
         if not is_admin:
-            identity_row = conn.execute("""
+            identity_row = conn.execute(
+                """
                 SELECT reporter_user_id FROM safety_report_identity WHERE report_id = ?
-            """, (report["report_id"],)).fetchone()
-            if not identity_row or identity_row["reporter_user_id"] != current_user.user_id:
+            """,
+                (report["report_id"],),
+            ).fetchone()
+            if (
+                not identity_row
+                or identity_row["reporter_user_id"] != current_user.user_id
+            ):
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
                     detail="You are not authorized to message on this safety report.",
                 )
 
         if report["status"] == "closed":
-            raise HTTPException(status_code=400, detail="Cannot send messages on a closed safety report.")
+            raise HTTPException(
+                status_code=400,
+                detail="Cannot send messages on a closed safety report.",
+            )
 
         msg_id = generate_id("SFM")
         now_ts = now_string()
-        conn.execute("""
+        conn.execute(
+            """
             INSERT INTO safety_report_messages (message_id, report_id, sender_type, body, created_at)
             VALUES (?, ?, ?, ?, ?)
-        """, (msg_id, report["report_id"], sender_type, payload.body, now_ts))
+        """,
+            (msg_id, report["report_id"], sender_type, payload.body, now_ts),
+        )
         conn.commit()
 
     return {
@@ -306,7 +382,12 @@ def decide_safety_report(
     audit_service=Depends(get_audit_service),
 ):
     """Administrator closes safety report with an outcome."""
-    valid_outcomes = ("action_taken", "could_not_confirm", "not_a_safety_issue", "false_misuse")
+    valid_outcomes = (
+        "action_taken",
+        "could_not_confirm",
+        "not_a_safety_issue",
+        "false_misuse",
+    )
     if payload.outcome not in valid_outcomes:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -317,15 +398,20 @@ def decide_safety_report(
     now_ts = now_string()
 
     with db.get_connection() as conn:
-        report = conn.execute("SELECT report_id FROM safety_reports WHERE report_id = ?", (report_id,)).fetchone()
+        report = conn.execute(
+            "SELECT report_id FROM safety_reports WHERE report_id = ?", (report_id,)
+        ).fetchone()
         if not report:
             raise HTTPException(status_code=404, detail="Safety report not found.")
 
-        conn.execute("""
+        conn.execute(
+            """
             UPDATE safety_reports
             SET status = 'closed', outcome = ?, outcome_notes = ?, closed_at = ?
             WHERE report_id = ?
-        """, (payload.outcome, payload.notes or "", now_ts, report_id))
+        """,
+            (payload.outcome, payload.notes or "", now_ts, report_id),
+        )
         conn.commit()
 
     audit_service.log(
@@ -377,7 +463,9 @@ def reveal_safety_report_identity(
             current_user.user_id,
             "SAFETY_REPORT_REVEAL_DENIED",
             report_id,
-            new_value={"reason": "Invalid password entered during identity reveal attempt"},
+            new_value={
+                "reason": "Invalid password entered during identity reveal attempt"
+            },
         )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -386,20 +474,26 @@ def reveal_safety_report_identity(
 
     db = complaint_service.repository
     with db.get_connection() as conn:
-        report = conn.execute("""
+        report = conn.execute(
+            """
             SELECT report_id, outcome, status
             FROM safety_reports
             WHERE report_id = ?
-        """, (report_id,)).fetchone()
+        """,
+            (report_id,),
+        ).fetchone()
 
         if not report:
             raise HTTPException(status_code=404, detail="Safety report not found.")
 
-        identity = conn.execute("""
+        identity = conn.execute(
+            """
             SELECT reporter_user_id, revealed
             FROM safety_report_identity
             WHERE report_id = ?
-        """, (report_id,)).fetchone()
+        """,
+            (report_id,),
+        ).fetchone()
 
         if not identity or not identity["reporter_user_id"]:
             raise HTTPException(
@@ -410,21 +504,28 @@ def reveal_safety_report_identity(
         reporter_id = identity["reporter_user_id"]
         now_ts = now_string()
         from datetime import timezone
+
         block_until = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
 
-        conn.execute("""
+        conn.execute(
+            """
             UPDATE safety_report_identity
             SET revealed = 1, revealed_at = ?, revealed_by = ?, reveal_reason = ?
             WHERE report_id = ?
-        """, (now_ts, current_user.user_id, payload.reason, report_id))
+        """,
+            (now_ts, current_user.user_id, payload.reason, report_id),
+        )
 
         # Impose 30-day block penalty on the user if outcome is false misuse
         if report["outcome"] == "false_misuse":
-            conn.execute("""
+            conn.execute(
+                """
                 UPDATE users
                 SET safety_blocked_until = ?
                 WHERE user_id = ?
-            """, (block_until, reporter_id))
+            """,
+                (block_until, reporter_id),
+            )
 
         conn.commit()
 

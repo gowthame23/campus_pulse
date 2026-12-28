@@ -1,7 +1,12 @@
 from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
-from api.dependencies import get_emergency_service, get_complaint_service, get_auth_service, get_team_service
+from api.dependencies import (
+    get_emergency_service,
+    get_complaint_service,
+    get_auth_service,
+    get_team_service,
+)
 from api.schemas import (
     EmergencyCategoryCreateRequest,
     EmergencyCategoryUpdateRequest,
@@ -16,15 +21,12 @@ from models.administrator import Administrator
 from models.app_manager import AppManager
 from models.coordinator import Coordinator
 from models.location_in_charge import LocationInCharge
-from models.student import Student
 from services.emergency_service import EmergencyService
 
 router = APIRouter(prefix="/emergency", tags=["emergency"])
 
 
-# =========================================================================
-# CATEGORIES
-# =========================================================================
+# Categories
 @router.get("/categories", response_model=List[Dict[str, Any]])
 def list_categories(
     active_only: bool = Query(True),
@@ -35,7 +37,9 @@ def list_categories(
     return emergency_service.get_categories(active_only=active_only)
 
 
-@router.post("/categories", response_model=Dict[str, Any], status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/categories", response_model=Dict[str, Any], status_code=status.HTTP_201_CREATED
+)
 def create_category(
     payload: EmergencyCategoryCreateRequest,
     current_user=Depends(require_roles(Administrator.ROLE, AppManager.ROLE)),
@@ -89,21 +93,27 @@ def delete_category(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 
-# =========================================================================
-# CONTACTS
-# =========================================================================
+# Contacts
 @router.get("/contacts", response_model=List[Dict[str, Any]])
 def list_contacts(
     department_id: Optional[str] = Query(None),
     active_only: bool = Query(False),
-    current_user=Depends(require_roles(Administrator.ROLE, AppManager.ROLE, Coordinator.ROLE, LocationInCharge.ROLE)),
+    current_user=Depends(
+        require_roles(
+            Administrator.ROLE, AppManager.ROLE, Coordinator.ROLE, LocationInCharge.ROLE
+        )
+    ),
     emergency_service: EmergencyService = Depends(get_emergency_service),
 ):
     """Admin / App Manager / Coordinator / Warden lists configured emergency contacts."""
-    return emergency_service.get_contacts(department_id=department_id, active_only=active_only)
+    return emergency_service.get_contacts(
+        department_id=department_id, active_only=active_only
+    )
 
 
-@router.post("/contacts", response_model=Dict[str, Any], status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/contacts", response_model=Dict[str, Any], status_code=status.HTTP_201_CREATED
+)
 def create_contact(
     payload: EmergencyContactCreateRequest,
     current_user=Depends(require_roles(Administrator.ROLE, AppManager.ROLE)),
@@ -169,9 +179,7 @@ def delete_contact(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 
-# =========================================================================
-# STUDENT STATUS & CALL LIST
-# =========================================================================
+# Student status and call list
 @router.get("/status", response_model=Dict[str, Any])
 def get_emergency_status(
     current_user=Depends(get_current_user),
@@ -189,7 +197,7 @@ def get_call_list(
     emergency_service: EmergencyService = Depends(get_emergency_service),
 ):
     """Generates the prioritized call list for the emergency screen.
-    Rule 2.2e: Phone numbers appear ONLY here and on the Warden/Coordinator emergency view.
+    Phone numbers appear only here and on the Warden/Coordinator emergency view.
     """
     return emergency_service.get_call_list(
         user=current_user,
@@ -198,10 +206,10 @@ def get_call_list(
     )
 
 
-# =========================================================================
-# CREATE EMERGENCY COMPLAINT
-# =========================================================================
-@router.post("/create", response_model=Dict[str, Any], status_code=status.HTTP_201_CREATED)
+# Create emergency complaint
+@router.post(
+    "/create", response_model=Dict[str, Any], status_code=status.HTTP_201_CREATED
+)
 def create_emergency(
     payload: EmergencyCreateRequest,
     current_user=Depends(get_current_user),
@@ -222,9 +230,7 @@ def create_emergency(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(ve))
 
 
-# =========================================================================
 # CALL FEEDBACK ("Did you reach someone?")
-# =========================================================================
 @router.post("/complaints/{complaint_id}/reached", response_model=Dict[str, Any])
 def record_reached(
     complaint_id: str,
@@ -243,9 +249,7 @@ def record_reached(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(ve))
 
 
-# =========================================================================
 # STAFF ACKNOWLEDGMENT ("I'm on it")
-# =========================================================================
 @router.post("/complaints/{complaint_id}/acknowledge", response_model=Dict[str, Any])
 def acknowledge_emergency(
     complaint_id: str,
@@ -269,9 +273,7 @@ def acknowledge_emergency(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(ve))
 
 
-# =========================================================================
 # OUTCOME SELECTOR ("Real" | "Mistake" | "Misuse")
-# =========================================================================
 @router.post("/complaints/{complaint_id}/outcome", response_model=Dict[str, Any])
 def mark_outcome(
     complaint_id: str,
@@ -297,9 +299,7 @@ def mark_outcome(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(ve))
 
 
-# =========================================================================
-# PINNED EMERGENCIES (Warden & Coordinator Dashboards, Rule 2.4c)
-# =========================================================================
+# Pinned emergencies (warden and coordinator dashboards)
 @router.get("/pinned", response_model=List[Dict[str, Any]])
 def get_pinned_emergencies(
     current_user=Depends(
@@ -316,13 +316,15 @@ def get_pinned_emergencies(
     team_service=Depends(get_team_service),
 ):
     """Returns active emergency complaints pinned at the top in red for Wardens & Coordinators,
-    including team members' phones so they can call staff directly (Rule 2.4c).
+    including team members' phones so they can call staff directly.
     """
     user_role = (getattr(current_user, "role", "") or "").lower()
     all_complaints = complaint_service.list_all()
     emergencies = [
-        c for c in all_complaints
-        if getattr(c, "is_emergency", False) and c.status not in ("Closed", "Closed (Auto Closed)", "Rejected", "Cancelled")
+        c
+        for c in all_complaints
+        if getattr(c, "is_emergency", False)
+        and c.status not in ("Closed", "Closed (Auto Closed)", "Rejected", "Cancelled")
     ]
 
     # Filter relevant to current user
@@ -334,7 +336,10 @@ def get_pinned_emergencies(
         my_teams = team_service.get_user_teams(current_user.user_id)
         team_ids = {t["team_id"] for t in my_teams}
         for t in team_service.list_teams():
-            if t.get("coordinator_id") == current_user.user_id or t.get("backup_coordinator_id") == current_user.user_id:
+            if (
+                t.get("coordinator_id") == current_user.user_id
+                or t.get("backup_coordinator_id") == current_user.user_id
+            ):
                 team_ids.add(t["team_id"])
         emergencies = [c for c in emergencies if c.team_id in team_ids]
 
@@ -363,21 +368,21 @@ def get_pinned_emergencies(
                     seen.add(mid)
                     u = auth_service.get_user(mid)
                     if u and getattr(u, "phone_number", None):
-                        contacts.append({
-                            "user_id": u.user_id,
-                            "name": u.name,
-                            "phone": u.phone_number,
-                            "role": u.role,
-                        })
+                        contacts.append(
+                            {
+                                "user_id": u.user_id,
+                                "name": u.name,
+                                "phone": u.phone_number,
+                                "role": u.role,
+                            }
+                        )
         cd["team_contacts"] = contacts
         results.append(cd)
 
     return results
 
 
-# =========================================================================
-# STATS (Rule 2.8)
-# =========================================================================
+# Stats
 @router.get("/stats", response_model=Dict[str, Any])
 def get_emergency_stats(
     current_user=Depends(
@@ -392,4 +397,3 @@ def get_emergency_stats(
 ):
     """Returns emergency stats per location and per team."""
     return emergency_service.get_stats()
-

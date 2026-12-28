@@ -1,4 +1,4 @@
-from typing import Optional
+from storage import db_engine
 from fastapi import Request
 import os
 
@@ -27,12 +27,8 @@ from services.validation_service import ValidationService
 
 
 from services.platform_service import PlatformService
-from services.program_service import ProgramService
-from services.public_complaint_service import PublicComplaintService
 from services.emergency_service import EmergencyService
 from services.setup_import_service import SetupImportService
-from services.translation_service import TranslationService
-from utils.db import get_db_connection
 
 
 from pathlib import Path
@@ -70,7 +66,6 @@ def get_db_path() -> str:
     return str(p)
 
 
-
 def _resolve_db_path(request: Request = None) -> str:
     """Resolves the isolated database path for the requesting tenant.
     If authenticated, uses the verified user's institution_id.
@@ -81,14 +76,18 @@ def _resolve_db_path(request: Request = None) -> str:
         if not inst_id and hasattr(request.state, "user"):
             inst_id = getattr(request.state.user, "institution_id", None)
         if not inst_id:
-            inst_id = request.headers.get("X-Institute-ID") or request.headers.get("X-Tenant-ID")
+            inst_id = request.headers.get("X-Institute-ID") or request.headers.get(
+                "X-Tenant-ID"
+            )
         if inst_id and str(inst_id).strip().upper() != "INST_ABC":
             clean_id = str(inst_id).strip().upper()
             from services.tenant_service import get_tenant_service
+
             tenant_db = get_tenant_service().get_tenant_db_path(clean_id)
-            if os.path.exists(tenant_db):
+            if db_engine.database_exists(tenant_db):
                 return tenant_db
     return get_db_path()
+
 
 _service_cache = {}
 
@@ -100,7 +99,9 @@ def _get_services_for_db(path: str = None):
         dash_svc = DashboardService(db_path=path)
         notif_svc = NotificationService(db_path=path)
         auth_svc = AuthService(db_path=path, notification_service=notif_svc)
-        tm_svc = TeamService(db_path=path, auth_service=auth_svc, notification_service=notif_svc)
+        tm_svc = TeamService(
+            db_path=path, auth_service=auth_svc, notification_service=notif_svc
+        )
 
         # Seed Coordinator 1 / Coordinator 2 as working members of their home
         # teams. Without this, the two generic demo coordinator accounts can
@@ -111,12 +112,27 @@ def _get_services_for_db(path: str = None):
         # same call the real "add team member" UI makes, and it's a no-op if
         # the membership already exists, so this is safe to run every boot.
         try:
-            tm_svc.assign_work_membership("USR_COORD_1", "DEPT_HOSTEL_ELECTRICAL", "LOC_HOSTEL_1", created_by="system")
-            tm_svc.assign_work_membership("USR_COORD_2", "DEPT_HOSTEL_PLUMBING", "LOC_HOSTEL_2", created_by="system")
+            tm_svc.assign_work_membership(
+                "USR_COORD_1",
+                "DEPT_HOSTEL_ELECTRICAL",
+                "LOC_HOSTEL_1",
+                created_by="system",
+            )
+            tm_svc.assign_work_membership(
+                "USR_COORD_2",
+                "DEPT_HOSTEL_PLUMBING",
+                "LOC_HOSTEL_2",
+                created_by="system",
+            )
         except Exception as err:
             import logging
-            logging.getLogger(__name__).warning(f"Could not seed default coordinator work memberships: {err}")
-        cmpl_svc = ComplaintService(auth_svc, notif_svc, db_path=path, team_service=tm_svc)
+
+            logging.getLogger(__name__).warning(
+                f"Could not seed default coordinator work memberships: {err}"
+            )
+        cmpl_svc = ComplaintService(
+            auth_svc, notif_svc, db_path=path, team_service=tm_svc
+        )
         anal_svc = AnalyticsService(db_path=path)
         aud_svc = AuditService(db_path=path)
         val_svc = ValidationService(auth_svc)
@@ -125,25 +141,33 @@ def _get_services_for_db(path: str = None):
         cmpl_svc.department_service = dept_svc
 
         loc_svc = LocationService(auth_svc, val_svc, dep_svc)
-        lf_svc = LostFoundService(notification_service=notif_svc, audit_service=aud_svc, db_path=path, auth_service=auth_svc)
-        anc_svc = AnnouncementService(notification_service=notif_svc, audit_service=aud_svc, db_path=path)
-        fb_svc = FeedbackService(notification_service=notif_svc, audit_service=aud_svc, db_path=path)
-        rep_svc = ReportService(notification_service=notif_svc, audit_service=aud_svc, db_path=path)
-        gs_svc = GlobalSearchService(notification_service=notif_svc, audit_service=aud_svc, db_path=path)
-        bk_svc = BackupService(notification_service=notif_svc, audit_service=aud_svc, db_path=path)
+        lf_svc = LostFoundService(
+            notification_service=notif_svc,
+            audit_service=aud_svc,
+            db_path=path,
+            auth_service=auth_svc,
+        )
+        anc_svc = AnnouncementService(
+            notification_service=notif_svc, audit_service=aud_svc, db_path=path
+        )
+        fb_svc = FeedbackService(
+            notification_service=notif_svc, audit_service=aud_svc, db_path=path
+        )
+        rep_svc = ReportService(
+            notification_service=notif_svc, audit_service=aud_svc, db_path=path
+        )
+        gs_svc = GlobalSearchService(
+            notification_service=notif_svc, audit_service=aud_svc, db_path=path
+        )
+        bk_svc = BackupService(
+            notification_service=notif_svc, audit_service=aud_svc, db_path=path
+        )
         cmt_svc = CommentService(db_path=path)
         cfg_svc = ConfigService(db_path=path)
         att_svc = AttachmentService(db_path=path)
         cht_svc = ChatService(db_path=path, audit_service=aud_svc)
         cls_svc = ClassificationService(db_path=path)
-        pub_svc = PublicComplaintService(
-            complaint_service=cmpl_svc,
-            auth_service=auth_svc,
-            notification_service=notif_svc,
-            db_path=path,
-        )
         plt_svc = PlatformService(db_path=path)
-        prg_svc = ProgramService(db_path=path)
         emg_svc = EmergencyService(
             db_path=path,
             auth_service=auth_svc,
@@ -160,7 +184,6 @@ def _get_services_for_db(path: str = None):
             complaint_service=cmpl_svc,
         )
 
-        trans_svc = TranslationService(db_connect_func=lambda: get_db_connection(path))
 
         _service_cache[path] = {
             "dashboard": dash_svc,
@@ -184,13 +207,10 @@ def _get_services_for_db(path: str = None):
             "attachment": att_svc,
             "chat": cht_svc,
             "classification": cls_svc,
-            "public_complaint": pub_svc,
             "platform": plt_svc,
-            "program": prg_svc,
             "team": tm_svc,
             "emergency": emg_svc,
             "setup_import": setup_svc,
-            "translation": trans_svc,
         }
     return _service_cache[path]
 
@@ -220,7 +240,6 @@ config_service = _default_svcs["config"]
 attachment_service = _default_svcs["attachment"]
 chat_service = _default_svcs["chat"]
 classification_service = _default_svcs["classification"]
-public_complaint_service = _default_svcs["public_complaint"]
 platform_service = _default_svcs["platform"]
 team_service = _default_svcs["team"]
 
@@ -265,10 +284,6 @@ def get_global_search_service(request: Request = None):
     return _get_services_for_db(_resolve_db_path(request))["global_search"]
 
 
-def get_public_complaint_service(request: Request = None) -> PublicComplaintService:
-    return _get_services_for_db(_resolve_db_path(request))["public_complaint"]
-
-
 def get_backup_service(request: Request = None):
     return _get_services_for_db(_resolve_db_path(request))["backup"]
 
@@ -309,10 +324,6 @@ def get_platform_service(request: Request = None) -> PlatformService:
     return _get_services_for_db(_resolve_db_path(request))["platform"]
 
 
-def get_program_service(request: Request = None) -> ProgramService:
-    return _get_services_for_db(_resolve_db_path(request))["program"]
-
-
 def get_team_service(request: Request = None) -> TeamService:
     return _get_services_for_db(_resolve_db_path(request))["team"]
 
@@ -323,12 +334,6 @@ def get_emergency_service(request: Request = None) -> EmergencyService:
 
 def get_setup_import_service(request: Request = None) -> SetupImportService:
     return _get_services_for_db(_resolve_db_path(request))["setup_import"]
-
-
-def get_translation_service(request: Request = None) -> TranslationService:
-    return _get_services_for_db(_resolve_db_path(request))["translation"]
-
-
 
 
 from services.tenant_service import get_tenant_service, TenantService

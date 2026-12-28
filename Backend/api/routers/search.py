@@ -13,18 +13,14 @@ router = APIRouter(
 )
 
 
-# ==========================================
-# SCHEMAS
-# ==========================================
+# Schemas
 class SaveSearchRequest(BaseModel):
     search_name: str
     query: str
     filters: Optional[Dict[str, Any]] = None
 
 
-# ==========================================
-# 1. GLOBAL SEARCH & SUGGESTIONS API
-# ==========================================
+# 1. Global search and suggestions API
 @router.get("")
 def global_search(
     q: str = Query(..., min_length=1),
@@ -69,9 +65,7 @@ def reindex_search_engine(
     return search_service.reindex_all(performer_id=current_user.user_id)
 
 
-# ==========================================
-# 2. SEARCH HISTORY API
-# ==========================================
+# 2. Search history API
 @router.get("/history")
 def get_search_history(
     current_user=Depends(get_current_user),
@@ -88,9 +82,7 @@ def clear_search_history(
     return search_service.clear_history(user_id=current_user.user_id)
 
 
-# ==========================================
-# 3. SAVED SEARCHES API
-# ==========================================
+# 3. Saved searches API
 @router.get("/saved")
 def get_saved_searches(
     current_user=Depends(get_current_user),

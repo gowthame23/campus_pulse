@@ -1,5 +1,6 @@
 # Campus Pulse API — FastAPI + Uvicorn
-FROM python:3.12-slim
+# Same Python as Render (.python-version 3.11.9) and CI
+FROM python:3.11-slim
 
 WORKDIR /app
 

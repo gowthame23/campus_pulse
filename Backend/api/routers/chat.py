@@ -53,7 +53,11 @@ def list_chat_users(
     contacts = []
     for u in all_users:
         r = (u.role or "").lower()
-        if r in SUPPORTED_CHAT_ROLES and u.user_id != current_user.user_id and getattr(u, "active", True):
+        if (
+            r in SUPPORTED_CHAT_ROLES
+            and u.user_id != current_user.user_id
+            and getattr(u, "active", True)
+        ):
             loc_id = getattr(u, "location_id", None)
             dept_id = getattr(u, "department_id", None)
             contacts.append(
@@ -288,7 +292,9 @@ def list_conversations(
                 {
                     "conversation_id": c["conversation_id"],
                     "other_user_id": other_id,
-                    "other_user_name": other_user.name if other_user else (other_id or "Item Contact"),
+                    "other_user_name": other_user.name
+                    if other_user
+                    else (other_id or "Item Contact"),
                     "other_user_role": other_user.role if other_user else None,
                     "last_message": c["last_message"],
                     "last_sender": c["last_sender"],
@@ -309,8 +315,11 @@ def list_conversations(
                 continue
 
             other_user = auth_service.get_user(other_id) if other_id else None
-            # Target/other user MUST ALSO be an active staff member (students strictly forbidden in personal chat)
-            if not other_user or (other_user.role or "").lower() not in SUPPORTED_CHAT_ROLES:
+            # Target/other user MUST ALSO be an active staff member (students can't use personal chat)
+            if (
+                not other_user
+                or (other_user.role or "").lower() not in SUPPORTED_CHAT_ROLES
+            ):
                 continue
 
             filtered.append(

@@ -21,9 +21,7 @@ router = APIRouter(
 )
 
 
-# ==========================================
-# SCHEMAS
-# ==========================================
+# Schemas
 class TargetItem(BaseModel):
     target_type: str = "Campus"
     target_value: str = "All"
@@ -101,9 +99,7 @@ def _ensure_can_manage(announcement_id, current_user, ann_service):
         )
 
 
-# ==========================================
-# 1. ANNOUNCEMENT CRUD API
-# ==========================================
+# 1. Announcement CRUD API
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_announcement(
     payload: AnnouncementCreateRequest,
@@ -189,7 +185,9 @@ def get_admin_contact(
 
     # 2. Check config / institution settings
     try:
-        inst_email = config_service.get_setting("admin_contact_email") or config_service.get_setting("contact_email")
+        inst_email = config_service.get_setting(
+            "admin_contact_email"
+        ) or config_service.get_setting("contact_email")
         if inst_email:
             return AdminContactResponse(
                 available=True,
@@ -267,9 +265,7 @@ def update_announcement(
 @router.delete("/{announcement_id}")
 def delete_announcement(
     announcement_id: str,
-    current_user=Depends(
-        require_roles(Administrator.ROLE, AppManager.ROLE, "admin")
-    ),
+    current_user=Depends(require_roles(Administrator.ROLE, AppManager.ROLE, "admin")),
     ann_service=Depends(get_announcement_service),
 ):
     try:
@@ -280,9 +276,7 @@ def delete_announcement(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(err))
 
 
-# ==========================================
-# 2. PUBLISH & SCHEDULING API
-# ==========================================
+# 2. Publish and scheduling API
 @router.put("/{announcement_id}/publish")
 def publish_announcement(
     announcement_id: str,
@@ -357,17 +351,13 @@ def restore_announcement(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(err))
 
 
-# ==========================================
-# 3. ATTACHMENTS API
-# ==========================================
+# 3. Attachments API
 @router.post("/{announcement_id}/attachments", status_code=status.HTTP_201_CREATED)
 def add_attachment(
     announcement_id: str,
     payload: AttachmentCreateRequest,
     current_user=Depends(
-        require_roles(
-            Administrator.ROLE, AppManager.ROLE, LocationInCharge.ROLE
-        )
+        require_roles(Administrator.ROLE, AppManager.ROLE, LocationInCharge.ROLE)
     ),
     ann_service=Depends(get_announcement_service),
 ):
@@ -407,9 +397,7 @@ def archive_announcement(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(err))
 
 
-# ==========================================
-# 4. READ TRACKING & ACKNOWLEDGEMENT API
-# ==========================================
+# 4. Read tracking and acknowledgement API
 @router.post("/{announcement_id}/read")
 @router.put("/{announcement_id}/read")
 def mark_read(

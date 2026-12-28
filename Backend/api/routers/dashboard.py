@@ -74,7 +74,11 @@ def get_admin_dashboard(
 
 from datetime import datetime
 from fastapi import HTTPException, status
-from api.dependencies import get_complaint_service, get_config_service, get_location_service
+from api.dependencies import (
+    get_complaint_service,
+    get_config_service,
+    get_location_service,
+)
 
 
 @router.get("/health-map")
@@ -118,25 +122,30 @@ def get_campus_health_map(
               AND archived = 0
         """).fetchall()
 
-        pattern_rows = conn.execute("""
+        pattern_rows = conn.execute(
+            """
             SELECT location_id, category, COUNT(*) as cat_count
             FROM complaints
             WHERE created_at >= datetime('now', '-21 days')
             GROUP BY location_id, category
             HAVING COUNT(*) >= ?
-        """, (pattern_threshold,)).fetchall()
+        """,
+            (pattern_threshold,),
+        ).fetchall()
 
     pattern_alerts = {}
     for pr in pattern_rows:
         loc_id = pr["location_id"]
         if loc_id not in pattern_alerts:
             pattern_alerts[loc_id] = []
-        pattern_alerts[loc_id].append({
-            "category": pr["category"],
-            "count": pr["cat_count"],
-            "threshold": pattern_threshold,
-            "message": f"Recurring problem pattern: {pr['cat_count']} complaints in {pr['category']} over the last 21 days.",
-        })
+        pattern_alerts[loc_id].append(
+            {
+                "category": pr["category"],
+                "count": pr["cat_count"],
+                "threshold": pattern_threshold,
+                "message": f"Recurring problem pattern: {pr['cat_count']} complaints in {pr['category']} over the last 21 days.",
+            }
+        )
 
     loc_complaints = {}
     for r in active_rows:
@@ -172,7 +181,9 @@ def get_campus_health_map(
             if is_od:
                 overdue_count += 1
 
-        sorted_cats = sorted(category_counts.items(), key=lambda x: x[1], reverse=True)[:3]
+        sorted_cats = sorted(category_counts.items(), key=lambda x: x[1], reverse=True)[
+            :3
+        ]
         top_categories = [{"category": c[0], "count": c[1]} for c in sorted_cats]
 
         if overdue_count > 0 or open_count >= 5:
@@ -182,17 +193,19 @@ def get_campus_health_map(
         else:
             color = "green"
 
-        cards.append({
-            "location_id": loc_id,
-            "location_name": loc.name,
-            "location_type": loc.location_type,
-            "open_count": open_count,
-            "overdue_count": overdue_count,
-            "near_deadline_count": near_deadline_count,
-            "top_categories": top_categories,
-            "color": color,
-            "pattern_alerts": pattern_alerts.get(loc_id, []),
-        })
+        cards.append(
+            {
+                "location_id": loc_id,
+                "location_name": loc.name,
+                "location_type": loc.location_type,
+                "open_count": open_count,
+                "overdue_count": overdue_count,
+                "near_deadline_count": near_deadline_count,
+                "top_categories": top_categories,
+                "color": color,
+                "pattern_alerts": pattern_alerts.get(loc_id, []),
+            }
+        )
 
     red_count = sum(1 for c in cards if c["color"] == "red")
     yellow_count = sum(1 for c in cards if c["color"] == "yellow")
@@ -204,9 +217,9 @@ def get_campus_health_map(
             "red_count": red_count,
             "yellow_count": yellow_count,
             "green_count": green_count,
-            "overall_status": "critical" if red_count > 0 else ("warning" if yellow_count > 0 else "healthy"),
+            "overall_status": "critical"
+            if red_count > 0
+            else ("warning" if yellow_count > 0 else "healthy"),
         },
         "locations": cards,
     }
-
-

@@ -1,5 +1,6 @@
 import hashlib
 import sqlite3
+from storage import db_engine
 import time
 from secrets import token_urlsafe
 from typing import Optional
@@ -20,7 +21,7 @@ def hash_token(token):
 
 
 def _get_db_conn():
-    conn = sqlite3.connect(get_db_path())
+    conn = db_engine.connect(get_db_path())
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
     conn.execute(
@@ -43,6 +44,9 @@ def _get_db_conn():
             created_at TEXT NOT NULL
         )
         """
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_user_sessions_user ON user_sessions(user_id)"
     )
     return conn
 
@@ -86,7 +90,11 @@ def _parse_user_agent(ua: str):
     else:
         browser = "Unknown"
 
-    device_type = "Mobile" if ("mobile" in ua_l or "android" in ua_l or "iphone" in ua_l) else "Desktop"
+    device_type = (
+        "Mobile"
+        if ("mobile" in ua_l or "android" in ua_l or "iphone" in ua_l)
+        else "Desktop"
+    )
     device_name = f"{browser} on {os_name}"
     return device_name, device_type, browser, os_name
 
@@ -98,6 +106,7 @@ def _is_trusted_proxy(ip: str) -> bool:
     if not ip or ip in TRUSTED_PROXY_IPS:
         return True
     import ipaddress
+
     try:
         addr = ipaddress.ip_address(ip)
         return addr.is_private or addr.is_loopback
@@ -134,9 +143,16 @@ def create_session(user, request: Optional[Request] = None):
             )
             conn.execute(
                 """
-                INSERT OR REPLACE INTO user_sessions
+                INSERT INTO user_sessions
                 (session_id, user_id, device_name, device_type, browser, operating_system, ip_address, country, city, login_time, last_activity, expires_at, status, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, ?, 'Active', ?)
+                ON CONFLICT(session_id) DO UPDATE SET
+                    user_id = excluded.user_id, device_name = excluded.device_name,
+                    device_type = excluded.device_type, browser = excluded.browser,
+                    operating_system = excluded.operating_system, ip_address = excluded.ip_address,
+                    country = NULL, city = NULL, login_time = excluded.login_time,
+                    last_activity = excluded.last_activity, expires_at = excluded.expires_at,
+                    status = 'Active', created_at = excluded.created_at
                 """,
                 (
                     hash_token(token),
@@ -167,7 +183,10 @@ def delete_session(token):
     conn = _get_db_conn()
     try:
         with conn:
-            conn.execute("UPDATE user_sessions SET status = 'Revoked' WHERE session_id = ?", (hash_token(token),))
+            conn.execute(
+                "UPDATE user_sessions SET status = 'Revoked' WHERE session_id = ?",
+                (hash_token(token),),
+            )
             conn.commit()
     except Exception:
         pass
@@ -179,7 +198,10 @@ def invalidate_user_sessions(user_id: str):
     conn = _get_db_conn()
     try:
         with conn:
-            conn.execute("UPDATE user_sessions SET status = 'Revoked' WHERE user_id = ?", (user_id,))
+            conn.execute(
+                "UPDATE user_sessions SET status = 'Revoked' WHERE user_id = ?",
+                (user_id,),
+            )
             conn.commit()
     except Exception:
         pass
@@ -222,11 +244,22 @@ def _lookup_session(token: str):
                 created_raw = r_dict.get("created_at") or r_dict.get("login_time")
                 try:
                     from utils.helper import parse_date
-                    parsed_dt = parse_date(created_raw) if isinstance(created_raw, str) else None
-                    created_ts = parsed_dt.timestamp() if parsed_dt else float(created_raw)
+
+                    parsed_dt = (
+                        parse_date(created_raw)
+                        if isinstance(created_raw, str)
+                        else None
+                    )
+                    created_ts = (
+                        parsed_dt.timestamp() if parsed_dt else float(created_raw)
+                    )
                 except Exception:
                     created_ts = exp_time - SESSION_LIFETIME
-                return {"user_id": r_dict["user_id"], "created_at": created_ts, "expires_at": exp_time}
+                return {
+                    "user_id": r_dict["user_id"],
+                    "created_at": created_ts,
+                    "expires_at": exp_time,
+                }
     except Exception as err:
         logger.warning(f"DB session lookup failed: {err}")
     finally:
@@ -287,15 +320,22 @@ def get_current_user(
             f"Authentication Failed - User account deactivated: ID={session['user_id']} | Status={user.status} | Path: {request.url.path}"
         )
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail="Your account has been deactivated."
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Your account has been deactivated.",
         )
 
     # Strict Tenant Resolution: Prevent client header spoofing
-    header_inst = request.headers.get("X-Institute-ID") or request.headers.get("X-Tenant-ID")
+    header_inst = request.headers.get("X-Institute-ID") or request.headers.get(
+        "X-Tenant-ID"
+    )
     user_inst = getattr(user, "institution_id", None)
 
     # Authoritative check: User cannot spoof tenant with a conflicting header
-    if user_inst and header_inst and user_inst.strip().upper() != header_inst.strip().upper():
+    if (
+        user_inst
+        and header_inst
+        and user_inst.strip().upper() != header_inst.strip().upper()
+    ):
         logger.warning(
             f"Tenant Spoofing Blocked - Header '{header_inst}' conflicts with user institution '{user_inst}' | User: {user.user_id}"
         )
@@ -304,7 +344,7 @@ def get_current_user(
             detail="Supplied tenant header does not match authenticated user institution.",
         )
 
-    # For authenticated users, user_inst is strictly authoritative; fallback to validated header or default
+    # For authenticated users, the user's own institution wins; otherwise use the checked header or the default
     inst_id = user_inst or header_inst or "INST_ABC"
     inst_id = inst_id.strip().upper()
     request.state.institution_id = inst_id
@@ -313,6 +353,7 @@ def get_current_user(
 
     if inst_id and (user.role or "").lower() != "super_admin":
         from services.tenant_service import get_tenant_service
+
         if not get_tenant_service().is_institution_active(inst_id):
             logger.warning(
                 f"Authentication Blocked - Institution '{inst_id}' is Inactive: User={user.user_id} | Path: {request.url.path}"
@@ -387,13 +428,19 @@ def block_super_admin(current_user=Depends(get_current_user)):
 
 def require_feature(feature_key: str):
     """Enforces that the current institution's subscription package has `feature_key` enabled."""
+
     def dependency(request: Request, current_user=Depends(get_current_user)):
         if (current_user.role or "").lower() == "super_admin":
             return current_user
         # Read authoritative institution_id established during authentication, never raw client header
-        inst_id = getattr(current_user, "institution_id", None) or getattr(request.state, "institution_id", None) or "INST_ABC"
+        inst_id = (
+            getattr(current_user, "institution_id", None)
+            or getattr(request.state, "institution_id", None)
+            or "INST_ABC"
+        )
         inst_id = str(inst_id).strip().upper()
         from services.tenant_service import get_tenant_service
+
         tenant_svc = get_tenant_service()
         if not tenant_svc.is_feature_enabled(inst_id, feature_key):
             logger.warning(
@@ -411,6 +458,7 @@ def require_feature(feature_key: str):
 def create_ws_ticket(user_id: str, db_path: str = None) -> str:
     """Generate a single-use random ticket valid for 60 seconds, stored hashed in SQLite."""
     import uuid
+
     ticket = f"WST-{uuid.uuid4().hex}"
     ticket_hash = hashlib.sha256(ticket.encode("utf-8")).hexdigest()
     now_ts = time.time()
@@ -418,7 +466,7 @@ def create_ws_ticket(user_id: str, db_path: str = None) -> str:
 
     target_db = db_path or get_db_path()
     try:
-        with sqlite3.connect(target_db, timeout=5.0) as conn:
+        with db_engine.connect(target_db, timeout=5.0) as conn:
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS ws_tickets (
@@ -448,7 +496,7 @@ def consume_ws_ticket(ticket: str, db_path: str = None):
     target_db = db_path or get_db_path()
 
     try:
-        with sqlite3.connect(target_db, timeout=5.0) as conn:
+        with db_engine.connect(target_db, timeout=5.0) as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.execute(
                 "SELECT user_id, expires_at FROM ws_tickets WHERE ticket_hash = ?",
@@ -457,7 +505,9 @@ def consume_ws_ticket(ticket: str, db_path: str = None):
             row = cursor.fetchone()
             if row:
                 # Immediate consumption (single-use)
-                conn.execute("DELETE FROM ws_tickets WHERE ticket_hash = ?", (ticket_hash,))
+                conn.execute(
+                    "DELETE FROM ws_tickets WHERE ticket_hash = ?", (ticket_hash,)
+                )
                 conn.commit()
                 if now_ts <= float(row["expires_at"]):
                     user = get_auth_service().get_user(row["user_id"])

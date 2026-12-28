@@ -49,7 +49,9 @@ def create_coordinator_assignment(
     auth_service=Depends(get_auth_service),
 ):
     if (current_user.role or "").lower() == AppManager.ROLE.lower():
-        if not auth_service.is_app_manager_assigned(current_user.user_id, payload.location_id):
+        if not auth_service.is_app_manager_assigned(
+            current_user.user_id, payload.location_id
+        ):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="App Manager cannot assign a Coordinator outside their assigned scope.",
@@ -102,7 +104,9 @@ def get_unassigned_combinations(
         combos = [
             c
             for c in combos
-            if auth_service.is_app_manager_assigned(current_user.user_id, c["location_id"])
+            if auth_service.is_app_manager_assigned(
+                current_user.user_id, c["location_id"]
+            )
         ]
     return combos
 
@@ -123,7 +127,9 @@ def list_departments(
     department_service=Depends(get_department_service),
 ):
     depts = department_service.list_departments(
-        include_archived=include_archived, user_role=current_user.role, location_id=location_id
+        include_archived=include_archived,
+        user_role=current_user.role,
+        location_id=location_id,
     )
     return [department_service.enrich_department_dict(d) for d in depts]
 
@@ -267,7 +273,12 @@ def update_department(
         old_value = dept.to_dict()
 
         if (current_user.role or "").lower() == AppManager.ROLE.lower():
-            if dept.location_id and not department_service.auth_service.is_app_manager_assigned(current_user.user_id, dept.location_id):
+            if (
+                dept.location_id
+                and not department_service.auth_service.is_app_manager_assigned(
+                    current_user.user_id, dept.location_id
+                )
+            ):
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
                     detail="App Manager cannot update departments outside assigned scope.",
@@ -277,7 +288,10 @@ def update_department(
         # If department was archived by an Administrator, only an Administrator can restore it.
         if payload.archived is False and dept.archived:
             archived_by_role = (getattr(dept, "archived_by_role", None) or "").lower()
-            if archived_by_role == Administrator.ROLE.lower() and (current_user.role or "").lower() != Administrator.ROLE.lower():
+            if (
+                archived_by_role == Administrator.ROLE.lower()
+                and (current_user.role or "").lower() != Administrator.ROLE.lower()
+            ):
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
                     detail="Only an Admin can restore a department archived by an Admin.",
@@ -376,7 +390,9 @@ def assign_department_locations(
 ):
     try:
         dept = department_service.get_department(department_id)
-        old_loc_ids = department_service.get_department_operating_location_ids(department_id)
+        old_loc_ids = department_service.get_department_operating_location_ids(
+            department_id
+        )
         updated_ids = department_service.assign_locations_to_department(
             department_id,
             payload.location_ids,
@@ -424,7 +440,9 @@ def get_department_sla_config(
 ):
     dept = department_service.get_department(department_id)
     if not dept:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Department not found.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Department not found."
+        )
 
     repo = department_service.auth_service.repository
     config = repo.get_department_sla_config(department_id)
@@ -441,7 +459,9 @@ def update_department_sla_config(
 ):
     dept = department_service.get_department(department_id)
     if not dept:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Department not found.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Department not found."
+        )
 
     user_role = (current_user.role or "").lower()
     is_admin = user_role in ("administrator", "super_admin")
@@ -451,7 +471,12 @@ def update_department_sla_config(
 
     # App Manager scope check
     if not is_admin:
-        if dept.location_id and not department_service.auth_service.is_app_manager_assigned(current_user.user_id, dept.location_id):
+        if (
+            dept.location_id
+            and not department_service.auth_service.is_app_manager_assigned(
+                current_user.user_id, dept.location_id
+            )
+        ):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="App Manager cannot configure department SLA outside assigned scope.",
@@ -461,14 +486,21 @@ def update_department_sla_config(
     current_admin_hours = existing_config.get("admin_escalation_hours", 48)
     if not is_admin:
         # App Manager must NOT edit admin_escalation_hours
-        if payload.admin_escalation_hours is not None and payload.admin_escalation_hours != current_admin_hours:
+        if (
+            payload.admin_escalation_hours is not None
+            and payload.admin_escalation_hours != current_admin_hours
+        ):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="App Manager cannot modify Admin escalation threshold.",
             )
         admin_hours = current_admin_hours
     else:
-        admin_hours = payload.admin_escalation_hours if payload.admin_escalation_hours is not None else current_admin_hours
+        admin_hours = (
+            payload.admin_escalation_hours
+            if payload.admin_escalation_hours is not None
+            else current_admin_hours
+        )
 
     app_mgr_hours = payload.app_manager_escalation_hours
 
@@ -526,7 +558,9 @@ def get_department_category_priorities(
 ):
     dept = department_service.get_department(department_id)
     if not dept:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Department not found.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Department not found."
+        )
 
     if not is_category_priority_enabled():
         return {
@@ -539,7 +573,9 @@ def get_department_category_priorities(
     return {
         "department_id": department_id,
         "location_id": location_id or "ALL",
-        "priorities": department_service.get_category_priorities(department_id, location_id=location_id),
+        "priorities": department_service.get_category_priorities(
+            department_id, location_id=location_id
+        ),
         "enabled": True,
     }
 
@@ -560,7 +596,9 @@ def update_department_category_priority(
 
     dept = department_service.get_department(department_id)
     if not dept:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Department not found.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Department not found."
+        )
 
     target_loc = (payload.location_id or "ALL").strip()
     if target_loc != "ALL":
@@ -599,7 +637,9 @@ def update_department_category_priority(
                 "updated_locations": results,
             }
         else:
-            if not auth_service.is_app_manager_assigned(current_user.user_id, target_loc):
+            if not auth_service.is_app_manager_assigned(
+                current_user.user_id, target_loc
+            ):
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
                     detail=f"App Manager is not assigned to location '{target_loc}'.",
@@ -622,5 +662,3 @@ def update_department_category_priority(
         }
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
-
-

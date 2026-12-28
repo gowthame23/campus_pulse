@@ -1,5 +1,14 @@
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, status, UploadFile, File, Form
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+    Query,
+    status,
+    UploadFile,
+    File,
+    Form,
+)
 from pydantic import BaseModel
 
 from api.dependencies import (
@@ -23,7 +32,15 @@ def get_coordinator_stats(
     department_id: Optional[str] = None,
     from_date: Optional[str] = Query(None, alias="from"),
     to_date: Optional[str] = Query(None, alias="to"),
-    current_user=Depends(require_roles(Administrator.ROLE, AppManager.ROLE, LocationInCharge.ROLE, Coordinator.ROLE, "employee")),
+    current_user=Depends(
+        require_roles(
+            Administrator.ROLE,
+            AppManager.ROLE,
+            LocationInCharge.ROLE,
+            Coordinator.ROLE,
+            "employee",
+        )
+    ),
     complaint_service=Depends(get_complaint_service),
 ):
     return complaint_service.get_coordinator_stats(
@@ -92,7 +109,9 @@ def download_import_template(
     from fastapi.responses import Response
 
     try:
-        content_bytes, media_type, filename = setup_service.get_template(import_type, format_type)
+        content_bytes, media_type, filename = setup_service.get_template(
+            import_type, format_type
+        )
         return Response(
             content=content_bytes,
             media_type=media_type,
@@ -158,7 +177,9 @@ def execute_bulk_import(
 @router.post("/setup/workers/{user_id}/reset-password")
 def reset_worker_password(
     user_id: str,
-    current_user=Depends(require_roles(Coordinator.ROLE, AppManager.ROLE, Administrator.ROLE)),
+    current_user=Depends(
+        require_roles(Coordinator.ROLE, AppManager.ROLE, Administrator.ROLE)
+    ),
     setup_service=Depends(get_setup_import_service),
     audit_service=Depends(get_audit_service),
 ):

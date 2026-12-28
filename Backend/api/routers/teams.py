@@ -12,7 +12,7 @@ from api.schemas import (
     TeamUpdateRequest,
     WorkMembershipCreateRequest,
 )
-from api.security import require_roles, get_current_user
+from api.security import require_roles
 from models.administrator import Administrator
 from models.app_manager import AppManager
 from models.coordinator import Coordinator
@@ -48,9 +48,7 @@ def get_coverage_gaps(
     return team_service.get_coverage_gaps()
 
 
-# -------------------------------------------------------------
-# Phase 3: Eligible Coordinators (Global Uniqueness)
-# -------------------------------------------------------------
+# Who can be a coordinator (each person coordinates at most one place)
 @router.get("/eligible-coordinators", response_model=List[Dict[str, Any]])
 def get_eligible_coordinators(
     team_id: Optional[str] = Query(None),
@@ -58,15 +56,13 @@ def get_eligible_coordinators(
     current_user=Depends(require_roles(Administrator.ROLE, AppManager.ROLE)),
     team_service: TeamService = Depends(get_team_service),
 ):
-    """Phase 3: Returns employees and their eligibility for holding a coordinator role.
+    """Returns employees and their eligibility for holding a coordinator role.
     Enforces the Global One-Coordinator-Position Rule.
     """
     return team_service.get_eligible_coordinators(team_id=team_id, position=position)
 
 
-# -------------------------------------------------------------
-# Phase 2: Employee Work Memberships & Overview
-# -------------------------------------------------------------
+# Where each employee works
 @router.get("/work-memberships", response_model=List[Dict[str, Any]])
 def list_work_memberships(
     user_id: Optional[str] = Query(None),
@@ -82,7 +78,7 @@ def list_work_memberships(
     ),
     team_service: TeamService = Depends(get_team_service),
 ):
-    """Phase 2: Lists employee department-location work memberships."""
+    """Lists employee department-location work memberships."""
     return team_service.list_work_memberships(
         user_id=user_id,
         location_id=location_id,
@@ -90,14 +86,18 @@ def list_work_memberships(
     )
 
 
-@router.post("/work-memberships", response_model=Dict[str, Any], status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/work-memberships",
+    response_model=Dict[str, Any],
+    status_code=status.HTTP_201_CREATED,
+)
 def assign_work_membership(
     payload: WorkMembershipCreateRequest,
     current_user=Depends(require_roles(Administrator.ROLE, AppManager.ROLE)),
     team_service: TeamService = Depends(get_team_service),
     audit_service=Depends(get_audit_service),
 ):
-    """Phase 2: Assigns an employee to a department-location pair with App Manager location scoping."""
+    """Assigns an employee to a department-location pair with App Manager location scoping."""
     try:
         membership = team_service.assign_work_membership(
             user_id=payload.user_id,
@@ -129,7 +129,7 @@ def remove_work_membership(
     team_service: TeamService = Depends(get_team_service),
     audit_service=Depends(get_audit_service),
 ):
-    """Phase 2: Removes an employee's department-location work membership with App Manager location scoping."""
+    """Removes an employee's department-location work membership with App Manager location scoping."""
     try:
         team_service.remove_work_membership(membership_id, caller_user=current_user)
         audit_service.log(
@@ -146,10 +146,15 @@ def remove_work_membership(
 
 @router.get("/employees-overview", response_model=List[Dict[str, Any]])
 def list_employees_overview(
-    current_user=Depends(require_roles(Administrator.ROLE, AppManager.ROLE)),
+    current_user=Depends(
+        require_roles(Administrator.ROLE, AppManager.ROLE, Coordinator.ROLE)
+    ),
     team_service: TeamService = Depends(get_team_service),
 ):
-    """Phase 2: Returns all employees with their work memberships, coordinator assignments, open jobs, and leave status."""
+    """Returns all employees with their work memberships, coordinator assignments, open jobs, and leave status.
+
+    Coordinators only see the members of the teams they run (filtered in the service).
+    """
     return team_service.list_employees_overview(caller_user=current_user)
 
 
@@ -249,11 +254,29 @@ def update_team(
         )
 
     name = payload.name if payload.name is not None else existing["name"]
-    department_id = payload.department_id if payload.department_id is not None else existing["department_id"]
-    coordinator_id = payload.coordinator_id if payload.coordinator_id is not None else existing["coordinator_id"]
-    backup_coordinator_id = payload.backup_coordinator_id if payload.backup_coordinator_id is not None else existing.get("backup_coordinator_id")
-    location_ids = payload.location_ids if payload.location_ids is not None else existing["location_ids"]
-    member_ids = payload.member_ids if payload.member_ids is not None else existing["member_ids"]
+    department_id = (
+        payload.department_id
+        if payload.department_id is not None
+        else existing["department_id"]
+    )
+    coordinator_id = (
+        payload.coordinator_id
+        if payload.coordinator_id is not None
+        else existing["coordinator_id"]
+    )
+    backup_coordinator_id = (
+        payload.backup_coordinator_id
+        if payload.backup_coordinator_id is not None
+        else existing.get("backup_coordinator_id")
+    )
+    location_ids = (
+        payload.location_ids
+        if payload.location_ids is not None
+        else existing["location_ids"]
+    )
+    member_ids = (
+        payload.member_ids if payload.member_ids is not None else existing["member_ids"]
+    )
     active = payload.active if payload.active is not None else bool(existing["active"])
 
     if (current_user.role or "").lower() == "app_manager":
@@ -310,7 +333,9 @@ def deactivate_team(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 
-@router.post("/{team_id}/members/{user_id}/reset-password", response_model=Dict[str, Any])
+@router.post(
+    "/{team_id}/members/{user_id}/reset-password", response_model=Dict[str, Any]
+)
 def reset_team_member_password(
     team_id: str,
     user_id: str,
@@ -330,10 +355,13 @@ def reset_team_member_password(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Team not found."
         )
-    members = getattr(team, "member_ids", None) or (team.get("member_ids") if isinstance(team, dict) else [])
+    members = getattr(team, "member_ids", None) or (
+        team.get("member_ids") if isinstance(team, dict) else []
+    )
     if user_id not in members and getattr(team, "coordinator_id", None) != user_id:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="User is not a member of this team."
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="User is not a member of this team.",
         )
     try:
         slip = setup_service.reset_worker_password(user_id, actor_user=current_user)
@@ -349,5 +377,3 @@ def reset_team_member_password(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(p_err))
     except ValueError as v_err:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(v_err))
-
-

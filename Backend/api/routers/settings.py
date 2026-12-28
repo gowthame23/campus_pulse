@@ -25,9 +25,7 @@ class ResolveDuplicateRequest(BaseModel):
     delete_ids: List[str]
 
 
-# ==========================================
-# SYSTEM CONFIGURATION ENDPOINTS (ADMIN ONLY)
-# ==========================================
+# System configuration endpoints (admin only)
 @router.get("")
 def get_all_settings(
     current_user=Depends(require_roles(Administrator.ROLE)),
@@ -282,9 +280,7 @@ def reset_all_settings(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(err))
 
 
-# ==========================================
-# DUPLICATES & BACKUP RESTORE (EXISTING)
-# ==========================================
+# Duplicates and backup restore (existing)
 @router.get("/duplicates")
 def get_duplicates(
     current_user=Depends(require_roles(Administrator.ROLE)),

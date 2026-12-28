@@ -16,9 +16,7 @@ router = APIRouter(
 )
 
 
-# ==========================================
-# SCHEMAS
-# ==========================================
+# Schemas
 class TemplateCreateRequest(BaseModel):
     template_name: str
     report_type: str
@@ -39,9 +37,7 @@ class ReportGenerateRequest(BaseModel):
     filters: Optional[Dict[str, Any]] = None
 
 
-# ==========================================
-# 1. REPORT TEMPLATES & SCHEDULES API
-# ==========================================
+# 1. Report templates and schedules API
 @router.get("/templates")
 def list_templates(
     report_type: Optional[str] = Query(None),
@@ -95,9 +91,7 @@ def create_schedule(
     )
 
 
-# ==========================================
-# 2. REPORT GENERATION & DOWNLOADS API
-# ==========================================
+# 2. Report generation and downloads API
 @router.post("", status_code=status.HTTP_201_CREATED)
 def generate_report(
     payload: ReportGenerateRequest,
@@ -283,7 +277,10 @@ def get_report(
         Coordinator.ROLE.lower(),
         LocationInCharge.ROLE.lower(),
     )
-    if current_user.role.lower() not in staff_roles and rpt.get("generated_by") != current_user.user_id:
+    if (
+        current_user.role.lower() not in staff_roles
+        and rpt.get("generated_by") != current_user.user_id
+    ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You are not authorized to view this report.",
@@ -308,7 +305,10 @@ def download_report(
         Coordinator.ROLE.lower(),
         LocationInCharge.ROLE.lower(),
     )
-    if current_user.role.lower() not in staff_roles and rpt.get("generated_by") != current_user.user_id:
+    if (
+        current_user.role.lower() not in staff_roles
+        and rpt.get("generated_by") != current_user.user_id
+    ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You are not authorized to download this report.",
