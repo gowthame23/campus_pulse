@@ -18,8 +18,12 @@ services:
         value: production
       - key: RUN_SCHEDULER
         value: "true"
+      # PostgreSQL connection string (e.g. from Neon). Without it the API
+      # falls back to SQLite files, which Render's free disk wipes on redeploy.
+      - key: DATABASE_URL
+        sync: false
       - key: CORS_ORIGINS
-        value: "https://campuspulse-frontend-wlws.onrender.com,http://localhost:5173"
+        value: "https://campuspulse-frontend-wlws.onrender.com"
       - key: FRONTEND_URL
         value: https://campuspulse-frontend-wlws.onrender.com
       - key: BREVO_API_KEY
