@@ -12,15 +12,20 @@ from middleware.rate_limiter import auth_limiter
 
 client = TestClient(app)
 
+
 def _reset_limiter():
     auth_limiter._requests.clear()
     auth_limiter._lockouts.clear()
 
+
 def _get_headers(email, password):
     _reset_limiter()
-    login_res = client.post("/auth/login", json={"username": email, "password": password})
+    login_res = client.post(
+        "/auth/login", json={"username": email, "password": password}
+    )
     token = login_res.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
+
 
 def test_workflow_12_admin_settings_access():
     admin_headers = _get_headers("admin@example.com", "Admin@123")
@@ -46,8 +51,13 @@ def test_workflow_12_admin_settings_access():
     assert "data" in bup_res.json()
 
     # 5. Update single setting
-    upd_res = client.put("/settings/key/AUTO_CLOSE_DAYS", json={"setting_value": "7"}, headers=admin_headers)
+    upd_res = client.put(
+        "/settings/key/AUTO_CLOSE_DAYS",
+        json={"setting_value": "7"},
+        headers=admin_headers,
+    )
     assert upd_res.status_code == 200
+
 
 def test_workflow_12_non_admin_forbidden():
     std_headers = _get_headers("student@example.com", "Student@123")

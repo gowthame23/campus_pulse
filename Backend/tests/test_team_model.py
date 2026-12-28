@@ -102,15 +102,19 @@ def test_l1_complaint_filed_with_team_mapped(services):
     )
 
     # 3. File complaint
-    c_res = client.post("/complaints", json={
-        "location_id": loc.location_id,
-        "department_id": dept.department_id,
-        "category": "electrical",
-        "title": "L1 Test Complaint",
-        "description": "Flickering lamp in study hall",
-        "visibility_type": "Private",
-        "priority": "Medium",
-    }, headers=std_headers)
+    c_res = client.post(
+        "/complaints",
+        json={
+            "location_id": loc.location_id,
+            "department_id": dept.department_id,
+            "category": "electrical",
+            "title": "L1 Test Complaint",
+            "description": "Flickering lamp in study hall",
+            "visibility_type": "Private",
+            "priority": "Medium",
+        },
+        headers=std_headers,
+    )
     assert c_res.status_code == 201, c_res.text
     c_data = c_res.json()
     cid = c_data["complaint_id"]
@@ -128,7 +132,10 @@ def test_l1_complaint_filed_with_team_mapped(services):
             (coord.user_id, cid),
         ).fetchone()
         assert notif is not None
-        assert "Awaiting Assignment" in dict(notif)["title"] or "New Complaint" in dict(notif)["title"]
+        assert (
+            "Awaiting Assignment" in dict(notif)["title"]
+            or "New Complaint" in dict(notif)["title"]
+        )
 
 
 def test_l2_complaint_filed_with_no_team_mapped(services):
@@ -144,15 +151,19 @@ def test_l2_complaint_filed_with_no_team_mapped(services):
     student, std_headers = _create_user(auth, ROLE_STUDENT, "l2_stu")
 
     # 2. File complaint
-    c_res = client.post("/complaints", json={
-        "location_id": loc.location_id,
-        "department_id": dept.department_id,
-        "category": "carpentry",
-        "title": "L2 No Team Complaint",
-        "description": "Broken window hinge",
-        "visibility_type": "Private",
-        "priority": "High",
-    }, headers=std_headers)
+    c_res = client.post(
+        "/complaints",
+        json={
+            "location_id": loc.location_id,
+            "department_id": dept.department_id,
+            "category": "carpentry",
+            "title": "L2 No Team Complaint",
+            "description": "Broken window hinge",
+            "visibility_type": "Private",
+            "priority": "High",
+        },
+        headers=std_headers,
+    )
     assert c_res.status_code == 201
     c_data = c_res.json()
     cid = c_data["complaint_id"]
@@ -167,7 +178,11 @@ def test_l2_complaint_filed_with_no_team_mapped(services):
             (warden.user_id, cid),
         ).fetchone()
         assert notif_warden is not None
-        assert "Unrouted Complaint" in dict(notif_warden)["title"] or "Unassigned Complaint" in dict(notif_warden)["title"] or "Coverage Gap" in dict(notif_warden)["title"]
+        assert (
+            "Unrouted Complaint" in dict(notif_warden)["title"]
+            or "Unassigned Complaint" in dict(notif_warden)["title"]
+            or "Coverage Gap" in dict(notif_warden)["title"]
+        )
 
         notif_admin = conn.execute(
             "SELECT * FROM notifications WHERE receiver_id = 'USR_ADMIN' AND reference_id = ?",
@@ -196,20 +211,26 @@ def test_l3_coordinator_assigns_to_employee(services):
         member_ids=[coord.user_id, emp.user_id],
     )
 
-    c_res = client.post("/complaints", json={
-        "location_id": loc.location_id,
-        "department_id": dept.department_id,
-        "category": "electrical",
-        "title": "L3 Assign Test",
-        "description": "Corridor light switch broken",
-        "visibility_type": "Private",
-    }, headers=std_headers)
+    c_res = client.post(
+        "/complaints",
+        json={
+            "location_id": loc.location_id,
+            "department_id": dept.department_id,
+            "category": "electrical",
+            "title": "L3 Assign Test",
+            "description": "Corridor light switch broken",
+            "visibility_type": "Private",
+        },
+        headers=std_headers,
+    )
     cid = c_res.json()["complaint_id"]
 
     # Assign to employee
-    assign_res = client.post(f"/complaints/{cid}/assign", json={
-        "assigned_to": emp.user_id
-    }, headers=coord_headers)
+    assign_res = client.post(
+        f"/complaints/{cid}/assign",
+        json={"assigned_to": emp.user_id},
+        headers=coord_headers,
+    )
     assert assign_res.status_code == 200, assign_res.text
     a_data = assign_res.json()
 
@@ -255,26 +276,34 @@ def test_l4_race_two_coordinators_assign(services):
         member_ids=[coord.user_id, emp.user_id],
     )
 
-    c_res = client.post("/complaints", json={
-        "location_id": loc.location_id,
-        "department_id": dept.department_id,
-        "category": "electrical",
-        "title": "L4 Race Test",
-        "description": "Testing atomic assign conflict",
-        "visibility_type": "Private",
-    }, headers=std_headers)
+    c_res = client.post(
+        "/complaints",
+        json={
+            "location_id": loc.location_id,
+            "department_id": dept.department_id,
+            "category": "electrical",
+            "title": "L4 Race Test",
+            "description": "Testing atomic assign conflict",
+            "visibility_type": "Private",
+        },
+        headers=std_headers,
+    )
     cid = c_res.json()["complaint_id"]
 
     # First coordinator assigns
-    res1 = client.post(f"/complaints/{cid}/assign", json={
-        "assigned_to": emp.user_id
-    }, headers=coord_headers)
+    res1 = client.post(
+        f"/complaints/{cid}/assign",
+        json={"assigned_to": emp.user_id},
+        headers=coord_headers,
+    )
     assert res1.status_code == 200
 
     # Second caller tries initial assign without reason -> 409 Conflict
-    res2 = client.post(f"/complaints/{cid}/assign", json={
-        "assigned_to": coord.user_id
-    }, headers=admin_headers)
+    res2 = client.post(
+        f"/complaints/{cid}/assign",
+        json={"assigned_to": coord.user_id},
+        headers=admin_headers,
+    )
     assert res2.status_code == 409
     assert "already assigned" in res2.json()["detail"].lower()
 
@@ -302,22 +331,30 @@ def test_l5_assign_to_member_on_leave(services):
     # Set employee on leave today until next week
     today = date.today().isoformat()
     until_date = (date.today() + timedelta(days=7)).isoformat()
-    team_svc.set_leave(emp.user_id, today, until_date, "Medical Leave", set_by=coord.user_id)
+    team_svc.set_leave(
+        emp.user_id, today, until_date, "Medical Leave", set_by=coord.user_id
+    )
 
-    c_res = client.post("/complaints", json={
-        "location_id": loc.location_id,
-        "department_id": dept.department_id,
-        "category": "electrical",
-        "title": "L5 Leave Test",
-        "description": "Cannot assign to worker on leave",
-        "visibility_type": "Private",
-    }, headers=std_headers)
+    c_res = client.post(
+        "/complaints",
+        json={
+            "location_id": loc.location_id,
+            "department_id": dept.department_id,
+            "category": "electrical",
+            "title": "L5 Leave Test",
+            "description": "Cannot assign to worker on leave",
+            "visibility_type": "Private",
+        },
+        headers=std_headers,
+    )
     cid = c_res.json()["complaint_id"]
 
     # Assign attempt must fail with 400
-    assign_res = client.post(f"/complaints/{cid}/assign", json={
-        "assigned_to": emp.user_id
-    }, headers=coord_headers)
+    assign_res = client.post(
+        f"/complaints/{cid}/assign",
+        json={"assigned_to": emp.user_id},
+        headers=coord_headers,
+    )
     assert assign_res.status_code == 400
     assert "user is on leave until" in assign_res.json()["detail"].lower()
     assert until_date in assign_res.json()["detail"]
@@ -344,35 +381,49 @@ def test_l6_reassign_requires_reason(services):
         member_ids=[coord.user_id, emp1.user_id, emp2.user_id],
     )
 
-    c_res = client.post("/complaints", json={
-        "location_id": loc.location_id,
-        "department_id": dept.department_id,
-        "category": "electrical",
-        "title": "L6 Reassign Test",
-        "description": "Reassigning complaint",
-        "visibility_type": "Private",
-    }, headers=std_headers)
+    c_res = client.post(
+        "/complaints",
+        json={
+            "location_id": loc.location_id,
+            "department_id": dept.department_id,
+            "category": "electrical",
+            "title": "L6 Reassign Test",
+            "description": "Reassigning complaint",
+            "visibility_type": "Private",
+        },
+        headers=std_headers,
+    )
     cid = c_res.json()["complaint_id"]
 
     # Assign to emp1 first
-    res1 = client.post(f"/complaints/{cid}/assign", json={
-        "assigned_to": emp1.user_id
-    }, headers=coord_headers)
+    res1 = client.post(
+        f"/complaints/{cid}/assign",
+        json={"assigned_to": emp1.user_id},
+        headers=coord_headers,
+    )
     assert res1.status_code == 200
 
     # Reassign to emp2 WITHOUT reason -> 400 Bad Request
-    re_fail = client.post(f"/complaints/{cid}/assign", json={
-        "assigned_to": emp2.user_id,
-        "reason": "",
-    }, headers=coord_headers)
+    re_fail = client.post(
+        f"/complaints/{cid}/assign",
+        json={
+            "assigned_to": emp2.user_id,
+            "reason": "",
+        },
+        headers=coord_headers,
+    )
     assert re_fail.status_code == 400
     assert "mandatory reason" in re_fail.json()["detail"].lower()
 
     # Reassign to emp2 WITH reason -> 200 OK
-    re_ok = client.post(f"/complaints/{cid}/assign", json={
-        "assigned_to": emp2.user_id,
-        "reason": "Emp1 called for urgent campus substation inspection",
-    }, headers=coord_headers)
+    re_ok = client.post(
+        f"/complaints/{cid}/assign",
+        json={
+            "assigned_to": emp2.user_id,
+            "reason": "Emp1 called for urgent campus substation inspection",
+        },
+        headers=coord_headers,
+    )
     assert re_ok.status_code == 200
     data = re_ok.json()
     assert data["assigned_to"] == emp2.user_id
@@ -415,32 +466,47 @@ def test_l7_employee_on_leave_flags(services):
         member_ids=[coord.user_id, emp.user_id],
     )
 
-    c_res = client.post("/complaints", json={
-        "location_id": loc.location_id,
-        "department_id": dept.department_id,
-        "category": "electrical",
-        "title": "L7 Leave Flag Test",
-        "description": "Testing leave flags",
-        "visibility_type": "Private",
-    }, headers=std_headers)
+    c_res = client.post(
+        "/complaints",
+        json={
+            "location_id": loc.location_id,
+            "department_id": dept.department_id,
+            "category": "electrical",
+            "title": "L7 Leave Flag Test",
+            "description": "Testing leave flags",
+            "visibility_type": "Private",
+        },
+        headers=std_headers,
+    )
     cid = c_res.json()["complaint_id"]
 
-    client.post(f"/complaints/{cid}/assign", json={"assigned_to": emp.user_id}, headers=coord_headers)
+    client.post(
+        f"/complaints/{cid}/assign",
+        json={"assigned_to": emp.user_id},
+        headers=coord_headers,
+    )
 
     # Employee marks himself on leave via API
     today = date.today().isoformat()
     until_date = (date.today() + timedelta(days=5)).isoformat()
-    leave_res = client.post("/leaves", json={
-        "from_date": today,
-        "to_date": until_date,
-        "reason": "Family emergency",
-    }, headers=emp_headers)
+    leave_res = client.post(
+        "/leaves",
+        json={
+            "from_date": today,
+            "to_date": until_date,
+            "reason": "Family emergency",
+        },
+        headers=emp_headers,
+    )
     assert leave_res.status_code in (200, 201), leave_res.text
     leave_id = leave_res.json()["leave_id"]
 
     # Verify open complaint now has assignee_on_leave_flag = 1
     with team_svc._connect() as conn:
-        row = conn.execute("SELECT assignee_on_leave_flag FROM complaints WHERE complaint_id = ?", (cid,)).fetchone()
+        row = conn.execute(
+            "SELECT assignee_on_leave_flag FROM complaints WHERE complaint_id = ?",
+            (cid,),
+        ).fetchone()
         assert row is not None
         assert row[0] == 1
 
@@ -450,7 +516,10 @@ def test_l7_employee_on_leave_flags(services):
 
     # Verify assignee_on_leave_flag cleared to 0
     with team_svc._connect() as conn:
-        row2 = conn.execute("SELECT assignee_on_leave_flag FROM complaints WHERE complaint_id = ?", (cid,)).fetchone()
+        row2 = conn.execute(
+            "SELECT assignee_on_leave_flag FROM complaints WHERE complaint_id = ?",
+            (cid,),
+        ).fetchone()
         assert row2[0] == 0
 
 
@@ -486,14 +555,18 @@ def test_l8_coordinator_on_leave_backup(services):
     assert acting.user_id == backup.user_id
 
     # 2. File complaint: acting coordinator is backup, backup is notified
-    c_res = client.post("/complaints", json={
-        "location_id": loc.location_id,
-        "department_id": dept.department_id,
-        "category": "electrical",
-        "title": "L8 Acting Coordinator Complaint",
-        "description": "Backup acting test",
-        "visibility_type": "Private",
-    }, headers=std_headers)
+    c_res = client.post(
+        "/complaints",
+        json={
+            "location_id": loc.location_id,
+            "department_id": dept.department_id,
+            "category": "electrical",
+            "title": "L8 Acting Coordinator Complaint",
+            "description": "Backup acting test",
+            "visibility_type": "Private",
+        },
+        headers=std_headers,
+    )
     cid = c_res.json()["complaint_id"]
 
     with team_svc._connect() as conn:
@@ -504,9 +577,11 @@ def test_l8_coordinator_on_leave_backup(services):
         assert notif_backup is not None
 
     # Backup coordinator can assign
-    assign_res = client.post(f"/complaints/{cid}/assign", json={
-        "assigned_to": emp.user_id
-    }, headers=backup_headers)
+    assign_res = client.post(
+        f"/complaints/{cid}/assign",
+        json={"assigned_to": emp.user_id},
+        headers=backup_headers,
+    )
     assert assign_res.status_code == 200
 
     # 3. If backup is ALSO on leave: acting coordinator is None -> escalates to Level 2
@@ -515,19 +590,26 @@ def test_l8_coordinator_on_leave_backup(services):
     assert acting_none is None
 
     # File another complaint while both on leave
-    c2_res = client.post("/complaints", json={
-        "location_id": loc.location_id,
-        "department_id": dept.department_id,
-        "category": "electrical",
-        "title": "L8 Both on Leave Complaint",
-        "description": "Both leaders on leave",
-        "visibility_type": "Private",
-    }, headers=std_headers)
+    c2_res = client.post(
+        "/complaints",
+        json={
+            "location_id": loc.location_id,
+            "department_id": dept.department_id,
+            "category": "electrical",
+            "title": "L8 Both on Leave Complaint",
+            "description": "Both leaders on leave",
+            "visibility_type": "Private",
+        },
+        headers=std_headers,
+    )
     c2_id = c2_res.json()["complaint_id"]
 
     # Verify escalated to Level 2
     with team_svc._connect() as conn:
-        c_row = conn.execute("SELECT assign_escalation_level FROM complaints WHERE complaint_id = ?", (c2_id,)).fetchone()
+        c_row = conn.execute(
+            "SELECT assign_escalation_level FROM complaints WHERE complaint_id = ?",
+            (c2_id,),
+        ).fetchone()
         assert c_row[0] == 2
 
         # Warden notified of Level 2 escalation
@@ -566,21 +648,30 @@ def test_l9_assign_deadline_escalation(services):
         member_ids=[coord.user_id, backup.user_id, emp.user_id],
     )
 
-    c_res = client.post("/complaints", json={
-        "location_id": loc.location_id,
-        "department_id": dept.department_id,
-        "category": "electrical",
-        "title": "L9 Escalation Test",
-        "description": "Testing assign deadline escalation levels",
-        "visibility_type": "Private",
-        "priority": "Critical",
-    }, headers=std_headers)
+    c_res = client.post(
+        "/complaints",
+        json={
+            "location_id": loc.location_id,
+            "department_id": dept.department_id,
+            "category": "electrical",
+            "title": "L9 Escalation Test",
+            "description": "Testing assign deadline escalation levels",
+            "visibility_type": "Private",
+            "priority": "Critical",
+        },
+        headers=std_headers,
+    )
     cid = c_res.json()["complaint_id"]
 
     # 1. Fast forward awaiting_assign_since past 1x deadline (35 mins ago for Critical)
-    past_time_l1 = (datetime.now() - timedelta(minutes=45)).strftime("%Y-%m-%d %H:%M:%S")
+    past_time_l1 = (datetime.now() - timedelta(minutes=45)).strftime(
+        "%Y-%m-%d %H:%M:%S"
+    )
     with team_svc._connect() as conn:
-        conn.execute("UPDATE complaints SET awaiting_assign_since = ? WHERE complaint_id = ?", (past_time_l1, cid))
+        conn.execute(
+            "UPDATE complaints SET awaiting_assign_since = ? WHERE complaint_id = ?",
+            (past_time_l1, cid),
+        )
 
     complaint_svc.apply_automatic_rules()
 
@@ -597,9 +688,14 @@ def test_l9_assign_deadline_escalation(services):
         assert notif_b is not None
 
     # 2. Fast forward past 2x deadline (70 mins ago)
-    past_time_l2 = (datetime.now() - timedelta(minutes=75)).strftime("%Y-%m-%d %H:%M:%S")
+    past_time_l2 = (datetime.now() - timedelta(minutes=75)).strftime(
+        "%Y-%m-%d %H:%M:%S"
+    )
     with team_svc._connect() as conn:
-        conn.execute("UPDATE complaints SET awaiting_assign_since = ? WHERE complaint_id = ?", (past_time_l2, cid))
+        conn.execute(
+            "UPDATE complaints SET awaiting_assign_since = ? WHERE complaint_id = ?",
+            (past_time_l2, cid),
+        )
 
     complaint_svc.apply_automatic_rules()
 
@@ -616,10 +712,14 @@ def test_l9_assign_deadline_escalation(services):
         assert notif_w is not None
 
     # Warden assigns complaint to employee
-    w_assign = client.post(f"/complaints/{cid}/assign", json={
-        "assigned_to": emp.user_id,
-        "reason": "Assigned by warden following escalation level 2",
-    }, headers=warden_headers)
+    w_assign = client.post(
+        f"/complaints/{cid}/assign",
+        json={
+            "assigned_to": emp.user_id,
+            "reason": "Assigned by warden following escalation level 2",
+        },
+        headers=warden_headers,
+    )
     assert w_assign.status_code == 200
     assert w_assign.json()["assigned_to"] == emp.user_id
 
@@ -644,30 +744,44 @@ def test_l10_worker_returns_complaint(services):
         member_ids=[coord.user_id, emp.user_id],
     )
 
-    c_res = client.post("/complaints", json={
-        "location_id": loc.location_id,
-        "department_id": dept.department_id,
-        "category": "electrical",
-        "title": "L10 Return Test",
-        "description": "Worker cannot perform without special permit",
-        "visibility_type": "Private",
-    }, headers=std_headers)
+    c_res = client.post(
+        "/complaints",
+        json={
+            "location_id": loc.location_id,
+            "department_id": dept.department_id,
+            "category": "electrical",
+            "title": "L10 Return Test",
+            "description": "Worker cannot perform without special permit",
+            "visibility_type": "Private",
+        },
+        headers=std_headers,
+    )
     cid = c_res.json()["complaint_id"]
 
     # Coordinator assigns to employee
-    client.post(f"/complaints/{cid}/assign", json={"assigned_to": emp.user_id}, headers=coord_headers)
+    client.post(
+        f"/complaints/{cid}/assign",
+        json={"assigned_to": emp.user_id},
+        headers=coord_headers,
+    )
 
     # Worker returns complaint
-    return_res = client.post(f"/complaints/{cid}/return", json={
-        "reason": "Requires high voltage certified technician",
-    }, headers=emp_headers)
+    return_res = client.post(
+        f"/complaints/{cid}/return",
+        json={
+            "reason": "Requires high voltage certified technician",
+        },
+        headers=emp_headers,
+    )
     assert return_res.status_code == 200, return_res.text
     ret_data = return_res.json()
 
     assert ret_data["status"] == STATUS_SUBMITTED
     assert not ret_data.get("assigned_to")
     assert ret_data.get("awaiting_assign_since") is not None
-    assert ret_data.get("returned_reason") == "Requires high voltage certified technician"
+    assert (
+        ret_data.get("returned_reason") == "Requires high voltage certified technician"
+    )
 
     # Coordinator notified
     with team_svc._connect() as conn:
@@ -700,44 +814,68 @@ def test_l11_verification_guard(services):
         member_ids=[coord.user_id, emp.user_id],
     )
 
-    c_res = client.post("/complaints", json={
-        "location_id": loc.location_id,
-        "department_id": dept.department_id,
-        "category": "electrical",
-        "title": "L11 Verification Guard Test",
-        "description": "Ensuring no self-verification",
-        "visibility_type": "Private",
-    }, headers=std_headers)
+    c_res = client.post(
+        "/complaints",
+        json={
+            "location_id": loc.location_id,
+            "department_id": dept.department_id,
+            "category": "electrical",
+            "title": "L11 Verification Guard Test",
+            "description": "Ensuring no self-verification",
+            "visibility_type": "Private",
+        },
+        headers=std_headers,
+    )
     cid = c_res.json()["complaint_id"]
 
     # Assign to employee
-    client.post(f"/complaints/{cid}/assign", json={"assigned_to": emp.user_id}, headers=coord_headers)
+    client.post(
+        f"/complaints/{cid}/assign",
+        json={"assigned_to": emp.user_id},
+        headers=coord_headers,
+    )
 
     # 1. Employee marks resolved
-    client.put(f"/complaints/{cid}/resolve", json={"skip_photo": True, "notes": "Fixed by emp"}, headers=emp_headers)
+    client.put(
+        f"/complaints/{cid}/resolve",
+        json={"skip_photo": True, "notes": "Fixed by emp"},
+        headers=emp_headers,
+    )
 
     # Worker attempts verification -> Forbidden (403)
     worker_verify = client.post(f"/complaints/{cid}/verify", headers=emp_headers)
     assert worker_verify.status_code == 403
 
     # 2. Coordinator marks resolved on behalf of employee on a new complaint
-    c2_res = client.post("/complaints", json={
-        "location_id": loc.location_id,
-        "department_id": dept.department_id,
-        "category": "electrical",
-        "title": "L11 On Behalf Resolution",
-        "description": "Coordinator marking on behalf of worker",
-        "visibility_type": "Private",
-    }, headers=std_headers)
+    c2_res = client.post(
+        "/complaints",
+        json={
+            "location_id": loc.location_id,
+            "department_id": dept.department_id,
+            "category": "electrical",
+            "title": "L11 On Behalf Resolution",
+            "description": "Coordinator marking on behalf of worker",
+            "visibility_type": "Private",
+        },
+        headers=std_headers,
+    )
     c2_id = c2_res.json()["complaint_id"]
 
-    client.post(f"/complaints/{c2_id}/assign", json={"assigned_to": emp.user_id}, headers=coord_headers)
+    client.post(
+        f"/complaints/{c2_id}/assign",
+        json={"assigned_to": emp.user_id},
+        headers=coord_headers,
+    )
 
     # Coordinator marks resolved on behalf
-    client.put(f"/complaints/{c2_id}/resolve", json={
-        "skip_photo": True,
-        "notes": "Coordinator confirming employee completed work",
-    }, headers=coord_headers)
+    client.put(
+        f"/complaints/{c2_id}/resolve",
+        json={
+            "skip_photo": True,
+            "notes": "Coordinator confirming employee completed work",
+        },
+        headers=coord_headers,
+    )
 
     # Check marked_by is coordinator and fixed_by is employee
     comp2 = complaint_svc.get_complaint(c2_id)
@@ -747,4 +885,3 @@ def test_l11_verification_guard(services):
     # Coordinator cannot verify this complaint -> Forbidden (403)
     coord_verify = client.post(f"/complaints/{c2_id}/verify", headers=coord_headers)
     assert coord_verify.status_code == 403
-

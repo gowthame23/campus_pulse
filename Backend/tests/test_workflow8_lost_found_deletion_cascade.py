@@ -1,3 +1,4 @@
+from storage import db_engine
 import pytest
 import sys
 import os
@@ -13,11 +14,13 @@ from api.dependencies import _service_cache
 
 client = TestClient(app)
 
+
 def get_db_path():
     p = os.path.join(ROOT, "storage", "campus_pulse.db")
     if os.path.exists(p):
         return p
     return "storage/campus_pulse.db"
+
 
 def _reset_limiter():
     auth_limiter._requests.clear()
@@ -25,13 +28,20 @@ def _reset_limiter():
     _service_cache.clear()
     import sqlite3
     from utils.passwords import hash_password
+
     target_db = get_db_path()
     if os.path.exists(target_db):
         try:
-            conn = sqlite3.connect(target_db)
+            conn = db_engine.connect(target_db)
             conn.execute("DELETE FROM login_attempts")
-            conn.execute("UPDATE users SET password = ?, active = 1, status = 'Active' WHERE email = ?", (hash_password("Student@123"), "student@example.com"))
-            conn.execute("UPDATE users SET password = ?, active = 1, status = 'Active' WHERE email = ?", (hash_password("Admin@123"), "admin@example.com"))
+            conn.execute(
+                "UPDATE users SET password = ?, active = 1, status = 'Active' WHERE email = ?",
+                (hash_password("Student@123"), "student@example.com"),
+            )
+            conn.execute(
+                "UPDATE users SET password = ?, active = 1, status = 'Active' WHERE email = ?",
+                (hash_password("Admin@123"), "admin@example.com"),
+            )
             conn.commit()
             conn.close()
         except Exception:
@@ -69,15 +79,22 @@ def test_lost_found_report_deletion_cascade():
 
     # 2. Login as Admin and attempt claim or insert legacy claim to test cascade
     admin_headers = login_user("admin@example.com", "Admin@123")
-    
+
     # Insert legacy claim via DB to verify cascade behavior when report is deleted
     import sqlite3
     from api.dependencies import get_db_path
+
     claim_id = "CLM_CASCADE_TEST"
-    conn = sqlite3.connect(get_db_path())
+    conn = db_engine.connect(get_db_path())
     conn.execute(
         "INSERT OR REPLACE INTO ownership_claims (claim_id, item_id, claimed_by, claim_reason, proof_description, status, created_at) VALUES (?, ?, ?, ?, ?, 'Pending', datetime('now'))",
-        (claim_id, item_id, "admin@example.com", "Cascade test claim", "Test proof description")
+        (
+            claim_id,
+            item_id,
+            "admin@example.com",
+            "Cascade test claim",
+            "Test proof description",
+        ),
     )
     conn.commit()
     conn.close()
@@ -102,6 +119,12 @@ def test_lost_found_report_deletion_cascade():
     for n in all_notifs:
         ref_id = str(n.get("reference_id") or "")
         msg = str(n.get("message") or "")
-        assert ref_id != item_id, f"Notification for deleted item {item_id} still present"
-        assert ref_id != claim_id, f"Notification for claim {claim_id} of deleted item still present"
-        assert item_id not in msg, f"Notification message referencing deleted item {item_id} still present"
+        assert ref_id != item_id, (
+            f"Notification for deleted item {item_id} still present"
+        )
+        assert ref_id != claim_id, (
+            f"Notification for claim {claim_id} of deleted item still present"
+        )
+        assert item_id not in msg, (
+            f"Notification message referencing deleted item {item_id} still present"
+        )

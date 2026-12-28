@@ -88,7 +88,9 @@ def test_call_list_is_security_warden_then_app_manager(services):
     team_svc = services["team"]
 
     coord, _ = _create_user(auth, ROLE_COORDINATOR, "emg_coord", phone="9988771122")
-    warden, _ = _create_user(auth, ROLE_LOCATION_IN_CHARGE, "emg_warden", phone="9988773344")
+    warden, _ = _create_user(
+        auth, ROLE_LOCATION_IN_CHARGE, "emg_warden", phone="9988773344"
+    )
     manager, _ = _create_user(auth, "app_manager", "emg_am", phone="9988779900")
     student, student_headers = _create_user(auth, ROLE_STUDENT, "emg_stu")
 
@@ -113,7 +115,9 @@ def test_call_list_is_security_warden_then_app_manager(services):
         location_id=loc.location_id,
         sort_order=1,
     )
-    elec_cat = emg.create_category("Electrical", department_id=elec_dept.department_id, sort_order=1)
+    elec_cat = emg.create_category(
+        "Electrical", department_id=elec_dept.department_id, sort_order=1
+    )
     fire_cat = emg.create_category("Fire / Smoke", department_id=None, sort_order=2)
 
     for cat in (elec_cat, fire_cat):

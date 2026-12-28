@@ -12,15 +12,20 @@ from middleware.rate_limiter import auth_limiter
 
 client = TestClient(app)
 
+
 def _reset_limiter():
     auth_limiter._requests.clear()
     auth_limiter._lockouts.clear()
 
+
 def _get_headers(email, password):
     _reset_limiter()
-    login_res = client.post("/auth/login", json={"username": email, "password": password})
+    login_res = client.post(
+        "/auth/login", json={"username": email, "password": password}
+    )
     token = login_res.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
+
 
 def test_workflow_11_admin_audit_access():
     admin_headers = _get_headers("admin@example.com", "Admin@123")
@@ -35,7 +40,9 @@ def test_workflow_11_admin_audit_access():
     assert dash_res.status_code == 200
 
     # 3. Get entity timeline
-    time_res = client.get("/audit/timeline/Complaint/CP-2026-001", headers=admin_headers)
+    time_res = client.get(
+        "/audit/timeline/Complaint/CP-2026-001", headers=admin_headers
+    )
     assert time_res.status_code == 200
     assert isinstance(time_res.json(), list)
 
@@ -43,6 +50,7 @@ def test_workflow_11_admin_audit_access():
     exp_res = client.get("/audit/export?format=csv", headers=admin_headers)
     assert exp_res.status_code == 200
     assert exp_res.headers["content-type"].startswith("text/csv")
+
 
 def test_workflow_11_non_admin_forbidden():
     std_headers = _get_headers("student@example.com", "Student@123")

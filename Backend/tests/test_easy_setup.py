@@ -47,9 +47,13 @@ def _login(username, password="Temp@Pass123"):
     return {"Authorization": f"Bearer {token}"}
 
 
-def _login_with_active_password(username, initial_password="Temp@Pass123", final_password="Perm@Pass123"):
+def _login_with_active_password(
+    username, initial_password="Temp@Pass123", final_password="Perm@Pass123"
+):
     _reset_limiter()
-    res = client.post("/auth/login", json={"username": username, "password": initial_password})
+    res = client.post(
+        "/auth/login", json={"username": username, "password": initial_password}
+    )
     assert res.status_code == 200, f"Login failed for {username}: {res.text}"
     token = res.json()["access_token"]
     headers = {"Authorization": f"Bearer {token}"}
@@ -111,14 +115,21 @@ def _create_user(admin_headers, role, email_prefix, phone="9876543210"):
 def test_template_downloads(admin_headers):
     for imp_type in ["locations", "staff", "teams", "emergency_contacts"]:
         for fmt in ["csv", "xlsx"]:
-            res = client.get(f"/setup/import/template?type={imp_type}&format={fmt}", headers=admin_headers)
-            assert res.status_code == 200, f"Failed template download for {imp_type} in {fmt}: {res.text}"
+            res = client.get(
+                f"/setup/import/template?type={imp_type}&format={fmt}",
+                headers=admin_headers,
+            )
+            assert res.status_code == 200, (
+                f"Failed template download for {imp_type} in {fmt}: {res.text}"
+            )
             assert len(res.content) > 0
 
 
 def test_locations_import_preview_and_execute(admin_headers):
     uid = uuid.uuid4().hex[:6]
-    warden = _create_user(admin_headers, ROLE_LOCATION_IN_CHARGE, f"warden_loc_{uid}", phone="9112233445")
+    warden = _create_user(
+        admin_headers, ROLE_LOCATION_IN_CHARGE, f"warden_loc_{uid}", phone="9112233445"
+    )
     parent_name = f"Alpha Tower {uid}"
     child_name = f"Alpha Floor {uid}"
 
@@ -133,7 +144,13 @@ def test_locations_import_preview_and_execute(admin_headers):
     preview_res = client.post(
         "/setup/import/preview",
         data={"type": "locations"},
-        files={"file": ("locations.csv", io.BytesIO(csv_content.encode("utf-8")), "text/csv")},
+        files={
+            "file": (
+                "locations.csv",
+                io.BytesIO(csv_content.encode("utf-8")),
+                "text/csv",
+            )
+        },
         headers=admin_headers,
     )
     assert preview_res.status_code == 200, preview_res.text
@@ -147,7 +164,13 @@ def test_locations_import_preview_and_execute(admin_headers):
     exec_res = client.post(
         "/setup/import/execute",
         data={"type": "locations"},
-        files={"file": ("locations.csv", io.BytesIO(csv_content.encode("utf-8")), "text/csv")},
+        files={
+            "file": (
+                "locations.csv",
+                io.BytesIO(csv_content.encode("utf-8")),
+                "text/csv",
+            )
+        },
         headers=admin_headers,
     )
     assert exec_res.status_code == 200, exec_res.text
@@ -156,9 +179,12 @@ def test_locations_import_preview_and_execute(admin_headers):
     assert edata["skipped_count"] == 1
 
 
-def test_staff_import_worker_without_email_and_phone_normalization(admin_headers, services):
+def test_staff_import_worker_without_email_and_phone_normalization(
+    admin_headers, services
+):
     auth = services["auth"]
     import random
+
     uid = uuid.uuid4().hex[:6]
     worker_phone = f"98{random.randint(10000000, 99999999)}"
     warden_phone = f"99{random.randint(10000000, 99999999)}"
@@ -177,7 +203,9 @@ def test_staff_import_worker_without_email_and_phone_normalization(admin_headers
     preview_res = client.post(
         "/setup/import/preview",
         data={"type": "staff"},
-        files={"file": ("staff.csv", io.BytesIO(csv_content.encode("utf-8")), "text/csv")},
+        files={
+            "file": ("staff.csv", io.BytesIO(csv_content.encode("utf-8")), "text/csv")
+        },
         headers=admin_headers,
     )
     assert preview_res.status_code == 200, preview_res.text
@@ -191,7 +219,9 @@ def test_staff_import_worker_without_email_and_phone_normalization(admin_headers
     exec_res = client.post(
         "/setup/import/execute",
         data={"type": "staff"},
-        files={"file": ("staff.csv", io.BytesIO(csv_content.encode("utf-8")), "text/csv")},
+        files={
+            "file": ("staff.csv", io.BytesIO(csv_content.encode("utf-8")), "text/csv")
+        },
         headers=admin_headers,
     )
     assert exec_res.status_code == 200, exec_res.text
@@ -202,12 +232,18 @@ def test_staff_import_worker_without_email_and_phone_normalization(admin_headers
     # Verify worker was created without email and can login with phone
     worker_user = auth.get_user_by_phone(worker_phone)
     assert worker_user is not None
-    worker_phone_val = getattr(worker_user, "phone_number", None) or (worker_user.get("phone") if isinstance(worker_user, dict) else "")
+    worker_phone_val = getattr(worker_user, "phone_number", None) or (
+        worker_user.get("phone") if isinstance(worker_user, dict) else ""
+    )
     assert auth.normalize_phone(worker_phone_val) == worker_phone
-    worker_uid = getattr(worker_user, "user_id", None) or (worker_user.get("user_id") if isinstance(worker_user, dict) else "")
+    worker_uid = getattr(worker_user, "user_id", None) or (
+        worker_user.get("user_id") if isinstance(worker_user, dict) else ""
+    )
 
     # Check that temp password slip generation works
-    slip_res = client.post(f"/setup/workers/{worker_uid}/reset-password", headers=admin_headers)
+    slip_res = client.post(
+        f"/setup/workers/{worker_uid}/reset-password", headers=admin_headers
+    )
     assert slip_res.status_code == 200, slip_res.text
     slip_data = _unpack(slip_res.json())
     temp_pwd = slip_data.get("temp_password") or slip_data.get("temporary_password")
@@ -215,20 +251,36 @@ def test_staff_import_worker_without_email_and_phone_normalization(admin_headers
     assert slip_data["phone"] == worker_phone
 
     # Worker can log in using normalized 10-digit phone number and new temp password
-    login_res = client.post("/auth/login", json={"username": worker_phone, "password": temp_pwd})
+    login_res = client.post(
+        "/auth/login", json={"username": worker_phone, "password": temp_pwd}
+    )
     assert login_res.status_code == 200, f"Phone login failed: {login_res.text}"
     login_data = login_res.json()
-    assert (login_data["user"].get("phone") or login_data["user"].get("phone_number")) == worker_phone
-    assert login_data.get("first_login") is True or login_data["user"].get("first_login") is True or login_data["user"].get("is_temp_password") is True
+    assert (
+        login_data["user"].get("phone") or login_data["user"].get("phone_number")
+    ) == worker_phone
+    assert (
+        login_data.get("first_login") is True
+        or login_data["user"].get("first_login") is True
+        or login_data["user"].get("is_temp_password") is True
+    )
 
     # Also login with "+91 XXXXX XXXXX" format
-    login_prefix_res = client.post("/auth/login", json={"username": f"+91 {worker_phone[:5]} {worker_phone[5:]}", "password": temp_pwd})
+    login_prefix_res = client.post(
+        "/auth/login",
+        json={
+            "username": f"+91 {worker_phone[:5]} {worker_phone[5:]}",
+            "password": temp_pwd,
+        },
+    )
     assert login_prefix_res.status_code == 200
 
 
 def test_teams_import_with_overlap_collision(admin_headers, services):
     auth = services["auth"]
-    coord = _create_user(admin_headers, ROLE_COORDINATOR, "coord_t_imp", phone="9123456789")
+    coord = _create_user(
+        admin_headers, ROLE_COORDINATOR, "coord_t_imp", phone="9123456789"
+    )
 
     # Create a place and department
     loc = auth.create_location("Science Block Alpha", "Academic Block")
@@ -243,7 +295,9 @@ def test_teams_import_with_overlap_collision(admin_headers, services):
     preview_res = client.post(
         "/setup/import/preview",
         data={"type": "teams"},
-        files={"file": ("teams.csv", io.BytesIO(csv_content.encode("utf-8")), "text/csv")},
+        files={
+            "file": ("teams.csv", io.BytesIO(csv_content.encode("utf-8")), "text/csv")
+        },
         headers=admin_headers,
     )
     assert preview_res.status_code == 200, preview_res.text
@@ -251,7 +305,9 @@ def test_teams_import_with_overlap_collision(admin_headers, services):
     assert pdata["total_rows"] == 2
     assert pdata["valid_count"] == 1
     assert pdata["invalid_count"] == 1
-    assert "Conflict" in str(pdata["rows"][1]["errors"]) or "already assigned" in str(pdata["rows"][1]["errors"])
+    assert "Conflict" in str(pdata["rows"][1]["errors"]) or "already assigned" in str(
+        pdata["rows"][1]["errors"]
+    )
 
 
 def test_emergency_contacts_import(admin_headers, services):
@@ -267,7 +323,13 @@ def test_emergency_contacts_import(admin_headers, services):
     exec_res = client.post(
         "/setup/import/execute",
         data={"type": "emergency_contacts"},
-        files={"file": ("emergency_contacts.csv", io.BytesIO(csv_content.encode("utf-8")), "text/csv")},
+        files={
+            "file": (
+                "emergency_contacts.csv",
+                io.BytesIO(csv_content.encode("utf-8")),
+                "text/csv",
+            )
+        },
         headers=admin_headers,
     )
     assert exec_res.status_code == 200, exec_res.text
@@ -279,9 +341,15 @@ def test_checklist_and_coordinator_worker_password_reset(admin_headers, services
     auth = services["auth"]
     team_svc = services["team"]
 
-    coord1 = _create_user(admin_headers, ROLE_COORDINATOR, "coord_chk1", phone="9800011111")
-    coord2 = _create_user(admin_headers, ROLE_COORDINATOR, "coord_chk2", phone="9800022222")
-    worker = _create_user(admin_headers, ROLE_EMPLOYEE, "worker_chk", phone="9800033333")
+    coord1 = _create_user(
+        admin_headers, ROLE_COORDINATOR, "coord_chk1", phone="9800011111"
+    )
+    coord2 = _create_user(
+        admin_headers, ROLE_COORDINATOR, "coord_chk2", phone="9800022222"
+    )
+    worker = _create_user(
+        admin_headers, ROLE_EMPLOYEE, "worker_chk", phone="9800033333"
+    )
 
     # Create team with coord1 and worker
     loc = auth.create_location("Omega Wing", "Hostel")
@@ -307,7 +375,10 @@ def test_checklist_and_coordinator_worker_password_reset(admin_headers, services
     assert "is_complete" in chk_data
 
     # Coord1 resets password for worker in his team
-    reset_res = client.post(f"/teams/{team['team_id']}/members/{worker['user_id']}/reset-password", headers=coord1_headers)
+    reset_res = client.post(
+        f"/teams/{team['team_id']}/members/{worker['user_id']}/reset-password",
+        headers=coord1_headers,
+    )
     assert reset_res.status_code == 200, reset_res.text
     slip = _unpack(reset_res.json())
     slip_pwd = slip.get("temp_password") or slip.get("temporary_password")
@@ -315,5 +386,8 @@ def test_checklist_and_coordinator_worker_password_reset(admin_headers, services
     assert slip["name"] == worker["name"]
 
     # Coord2 attempts to reset password for worker in Coord1's team -> 403 Forbidden
-    unauth_res = client.post(f"/teams/{team['team_id']}/members/{worker['user_id']}/reset-password", headers=coord2_headers)
+    unauth_res = client.post(
+        f"/teams/{team['team_id']}/members/{worker['user_id']}/reset-password",
+        headers=coord2_headers,
+    )
     assert unauth_res.status_code == 403

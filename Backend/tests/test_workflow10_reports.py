@@ -12,15 +12,20 @@ from middleware.rate_limiter import auth_limiter
 
 client = TestClient(app)
 
+
 def _reset_limiter():
     auth_limiter._requests.clear()
     auth_limiter._lockouts.clear()
 
+
 def _get_headers(email, password):
     _reset_limiter()
-    login_res = client.post("/auth/login", json={"username": email, "password": password})
+    login_res = client.post(
+        "/auth/login", json={"username": email, "password": password}
+    )
     token = login_res.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
+
 
 def test_workflow_10_admin_reports():
     headers = _get_headers("admin@example.com", "Admin@123")
@@ -57,6 +62,7 @@ def test_workflow_10_admin_reports():
     u_res = client.get("/reports/users", headers=headers)
     assert u_res.status_code == 200
     assert "total_users" in u_res.json()
+
 
 def test_workflow_10_student_forbidden():
     headers = _get_headers("student@example.com", "Student@123")

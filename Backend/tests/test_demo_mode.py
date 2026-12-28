@@ -58,7 +58,10 @@ def test_demo_mode_seeds_all_demo_accounts_in_production(monkeypatch, tmp_path):
 def test_institution_list_reflects_otp_status_change(monkeypatch):
     """Deactivating an institute must show up in the registry list the super admin sees."""
     monkeypatch.setenv("DEMO_MODE", "true")  # code is returned instead of emailed
-    res = client.post("/auth/login", json={"email": "superadmin@campuspulse.edu", "password": "Superadmin@123"})
+    res = client.post(
+        "/auth/login",
+        json={"email": "superadmin@campuspulse.edu", "password": "Superadmin@123"},
+    )
     assert res.status_code == 200
     token = res.json().get("access_token") or res.json().get("token")
     headers = {"Authorization": f"Bearer {token}"}
@@ -71,7 +74,9 @@ def test_institution_list_reflects_otp_status_change(monkeypatch):
         for action, expected in (("deactivate", "Inactive"), ("reactivate", "Active")):
             if status_in_list() == expected:
                 continue
-            otp = client.post(f"/platform/institutions/INST_ABC/{action}/request-otp", headers=headers).json()["demo_otp"]
+            otp = client.post(
+                f"/platform/institutions/INST_ABC/{action}/request-otp", headers=headers
+            ).json()["demo_otp"]
             res = client.post(
                 f"/platform/institutions/INST_ABC/{action}/confirm",
                 headers=headers,
@@ -85,6 +90,10 @@ def test_institution_list_reflects_otp_status_change(monkeypatch):
         from services.platform_service import PlatformService
 
         with get_tenant_service()._connect_platform() as conn:
-            conn.execute("UPDATE institutes SET status = 'Active' WHERE institution_id = 'INST_ABC'")
+            conn.execute(
+                "UPDATE institutes SET status = 'Active' WHERE institution_id = 'INST_ABC'"
+            )
             conn.commit()
-        PlatformService(db_path=os.environ["DATABASE_PATH"]).set_institution_status("INST_ABC", "Active")
+        PlatformService(db_path=os.environ["DATABASE_PATH"]).set_institution_status(
+            "INST_ABC", "Active"
+        )

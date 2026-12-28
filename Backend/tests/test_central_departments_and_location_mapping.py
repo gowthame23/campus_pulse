@@ -17,6 +17,22 @@ def admin_hdr():
     return login("admin@example.com", "Admin@123")
 
 
+@pytest.fixture(scope="module", autouse=True)
+def restore_electrical_coordinators(admin_hdr):
+    """Scenarios 9-11 change Electrical's coordinators; put them back afterwards
+    so test files that run later see the seeded department."""
+    before = client.get("/departments/DEPT_HOSTEL_ELECTRICAL", headers=admin_hdr).json()
+    yield
+    client.put(
+        "/departments/DEPT_HOSTEL_ELECTRICAL/coordinators",
+        json={
+            "coordinator_1_id": before.get("coordinator_id"),
+            "coordinator_2_id": before.get("coordinator_2_id"),
+        },
+        headers=admin_hdr,
+    )
+
+
 @pytest.fixture(scope="module")
 def app_mgr_hdr():
     # Manager for Hostel 1 (USR_MANAGER)
@@ -29,7 +45,9 @@ def student_hdr():
     return login("student1@campuspulse.edu", "Student@123")
 
 
-def test_scenario_1_to_4_central_department_creation_and_multi_location_mapping(admin_hdr):
+def test_scenario_1_to_4_central_department_creation_and_multi_location_mapping(
+    admin_hdr,
+):
     """
     Scenarios 1-4:
     1. Create a campus-wide Electrical department.
@@ -38,11 +56,17 @@ def test_scenario_1_to_4_central_department_creation_and_multi_location_mapping(
     4. Verify that only one Electrical department record exists.
     """
     from api.dependencies import get_auth_service
+
     auth_svc = get_auth_service()
     dept_name = "Central Robotics & Automation"
     with auth_svc._connect() as conn:
-        conn.execute("DELETE FROM location_departments WHERE department_id IN (SELECT department_id FROM departments WHERE lower(name) = lower(?))", (dept_name,))
-        conn.execute("DELETE FROM departments WHERE lower(name) = lower(?)", (dept_name,))
+        conn.execute(
+            "DELETE FROM location_departments WHERE department_id IN (SELECT department_id FROM departments WHERE lower(name) = lower(?))",
+            (dept_name,),
+        )
+        conn.execute(
+            "DELETE FROM departments WHERE lower(name) = lower(?)", (dept_name,)
+        )
         conn.commit()
     res = client.post(
         "/departments",
@@ -59,7 +83,10 @@ def test_scenario_1_to_4_central_department_creation_and_multi_location_mapping(
     new_dept = res.json()
     dept_id = new_dept["department_id"]
     assert new_dept["name"] == dept_name
-    assert new_dept["description"] == "Campus-wide automated systems, robotics labs, and microcontrollers"
+    assert (
+        new_dept["description"]
+        == "Campus-wide automated systems, robotics labs, and microcontrollers"
+    )
     assert "LOC_HOSTEL_1" in new_dept.get("location_ids", [])
 
     # 2 & 3. Associate with both Hostel 1 and Hostel 2
@@ -78,7 +105,9 @@ def test_scenario_1_to_4_central_department_creation_and_multi_location_mapping(
     assert res.status_code == 200
     all_depts = res.json()
     matching = [d for d in all_depts if d["name"].lower() == dept_name.lower()]
-    assert len(matching) == 1, f"Expected exactly 1 department record, found {len(matching)}"
+    assert len(matching) == 1, (
+        f"Expected exactly 1 department record, found {len(matching)}"
+    )
     assert set(matching[0]["location_ids"]) == {"LOC_HOSTEL_1", "LOC_HOSTEL_2"}
 
 
@@ -117,7 +146,9 @@ def test_scenario_5_to_7_dissociation_and_complaint_filtering(admin_hdr, student
     res = client.get("/departments?location_id=LOC_HOSTEL_1", headers=student_hdr)
     assert res.status_code == 200
     h1_depts_after = [d["department_id"] for d in res.json()]
-    assert dept_id not in h1_depts_after, "Department should no longer be offered at Hostel 1"
+    assert dept_id not in h1_depts_after, (
+        "Department should no longer be offered at Hostel 1"
+    )
 
     # 7. Verify Hostel 2 still offers it
     res = client.get("/departments?location_id=LOC_HOSTEL_2", headers=student_hdr)
@@ -128,7 +159,19 @@ def test_scenario_5_to_7_dissociation_and_complaint_filtering(admin_hdr, student
     # Restore Electrical mapping for subsequent tests
     client.put(
         f"/departments/{dept_id}/locations",
-        json={"location_ids": ["LOC_HOSTEL_1", "LOC_HOSTEL_2", "LOC_ACADEMIC_1", "LOC_ACADEMIC_2", "LOC_SAC_1", "LOC_SAC_2", "LOC_SPORTS_1", "LOC_SPORTS_2", "LOC_OTHER"]},
+        json={
+            "location_ids": [
+                "LOC_HOSTEL_1",
+                "LOC_HOSTEL_2",
+                "LOC_ACADEMIC_1",
+                "LOC_ACADEMIC_2",
+                "LOC_SAC_1",
+                "LOC_SAC_2",
+                "LOC_SPORTS_1",
+                "LOC_SPORTS_2",
+                "LOC_OTHER",
+            ]
+        },
         headers=admin_hdr,
     )
 
@@ -139,29 +182,32 @@ def test_scenario_8_reject_unassociated_department_complaint(student_hdr, admin_
     Reject a complaint submitted with a department not associated with its location.
     Backend must return HTTP 400 Bad Request with an informative error message.
     """
-    # DEPT_SAC_AV is for SAC, not associated with LOC_HOSTEL_1
-    # Ensure DEPT_SAC_AV is actively mapped to LOC_SAC_1 only
-    client.put(
-        "/departments/DEPT_SAC_AV/locations",
-        json={"location_ids": ["LOC_SAC_1"]},
+    # DEPT_MESS_FOOD serves the mess only, not LOC_HOSTEL_1.
+    # (The old SAC_AV department is removed by a migration, so it can't be used here.)
+    put = client.put(
+        "/departments/DEPT_MESS_FOOD/locations",
+        json={"location_ids": ["LOC_MESS_1", "LOC_MESS_2"]},
         headers=admin_hdr,
     )
+    assert put.status_code == 200, put.text
 
-    # Attempt to submit complaint to LOC_HOSTEL_1 with DEPT_SAC_AV
+    # Attempt to submit complaint to LOC_HOSTEL_1 with DEPT_MESS_FOOD
     res = client.post(
         "/complaints",
         json={
-            "title": "Stage lights in student dorm room",
+            "title": "Food quality complaint filed from a hostel room",
             "description": "Attempting invalid submission with unassociated department.",
-            "category": "Stage Lighting",
+            "category": "Food Quality",
             "priority": "Low",
             "location_id": "LOC_HOSTEL_1",
-            "department_id": "DEPT_SAC_AV",
+            "department_id": "DEPT_MESS_FOOD",
             "visibility": "General",
         },
         headers=student_hdr,
     )
-    assert res.status_code == 400, f"Expected 400 Bad Request, got {res.status_code}: {res.text}"
+    assert res.status_code == 400, (
+        f"Expected 400 Bad Request, got {res.status_code}: {res.text}"
+    )
     detail = res.json().get("detail", "")
     assert "not available or associated with the selected location" in detail.lower()
 
@@ -201,16 +247,20 @@ def test_scenario_11_coordinator_2_takeover_when_coordinator_1_on_leave():
     # Coordinator 1: USR_EMP_A1, Coordinator 2: USR_EMP_A2
     # Verify using auth_service.get_active_coordinator_for_department
     from api.dependencies import get_auth_service
+
     auth_service = get_auth_service()
 
     # Normal state: Coordinator 1 is active
-    active_coord = auth_service.get_active_coordinator_for_department("DEPT_HOSTEL_ELECTRICAL")
+    active_coord = auth_service.get_active_coordinator_for_department(
+        "DEPT_HOSTEL_ELECTRICAL"
+    )
     assert active_coord is not None
     assert active_coord.user_id == "USR_EMP_A1"
 
     # Simulate USR_EMP_A1 on leave by inserting into user_leaves
     import uuid
     from datetime import datetime, timedelta
+
     start_date = (datetime.now() - timedelta(days=1)).strftime("%Y-%m-%d")
     end_date = (datetime.now() + timedelta(days=2)).strftime("%Y-%m-%d")
     now_iso = datetime.now().isoformat()
@@ -221,15 +271,27 @@ def test_scenario_11_coordinator_2_takeover_when_coordinator_1_on_leave():
             INSERT INTO user_leaves (leave_id, user_id, from_date, to_date, reason, set_by, created_at)
             VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
-            (f"LV_{uuid.uuid4().hex[:10]}", "USR_EMP_A1", start_date, end_date, "Medical Leave", "USR_ADMIN", now_iso),
+            (
+                f"LV_{uuid.uuid4().hex[:10]}",
+                "USR_EMP_A1",
+                start_date,
+                end_date,
+                "Medical Leave",
+                "USR_ADMIN",
+                now_iso,
+            ),
         )
         conn.commit()
 
     try:
         # With Coord 1 on leave, Coordinator 2 should take over
-        active_coord_during_leave = auth_service.get_active_coordinator_for_department("DEPT_HOSTEL_ELECTRICAL")
+        active_coord_during_leave = auth_service.get_active_coordinator_for_department(
+            "DEPT_HOSTEL_ELECTRICAL"
+        )
         assert active_coord_during_leave is not None
-        assert active_coord_during_leave.user_id == "USR_EMP_A2", "Coordinator 2 must take over when Coordinator 1 is on leave"
+        assert active_coord_during_leave.user_id == "USR_EMP_A2", (
+            "Coordinator 2 must take over when Coordinator 1 is on leave"
+        )
     finally:
         # Clean up temporary leave record
         with auth_service._connect() as conn:
@@ -269,13 +331,17 @@ def test_scenario_12_coordinator_assignment_validation_rules(admin_hdr):
     assert "must be an active employee" in res.json().get("detail", "")
 
 
-def test_scenario_13_employee_eligible_for_multiple_departments_and_locations(admin_hdr):
+def test_scenario_13_employee_eligible_for_multiple_departments_and_locations(
+    admin_hdr,
+):
     """
     Scenario 13:
     Verify an employee eligible for multiple departments and locations can be queried and assigned appropriately.
     """
     # Check eligible employees for Electrical
-    res = client.get("/departments/DEPT_HOSTEL_ELECTRICAL/eligible-employees", headers=admin_hdr)
+    res = client.get(
+        "/departments/DEPT_HOSTEL_ELECTRICAL/eligible-employees", headers=admin_hdr
+    )
     assert res.status_code == 200
     staff = res.json()
     assert len(staff) >= 3
@@ -300,13 +366,21 @@ def test_scenario_14_app_manager_scoped_authorization(app_mgr_hdr, admin_hdr):
         json={"department_ids": ["DEPT_HOSTEL_ELECTRICAL"]},
         headers=app_mgr_hdr,
     )
-    assert res.status_code == 403, f"Expected 403 Forbidden, got {res.status_code}: {res.text}"
+    assert res.status_code == 403, (
+        f"Expected 403 Forbidden, got {res.status_code}: {res.text}"
+    )
     assert "authorized scope" in res.json().get("detail", "").lower()
 
     # 2. App Manager modifying departments for LOC_HOSTEL_1 (within scope) -> 200 OK
     res = client.put(
         "/locations/LOC_HOSTEL_1/departments",
-        json={"department_ids": ["DEPT_HOSTEL_ELECTRICAL", "DEPT_HOSTEL_PLUMBING", "DEPT_HOSTEL_HOUSEKEEPING"]},
+        json={
+            "department_ids": [
+                "DEPT_HOSTEL_ELECTRICAL",
+                "DEPT_HOSTEL_PLUMBING",
+                "DEPT_HOSTEL_HOUSEKEEPING",
+            ]
+        },
         headers=app_mgr_hdr,
     )
     assert res.status_code == 200

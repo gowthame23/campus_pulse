@@ -63,7 +63,9 @@ def warden_headers():
         return _login("warden@example.com", "Warden@123")
 
 
-def _create_user(admin_headers, role, email_prefix, location_id=None, department_id=None):
+def _create_user(
+    admin_headers, role, email_prefix, location_id=None, department_id=None
+):
     uid = uuid.uuid4().hex[:8]
     email = f"{email_prefix}_{uid}@example.com"
     payload = {
@@ -98,18 +100,27 @@ def _upload_image(cid, headers, category="After Repair"):
     return client.post(
         f"/complaints/{cid}/attachments",
         data={"category": category, "source": "camera", "kind": "after"},
-        files={"files": ("proof.jpg", b"\xFF\xD8\xFF\xE0\x00\x10JFIF\x00fixed_content", "image/jpeg")},
+        files={
+            "files": (
+                "proof.jpg",
+                b"\xff\xd8\xff\xe0\x00\x10JFIF\x00fixed_content",
+                "image/jpeg",
+            )
+        },
         headers=headers,
     )
 
 
-def test_photo_skip_streak_and_forced_check(admin_headers, coord_headers, warden_headers):
+def test_photo_skip_streak_and_forced_check(
+    admin_headers, coord_headers, warden_headers
+):
     student_headers, student_data = _create_user(
         admin_headers, "student", "std_photo", location_id="LOC_HOSTEL_1"
     )
 
     # Clean streak for test isolation
     from api.dependencies import get_auth_service
+
     auth_service = get_auth_service()
     coord_user = auth_service.get_user("USR_COORDINATOR")
     coord_user.photo_skip_streak = 0
@@ -132,7 +143,11 @@ def test_photo_skip_streak_and_forced_check(admin_headers, coord_headers, warden
         headers=student_headers,
     ).json()["complaint_id"]
 
-    client.post(f"/complaints/{c1}/assign", json={"assigned_to": "USR_COORDINATOR"}, headers=coord_headers)
+    client.post(
+        f"/complaints/{c1}/assign",
+        json={"assigned_to": "USR_COORDINATOR"},
+        headers=coord_headers,
+    )
     res_skip1 = client.put(
         f"/complaints/{c1}/resolve",
         json={"skip_photo": True, "notes": "Socket fixed, no after photo needed."},
@@ -158,7 +173,11 @@ def test_photo_skip_streak_and_forced_check(admin_headers, coord_headers, warden
         headers=student_headers,
     ).json()["complaint_id"]
 
-    client.post(f"/complaints/{c2}/assign", json={"assigned_to": "USR_COORDINATOR"}, headers=coord_headers)
+    client.post(
+        f"/complaints/{c2}/assign",
+        json={"assigned_to": "USR_COORDINATOR"},
+        headers=coord_headers,
+    )
     res_skip2 = client.put(
         f"/complaints/{c2}/resolve",
         json={"skip_photo": True, "notes": "Replaced switch."},
@@ -185,7 +204,11 @@ def test_photo_skip_streak_and_forced_check(admin_headers, coord_headers, warden
         headers=student_headers,
     ).json()["complaint_id"]
 
-    client.post(f"/complaints/{c3}/assign", json={"assigned_to": "USR_COORDINATOR"}, headers=coord_headers)
+    client.post(
+        f"/complaints/{c3}/assign",
+        json={"assigned_to": "USR_COORDINATOR"},
+        headers=coord_headers,
+    )
     fail_skip = client.put(
         f"/complaints/{c3}/resolve",
         json={"skip_photo": True, "photo_skip_reason": ""},
@@ -197,7 +220,10 @@ def test_photo_skip_streak_and_forced_check(admin_headers, coord_headers, warden
     # Job 3: skipping with typed reason -> succeeds and forces warden check
     ok_skip = client.put(
         f"/complaints/{c3}/resolve",
-        json={"skip_photo": True, "photo_skip_reason": "Camera lens cracked on field work."},
+        json={
+            "skip_photo": True,
+            "photo_skip_reason": "Camera lens cracked on field work.",
+        },
         headers=coord_headers,
     )
     assert ok_skip.status_code == 200
@@ -223,7 +249,11 @@ def test_photo_skip_streak_and_forced_check(admin_headers, coord_headers, warden
         headers=student_headers,
     ).json()["complaint_id"]
 
-    client.post(f"/complaints/{c4}/assign", json={"assigned_to": "USR_COORDINATOR"}, headers=coord_headers)
+    client.post(
+        f"/complaints/{c4}/assign",
+        json={"assigned_to": "USR_COORDINATOR"},
+        headers=coord_headers,
+    )
     _upload_image(c4, coord_headers)
     res_real = client.put(
         f"/complaints/{c4}/resolve",
@@ -237,6 +267,7 @@ def test_photo_skip_streak_and_forced_check(admin_headers, coord_headers, warden
 
 def test_attachment_flags_exif_and_reused():
     from api.dependencies import get_attachment_service
+
     attachment_service = get_attachment_service()
 
     # Test OLDER_THAN_JOB flag logic
@@ -259,7 +290,9 @@ def test_attachment_flags_exif_and_reused():
     assert "REUSED" in flags_reused
 
 
-def test_warden_verification_flow_and_photo_mismatch(admin_headers, coord_headers, warden_headers):
+def test_warden_verification_flow_and_photo_mismatch(
+    admin_headers, coord_headers, warden_headers
+):
     student_headers, student_data = _create_user(
         admin_headers, "student", "std_wflow", location_id="LOC_HOSTEL_1"
     )
@@ -278,11 +311,21 @@ def test_warden_verification_flow_and_photo_mismatch(admin_headers, coord_header
         headers=student_headers,
     ).json()["complaint_id"]
 
-    client.post(f"/complaints/{c}/assign", json={"assigned_to": "USR_COORDINATOR"}, headers=coord_headers)
-    client.put(f"/complaints/{c}/resolve", json={"notes": "Checked wiring."}, headers=coord_headers)
+    client.post(
+        f"/complaints/{c}/assign",
+        json={"assigned_to": "USR_COORDINATOR"},
+        headers=coord_headers,
+    )
+    client.put(
+        f"/complaints/{c}/resolve",
+        json={"notes": "Checked wiring."},
+        headers=coord_headers,
+    )
 
     # 1. Reject by warden -> moves back to In Progress with unchanged deadline
-    orig_deadline = client.get(f"/complaints/{c}", headers=admin_headers).json()["sla_deadline"]
+    orig_deadline = client.get(f"/complaints/{c}", headers=admin_headers).json()[
+        "sla_deadline"
+    ]
     rej_res = client.post(
         f"/complaints/{c}/warden-verify",
         json={"approved": False, "notes": "Loose screws visible on inspection."},
@@ -293,7 +336,11 @@ def test_warden_verification_flow_and_photo_mismatch(admin_headers, coord_header
     assert rej_res.json()["sla_deadline"] == orig_deadline
 
     # Coordinator marks resolved again
-    client.put(f"/complaints/{c}/resolve", json={"notes": "Tightened screws properly."}, headers=coord_headers)
+    client.put(
+        f"/complaints/{c}/resolve",
+        json={"notes": "Tightened screws properly."},
+        headers=coord_headers,
+    )
 
     # 2. Photo mismatch verdict -> moves back to In Progress
     mm_res = client.post(
@@ -305,7 +352,11 @@ def test_warden_verification_flow_and_photo_mismatch(admin_headers, coord_header
     assert mm_res.json()["status"] == STATUS_IN_PROGRESS
 
     # Coordinator resolves again
-    client.put(f"/complaints/{c}/resolve", json={"notes": "Corrected photo uploaded."}, headers=coord_headers)
+    client.put(
+        f"/complaints/{c}/resolve",
+        json={"notes": "Corrected photo uploaded."},
+        headers=coord_headers,
+    )
 
     # 3. Approved -> moves to Waiting for Verification
     app_res = client.post(
@@ -323,6 +374,7 @@ def test_spot_check_determinism(admin_headers, coord_headers):
         admin_headers, "student", "std_spot", location_id="LOC_HOSTEL_1"
     )
     from api.dependencies import get_complaint_service
+
     complaint_service = get_complaint_service()
 
     # Case A: Force spot check = True
@@ -341,8 +393,14 @@ def test_spot_check_determinism(admin_headers, coord_headers):
         headers=student_headers,
     ).json()["complaint_id"]
 
-    client.post(f"/complaints/{cA}/assign", json={"assigned_to": "USR_COORDINATOR"}, headers=coord_headers)
-    resA = client.put(f"/complaints/{cA}/resolve", json={"notes": "Fixed A"}, headers=coord_headers)
+    client.post(
+        f"/complaints/{cA}/assign",
+        json={"assigned_to": "USR_COORDINATOR"},
+        headers=coord_headers,
+    )
+    resA = client.put(
+        f"/complaints/{cA}/resolve", json={"notes": "Fixed A"}, headers=coord_headers
+    )
     assert resA.json()["status"] == STATUS_PENDING_WARDEN
     assert resA.json()["is_spot_check"] is True
 
@@ -362,8 +420,14 @@ def test_spot_check_determinism(admin_headers, coord_headers):
         headers=student_headers,
     ).json()["complaint_id"]
 
-    client.post(f"/complaints/{cB}/assign", json={"assigned_to": "USR_COORDINATOR"}, headers=coord_headers)
-    resB = client.put(f"/complaints/{cB}/resolve", json={"notes": "Fixed B"}, headers=coord_headers)
+    client.post(
+        f"/complaints/{cB}/assign",
+        json={"assigned_to": "USR_COORDINATOR"},
+        headers=coord_headers,
+    )
+    resB = client.put(
+        f"/complaints/{cB}/resolve", json={"notes": "Fixed B"}, headers=coord_headers
+    )
     assert resB.json()["status"] == STATUS_WAITING_STUDENT
     assert resB.json()["is_spot_check"] is False
 
@@ -393,25 +457,49 @@ def test_admin_review_and_decisions(admin_headers, coord_headers, warden_headers
     def _resolve_and_approve():
         comp = client.get(f"/complaints/{c}", headers=admin_headers).json()
         if not comp.get("assigned_to"):
-            client.post(f"/complaints/{c}/assign", json={"assigned_to": "USR_COORDINATOR"}, headers=coord_headers)
-        client.put(f"/complaints/{c}/resolve", json={"notes": "Cycle resolved"}, headers=coord_headers)
-        client.post(f"/complaints/{c}/warden-verify", json={"approved": True, "notes": "Approved"}, headers=warden_headers)
+            client.post(
+                f"/complaints/{c}/assign",
+                json={"assigned_to": "USR_COORDINATOR"},
+                headers=coord_headers,
+            )
+        client.put(
+            f"/complaints/{c}/resolve",
+            json={"notes": "Cycle resolved"},
+            headers=coord_headers,
+        )
+        client.post(
+            f"/complaints/{c}/warden-verify",
+            json={"approved": True, "notes": "Approved"},
+            headers=warden_headers,
+        )
 
     # Reopen 1 -> Reopened
     _resolve_and_approve()
-    r1 = client.post(f"/complaints/{c}/reopen", json={"reason": "Tripped again 1"}, headers=student_headers)
+    r1 = client.post(
+        f"/complaints/{c}/reopen",
+        json={"reason": "Tripped again 1"},
+        headers=student_headers,
+    )
     assert r1.status_code == 200
     assert r1.json()["status"] in (STATUS_REOPENED, "Going On")
 
     # Reopen 2 -> Reopened
     _resolve_and_approve()
-    r2 = client.post(f"/complaints/{c}/reopen", json={"reason": "Tripped again 2"}, headers=student_headers)
+    r2 = client.post(
+        f"/complaints/{c}/reopen",
+        json={"reason": "Tripped again 2"},
+        headers=student_headers,
+    )
     assert r2.status_code == 200
     assert r2.json()["status"] in (STATUS_REOPENED, "Going On")
 
     # Reopen 3 -> Admin Review
     _resolve_and_approve()
-    r3 = client.post(f"/complaints/{c}/reopen", json={"reason": "Tripped again 3 - persistent"}, headers=student_headers)
+    r3 = client.post(
+        f"/complaints/{c}/reopen",
+        json={"reason": "Tripped again 3 - persistent"},
+        headers=student_headers,
+    )
     assert r3.status_code == 200
     assert r3.json()["status"] == STATUS_ADMIN_REVIEW
     assert "Exceeded maximum reopens" in r3.json()["admin_review_reason"]
@@ -419,14 +507,19 @@ def test_admin_review_and_decisions(admin_headers, coord_headers, warden_headers
     # Admin decision: close
     dec_res = client.post(
         f"/complaints/{c}/admin-decision",
-        json={"decision": "close", "notes": "Verified wiring personally with Chief Engineer."},
+        json={
+            "decision": "close",
+            "notes": "Verified wiring personally with Chief Engineer.",
+        },
         headers=admin_headers,
     )
     assert dec_res.status_code == 200
     assert dec_res.json()["status"] == STATUS_CLOSED
 
 
-def test_affected_threshold_priority_and_similar_suggestions(admin_headers, warden_headers):
+def test_affected_threshold_priority_and_similar_suggestions(
+    admin_headers, warden_headers
+):
     student_headers, student_data = _create_user(
         admin_headers, "student", "std_aff_rep", location_id="LOC_HOSTEL_1"
     )
@@ -460,10 +553,26 @@ def test_affected_threshold_priority_and_similar_suggestions(admin_headers, ward
 
     # 3. Add affected students up to threshold
     from api.dependencies import get_complaint_service
+
     complaint_service = get_complaint_service()
 
-    for i in range(1, AFFECTED_PRIORITY_THRESHOLD + 1):
-        complaint_service.add_affected_student(cid, f"STU_AFF_{i}_{uuid.uuid4().hex[:4]}")
+    # Affected students are real users in the app (the logged-in student), so create them.
+    from api.dependencies import get_db_path
+    from storage import db_engine
+
+    affected_ids = [
+        f"STU_AFF_{i}_{uuid.uuid4().hex[:4]}"
+        for i in range(1, AFFECTED_PRIORITY_THRESHOLD + 1)
+    ]
+    with db_engine.connect(get_db_path()) as conn:
+        for sid in affected_ids:
+            conn.execute(
+                "INSERT INTO users (user_id, name, email, password, role, first_login, active, status, created_at) "
+                "VALUES (?, ?, ?, 'x', 'student', 0, 1, 'Active', '2026-01-01 00:00:00')",
+                (sid, sid, f"{sid.lower()}@example.com"),
+            )
+    for sid in affected_ids:
+        complaint_service.add_affected_student(cid, sid)
 
     c_updated = complaint_service.get_complaint(cid)
     # Threshold reached -> priority raised to Medium
@@ -475,7 +584,9 @@ def test_affected_threshold_priority_and_similar_suggestions(admin_headers, ward
     assert rem_res.status_code == 200
 
 
-def test_affected_student_confirmation_after_24_hours(admin_headers, coord_headers, warden_headers):
+def test_affected_student_confirmation_after_24_hours(
+    admin_headers, coord_headers, warden_headers
+):
     rep_headers, rep_data = _create_user(
         admin_headers, "student", "std_rep_conf", location_id="LOC_HOSTEL_1"
     )
@@ -500,8 +611,16 @@ def test_affected_student_confirmation_after_24_hours(admin_headers, coord_heade
     # Affected student marks affected
     client.post(f"/complaints/{c}/affected", headers=aff_headers)
 
-    client.post(f"/complaints/{c}/assign", json={"assigned_to": "USR_COORDINATOR"}, headers=coord_headers)
-    client.put(f"/complaints/{c}/resolve", json={"notes": "Filter replaced."}, headers=coord_headers)
+    client.post(
+        f"/complaints/{c}/assign",
+        json={"assigned_to": "USR_COORDINATOR"},
+        headers=coord_headers,
+    )
+    client.put(
+        f"/complaints/{c}/resolve",
+        json={"notes": "Filter replaced."},
+        headers=coord_headers,
+    )
 
     # Complaint is in Waiting for Verification
     # Before 24h: affected student confirms -> 403
@@ -511,6 +630,7 @@ def test_affected_student_confirmation_after_24_hours(admin_headers, coord_heade
 
     # Fast forward student_stage_at to 25 hours ago
     from api.dependencies import get_complaint_service
+
     complaint_service = get_complaint_service()
     comp_obj = complaint_service.get_complaint(c)
     past_stage = (datetime.now() - timedelta(hours=25)).strftime("%Y-%m-%d %H:%M:%S")
@@ -562,7 +682,8 @@ def test_lost_found_moderation_soft_hide(admin_headers):
     assert a_mod.json()["moderation_reason"] == "Inappropriate description flagged"
 
     # Soft-hidden item excluded from other students' list
-    other_headers, other_data = _create_user(admin_headers, "student", "std_lf_other", location_id="LOC_HOSTEL_1")
+    other_headers, other_data = _create_user(
+        admin_headers, "student", "std_lf_other", location_id="LOC_HOSTEL_1"
+    )
     items_list = client.get("/lost-found/items", headers=other_headers).json()
     assert not any(i["item_id"] == item_id for i in items_list)
-

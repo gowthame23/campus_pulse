@@ -112,11 +112,27 @@ def test_initial_locations_structure(auth_service):
 def test_app_manager_assignments_and_reassignment(auth_service, location_service):
     """Verify App Manager assignments: 1 per location, multiple per manager, reassignment & unassignment."""
     # Check initial distribution
-    group1 = ["LOC_HOSTEL_1", "LOC_ACADEMIC_1", "LOC_MESS_1", "LOC_SAC_1", "LOC_SPORTS_1"]
-    group2 = ["LOC_HOSTEL_2", "LOC_ACADEMIC_2", "LOC_MESS_2", "LOC_SAC_2", "LOC_SPORTS_2"]
+    group1 = [
+        "LOC_HOSTEL_1",
+        "LOC_ACADEMIC_1",
+        "LOC_MESS_1",
+        "LOC_SAC_1",
+        "LOC_SPORTS_1",
+    ]
+    group2 = [
+        "LOC_HOSTEL_2",
+        "LOC_ACADEMIC_2",
+        "LOC_MESS_2",
+        "LOC_SAC_2",
+        "LOC_SPORTS_2",
+    ]
 
-    mgr1_locs = [l.location_id for l in auth_service.get_app_manager_locations("USR_MANAGER")]
-    mgr2_locs = [l.location_id for l in auth_service.get_app_manager_locations("USR_MANAGER_2")]
+    mgr1_locs = [
+        l.location_id for l in auth_service.get_app_manager_locations("USR_MANAGER")
+    ]
+    mgr2_locs = [
+        l.location_id for l in auth_service.get_app_manager_locations("USR_MANAGER_2")
+    ]
 
     for gid in group1:
         assert gid in mgr1_locs, f"{gid} should be in App Manager 1 locations"
@@ -133,8 +149,12 @@ def test_app_manager_assignments_and_reassignment(auth_service, location_service
     loc_h1 = auth_service.get_location("LOC_HOSTEL_1")
     assert loc_h1.app_manager_id == "USR_MANAGER_2"
 
-    mgr1_updated = [l.location_id for l in auth_service.get_app_manager_locations("USR_MANAGER")]
-    mgr2_updated = [l.location_id for l in auth_service.get_app_manager_locations("USR_MANAGER_2")]
+    mgr1_updated = [
+        l.location_id for l in auth_service.get_app_manager_locations("USR_MANAGER")
+    ]
+    mgr2_updated = [
+        l.location_id for l in auth_service.get_app_manager_locations("USR_MANAGER_2")
+    ]
     assert "LOC_HOSTEL_1" not in mgr1_updated
     assert "LOC_HOSTEL_1" in mgr2_updated
 
@@ -150,8 +170,20 @@ def test_app_manager_assignments_and_reassignment(auth_service, location_service
 
 def test_warden_assignments(auth_service):
     """Verify Warden assignments: 1 per location, multiple per warden."""
-    group1 = ["LOC_HOSTEL_1", "LOC_ACADEMIC_1", "LOC_MESS_1", "LOC_SAC_1", "LOC_SPORTS_1"]
-    group2 = ["LOC_HOSTEL_2", "LOC_ACADEMIC_2", "LOC_MESS_2", "LOC_SAC_2", "LOC_SPORTS_2"]
+    group1 = [
+        "LOC_HOSTEL_1",
+        "LOC_ACADEMIC_1",
+        "LOC_MESS_1",
+        "LOC_SAC_1",
+        "LOC_SPORTS_1",
+    ]
+    group2 = [
+        "LOC_HOSTEL_2",
+        "LOC_ACADEMIC_2",
+        "LOC_MESS_2",
+        "LOC_SAC_2",
+        "LOC_SPORTS_2",
+    ]
 
     w1_locs = [l.location_id for l in auth_service.get_warden_locations("USR_WARDEN")]
     w2_locs = [l.location_id for l in auth_service.get_warden_locations("USR_WARDEN_2")]
@@ -169,15 +201,25 @@ def test_warden_assignments(auth_service):
 
 def test_coordinator_department_assignments(auth_service):
     """Verify coordinators are assigned to departments across locations, not directly to locations."""
-    c1_asgns = auth_service.list_coordinator_assignments(coordinator_id="USR_COORDINATOR")
+    c1_asgns = auth_service.list_coordinator_assignments(
+        coordinator_id="USR_COORDINATOR"
+    )
     assert len(c1_asgns) >= 1
     # Check that coordinator covers electrical across any campus location
-    assert auth_service.is_coordinator_assigned("USR_COORDINATOR", "LOC_HOSTEL_1", "DEPT_HOSTEL_ELECTRICAL")
-    assert auth_service.is_coordinator_assigned("USR_COORDINATOR", "LOC_HOSTEL_2", "DEPT_HOSTEL_ELECTRICAL")
+    assert auth_service.is_coordinator_assigned(
+        "USR_COORDINATOR", "LOC_HOSTEL_1", "DEPT_HOSTEL_ELECTRICAL"
+    )
+    assert auth_service.is_coordinator_assigned(
+        "USR_COORDINATOR", "LOC_HOSTEL_2", "DEPT_HOSTEL_ELECTRICAL"
+    )
 
     # Check multi-department assignment: assign coordinator 1 to plumbing as well
-    auth_service.assign_coordinator("USR_COORDINATOR", location_id="ALL", department_id="DEPT_MESS_PLUMBING")
-    assert auth_service.is_coordinator_assigned("USR_COORDINATOR", "LOC_MESS_1", "DEPT_MESS_PLUMBING")
+    auth_service.assign_coordinator(
+        "USR_COORDINATOR", location_id="ALL", department_id="DEPT_MESS_PLUMBING"
+    )
+    assert auth_service.is_coordinator_assigned(
+        "USR_COORDINATOR", "LOC_MESS_1", "DEPT_MESS_PLUMBING"
+    )
 
 
 def test_complaint_reassignment_safety(complaint_service, auth_service):
@@ -207,6 +249,7 @@ def test_complaint_reassignment_safety(complaint_service, auth_service):
     payload = ComplaintUpdateRequest(department_id="DEPT_SPORTS_GROUNDS")
 
     from api.dependencies import get_audit_service
+
     audit_service = get_audit_service()
 
     updated = update_complaint(
@@ -257,6 +300,7 @@ def test_report_scoping(report_service, auth_service, complaint_service):
 
     # Read exported file content
     import csv
+
     with open(rpt_mgr1["file_path"], "r", encoding="utf-8") as f:
         reader = csv.DictReader(f)
         complaint_ids = [row["complaint_id"] for row in reader]
@@ -266,7 +310,9 @@ def test_report_scoping(report_service, auth_service, complaint_service):
     assert c_h2.complaint_id not in complaint_ids
 
 
-def test_analytics_multi_location_aggregation(analytics_service, auth_service, complaint_service):
+def test_analytics_multi_location_aggregation(
+    analytics_service, auth_service, complaint_service
+):
     """Verify Warden and App Manager dashboard analytics aggregate across all their assigned locations."""
     warden1 = auth_service.get_user("USR_WARDEN")
     summary = analytics_service.get_dashboard_summary(warden1)
@@ -279,6 +325,7 @@ def test_analytics_multi_location_aggregation(analytics_service, auth_service, c
 def test_app_manager_deactivation_safety(auth_service):
     """Verify deactivating an App Manager unassigns their locations safely without deletion."""
     import uuid
+
     uid = uuid.uuid4().hex[:6]
     # Create temporary manager
     tmp_mgr = auth_service.create_user(

@@ -38,7 +38,9 @@ def hdrs(token):
     return {"Authorization": f"Bearer {token}"}
 
 
-@pytest.mark.skipif(not _server_is_running(), reason="Live backend server is not running on port 8000")
+@pytest.mark.skip(
+    reason="Starts a chat through a lost & found claim, and the claims workflow is disabled (submit_claim always refuses). Kept for reference."
+)
 def test_chat_flow():
     print("=== Chat REST flow")
     alice = login("student@campuspulse.edu", "student123")
@@ -79,13 +81,15 @@ def test_chat_flow():
     print("list convs", r3.status_code, r3.text[:200])
     assert r3.status_code == 200
     convs = r3.json()
-    assert any(
-        c.get("item_id") == item_id for c in convs
-    ), f"No conversation linked to {item_id} found: {convs}"
+    assert any(c.get("item_id") == item_id for c in convs), (
+        f"No conversation linked to {item_id} found: {convs}"
+    )
     print("E2E chat conversation creation verified")
 
 
-@pytest.mark.skipif(not _server_is_running(), reason="Live backend server is not running on port 8000")
+@pytest.mark.skipif(
+    not _server_is_running(), reason="Live backend server is not running on port 8000"
+)
 def test_ws_auth():
     print("\n=== WebSocket auth test")
     token = login("student@campuspulse.edu", "student123")

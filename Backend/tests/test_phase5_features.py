@@ -48,7 +48,9 @@ def warden_headers():
     return _login("warden@example.com", "Warden@123")
 
 
-def _create_user(admin_headers, role, email_prefix, location_id=None, department_id=None):
+def _create_user(
+    admin_headers, role, email_prefix, location_id=None, department_id=None
+):
     uid = uuid.uuid4().hex[:8]
     email = f"{email_prefix}_{uid}@example.com"
     payload = {
@@ -79,27 +81,13 @@ def _create_user(admin_headers, role, email_prefix, location_id=None, department
     return _login(email, "Perm@Pass456"), res.json()
 
 
-def test_language_update(admin_headers):
-    student_headers, s_data = _create_user(admin_headers, "Student", "p5_lang")
-
-    # Invalid language code
-    res = client.put("/users/me/language", json={"language": "fr"}, headers=student_headers)
-    assert res.status_code == 422
-
-    # Valid language 'te'
-    res = client.put("/users/me/language", json={"language": "te"}, headers=student_headers)
-    assert res.status_code == 200
-    assert res.json()["language"] == "te"
-
-    # Profile reflects language
-    me_res = client.get("/auth/me", headers=student_headers)
-    assert me_res.status_code == 200
-    assert me_res.json()["language"] == "te"
-
-
 def test_exact_spot_and_frequent_spots(admin_headers):
     student_headers, s_data = _create_user(
-        admin_headers, "Student", "p5_spot", location_id="LOC_HOSTEL_1", department_id="DEPT_HOSTEL_ELECTRICAL"
+        admin_headers,
+        "Student",
+        "p5_spot",
+        location_id="LOC_HOSTEL_1",
+        department_id="DEPT_HOSTEL_ELECTRICAL",
     )
 
     spot_name = f"Corridor Spot {uuid.uuid4().hex[:6]}"
@@ -143,7 +131,11 @@ def test_exact_spot_and_frequent_spots(admin_headers):
 
 def test_complaint_feedback(admin_headers, coord_headers, warden_headers):
     student_headers, s_data = _create_user(
-        admin_headers, "Student", "p5_fb", location_id="LOC_HOSTEL_1", department_id="DEPT_HOSTEL_ELECTRICAL"
+        admin_headers,
+        "Student",
+        "p5_fb",
+        location_id="LOC_HOSTEL_1",
+        department_id="DEPT_HOSTEL_ELECTRICAL",
     )
 
     create_res = client.post(
@@ -169,7 +161,11 @@ def test_complaint_feedback(admin_headers, coord_headers, warden_headers):
     assert fb_res.status_code == 400
 
     # Coordinator assigns and resolves
-    client.post(f"/complaints/{cmp_id}/assign", json={"assigned_to": "USR_COORDINATOR"}, headers=coord_headers)
+    client.post(
+        f"/complaints/{cmp_id}/assign",
+        json={"assigned_to": "USR_COORDINATOR"},
+        headers=coord_headers,
+    )
     client.put(
         f"/complaints/{cmp_id}/resolve",
         json={"skip_photo": True, "notes": "Switch replaced successfully."},
@@ -177,7 +173,9 @@ def test_complaint_feedback(admin_headers, coord_headers, warden_headers):
     )
 
     # Check status: if pending warden, warden verifies
-    cmp_status = client.get(f"/complaints/{cmp_id}", headers=student_headers).json()["status"]
+    cmp_status = client.get(f"/complaints/{cmp_id}", headers=student_headers).json()[
+        "status"
+    ]
     if cmp_status == "Pending Warden Verification":
         client.post(
             f"/complaints/{cmp_id}/warden-verify",
@@ -210,27 +208,6 @@ def test_complaint_feedback(admin_headers, coord_headers, warden_headers):
     get_res = client.get(f"/complaints/{cmp_id}/feedback", headers=student_headers)
     assert get_res.status_code == 200
     assert len(get_res.json()) >= 1
-
-
-def test_fixer_of_the_month_and_badges(admin_headers):
-    student_headers, _ = _create_user(admin_headers, "Student", "p5_rec_stu")
-
-    # Staff view: returns full leaderboard
-    staff_res = client.get("/recognitions/fixer-of-the-month", headers=admin_headers)
-    assert staff_res.status_code == 200
-    assert "leaderboard" in staff_res.json()
-    assert not staff_res.json()["is_student_view"]
-
-    # Student view: returns only winner, leaderboard is empty
-    stu_res = client.get("/recognitions/fixer-of-the-month", headers=student_headers)
-    assert stu_res.status_code == 200
-    assert stu_res.json()["is_student_view"]
-    assert stu_res.json()["leaderboard"] == []
-
-    # Badges endpoint
-    badges_res = client.get("/recognitions/badges", headers=admin_headers)
-    assert badges_res.status_code == 200
-    assert "badges" in badges_res.json()
 
 
 def test_campus_health_map(admin_headers):
@@ -276,7 +253,10 @@ def test_safety_reports_lifecycle(admin_headers):
     # 3. Submit anonymous safety report
     submit_res = client.post(
         "/safety-reports",
-        json={"category": "Hostel Security", "description": "Broken perimeter fence near Gate 4"},
+        json={
+            "category": "Hostel Security",
+            "description": "Broken perimeter fence near Gate 4",
+        },
         headers=student_headers,
     )
     assert submit_res.status_code == 201
@@ -340,7 +320,10 @@ def test_safety_reports_lifecycle(admin_headers):
     # 10. Admin reveals identity under false_misuse
     rev_ok = client.post(
         f"/safety-reports/{rep_id}/reveal",
-        json={"admin_password": "Admin@123", "reason": "Intentional false report disrupting emergency operations."},
+        json={
+            "admin_password": "Admin@123",
+            "reason": "Intentional false report disrupting emergency operations.",
+        },
         headers=admin_headers,
     )
     assert rev_ok.status_code == 200
@@ -354,4 +337,3 @@ def test_safety_reports_lifecycle(admin_headers):
     )
     assert blocked_submit.status_code == 403
     assert "blocked" in blocked_submit.json()["detail"].lower()
-

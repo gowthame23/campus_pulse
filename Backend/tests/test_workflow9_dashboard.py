@@ -12,15 +12,20 @@ from middleware.rate_limiter import auth_limiter
 
 client = TestClient(app)
 
+
 def _reset_limiter():
     auth_limiter._requests.clear()
     auth_limiter._lockouts.clear()
 
+
 def _get_headers(email, password):
     _reset_limiter()
-    login_res = client.post("/auth/login", json={"username": email, "password": password})
+    login_res = client.post(
+        "/auth/login", json={"username": email, "password": password}
+    )
     token = login_res.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
+
 
 def test_workflow_9_student_dashboard():
     headers = _get_headers("student@example.com", "Student@123")
@@ -36,6 +41,7 @@ def test_workflow_9_student_dashboard():
     assert res_explicit.status_code == 200
     assert res_explicit.json()["role"] == "student"
 
+
 def test_workflow_9_coordinator_dashboard():
     headers = _get_headers("coordinator@example.com", "Coord@123")
     res = client.get("/dashboard", headers=headers)
@@ -45,6 +51,7 @@ def test_workflow_9_coordinator_dashboard():
     assert "cards" in data
     assert "assigned_complaints" in data["cards"]
 
+
 def test_workflow_9_supervisor_dashboard():
     headers = _get_headers("manager@example.com", "Manager@123")
     res = client.get("/dashboard", headers=headers)
@@ -52,6 +59,7 @@ def test_workflow_9_supervisor_dashboard():
     data = res.json()
     assert data["role"] in ("supervisor", "app_manager")
     assert "cards" in data
+
 
 def test_workflow_9_admin_dashboard():
     headers = _get_headers("admin@example.com", "Admin@123")
@@ -63,6 +71,7 @@ def test_workflow_9_admin_dashboard():
     assert "total_users" in data["cards"]
     assert "user_statistics" in data
     assert "system_statistics" in data
+
 
 def test_workflow_9_unauthenticated():
     client.cookies.clear()
@@ -105,4 +114,3 @@ def test_workflow_9_cross_role_authorization_matrix():
     assert res_admin_admin.status_code == 200
     assert "total_users" in res_admin_admin.json()["cards"]
     assert "user_statistics" in res_admin_admin.json()
-

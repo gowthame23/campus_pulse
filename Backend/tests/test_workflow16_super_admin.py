@@ -74,7 +74,9 @@ def test_sa_06_support_issue_creation():
         "error_reference": "ERR-99128",
         "priority": "High",
     }
-    res = client.post("/platform/support", json=payload, headers=get_auth_headers(admin_token))
+    res = client.post(
+        "/platform/support", json=payload, headers=get_auth_headers(admin_token)
+    )
     assert res.status_code == 201
     data = res.json()
     assert data["issue_id"].startswith("SUP-")
@@ -100,7 +102,11 @@ def test_sa_08_support_issue_status_update():
         "status": "Resolved",
         "resolution_notes": "Patched SLA timer threadpool configuration.",
     }
-    res = client.patch(f"/platform/support/{issue_id}", json=patch_payload, headers=get_auth_headers(sa_token))
+    res = client.patch(
+        f"/platform/support/{issue_id}",
+        json=patch_payload,
+        headers=get_auth_headers(sa_token),
+    )
     assert res.status_code == 200
     data = res.json()
     assert data["status"] == "Resolved"
@@ -170,7 +176,9 @@ def test_sa_17_super_admin_cannot_access_complaints():
 
 def test_sa_18_super_admin_cannot_access_attachments():
     sa_token = get_token("superadmin@campuspulse.edu", "Superadmin@123")
-    res = client.get("/complaints/CP-2026-001/attachments", headers=get_auth_headers(sa_token))
+    res = client.get(
+        "/complaints/CP-2026-001/attachments", headers=get_auth_headers(sa_token)
+    )
     assert res.status_code == 403
 
 
@@ -182,7 +190,11 @@ def test_sa_19_super_admin_cannot_access_student_records():
 
 def test_sa_20_super_admin_cannot_modify_institution_complaints():
     sa_token = get_token("superadmin@campuspulse.edu", "Superadmin@123")
-    res = client.patch("/complaints/CP-2026-001/status", json={"status": "Closed"}, headers=get_auth_headers(sa_token))
+    res = client.patch(
+        "/complaints/CP-2026-001/status",
+        json={"status": "Closed"},
+        headers=get_auth_headers(sa_token),
+    )
     assert res.status_code == 403
 
 

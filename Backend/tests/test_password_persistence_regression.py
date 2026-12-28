@@ -71,8 +71,12 @@ def test_password_change_complete_persistence_lifecycle():
 
     try:
         # 2. Verify that the old password works and obtain session token
-        login_res = client.post("/auth/login", json={"username": email, "password": "Student@123"})
-        assert login_res.status_code == 200, f"Old password login failed: {login_res.text}"
+        login_res = client.post(
+            "/auth/login", json={"username": email, "password": "Student@123"}
+        )
+        assert login_res.status_code == 200, (
+            f"Old password login failed: {login_res.text}"
+        )
         old_token = login_res.json()["access_token"]
         headers_old_session = {"Authorization": f"Bearer {old_token}"}
 
@@ -92,7 +96,9 @@ def test_password_change_complete_persistence_lifecycle():
             headers=headers_old_session,
         )
         # 4. Verify that the change succeeds
-        assert change_res.status_code == 200, f"Password change failed: {change_res.text}"
+        assert change_res.status_code == 200, (
+            f"Password change failed: {change_res.text}"
+        )
 
         # 5. Reload the user from the database in a fresh database session
         _service_cache.clear()
@@ -105,8 +111,12 @@ def test_password_change_complete_persistence_lifecycle():
 
         # 6. Verify that Student@1234 authenticates successfully
         _clear_rate_limits()
-        new_login = client.post("/auth/login", json={"username": email, "password": "Student@1234"})
-        assert new_login.status_code == 200, f"New password login failed: {new_login.text}"
+        new_login = client.post(
+            "/auth/login", json={"username": email, "password": "Student@1234"}
+        )
+        assert new_login.status_code == 200, (
+            f"New password login failed: {new_login.text}"
+        )
         new_token = new_login.json()["access_token"]
         headers_new_session = {"Authorization": f"Bearer {new_token}"}
 
@@ -116,7 +126,9 @@ def test_password_change_complete_persistence_lifecycle():
 
         # 7. Verify that Student@123 is rejected
         _clear_rate_limits()
-        old_login_fail = client.post("/auth/login", json={"username": email, "password": "Student@123"})
+        old_login_fail = client.post(
+            "/auth/login", json={"username": email, "password": "Student@123"}
+        )
         assert old_login_fail.status_code == 401
 
         # 8. Verify that the password change persists after application service/database session is recreated
@@ -130,7 +142,9 @@ def test_password_change_complete_persistence_lifecycle():
 
         # 9. Verify that existing sessions were invalidated
         old_session_check = client.get("/auth/me", headers=headers_old_session)
-        assert old_session_check.status_code == 401, "Old session token must be revoked after password change"
+        assert old_session_check.status_code == 401, (
+            "Old session token must be revoked after password change"
+        )
 
     finally:
         _cleanup_test_user(user_id)
@@ -163,7 +177,9 @@ def test_failed_password_change_does_not_corrupt_existing_password():
 
     try:
         # Authenticate with initial password
-        login_res = client.post("/auth/login", json={"username": email, "password": "Student@123"})
+        login_res = client.post(
+            "/auth/login", json={"username": email, "password": "Student@123"}
+        )
         assert login_res.status_code == 200
         token = login_res.json()["access_token"]
         headers = {"Authorization": f"Bearer {token}"}
@@ -206,8 +222,12 @@ def test_failed_password_change_does_not_corrupt_existing_password():
 
         # Verify that original password STILL works and was NOT corrupted
         _clear_rate_limits()
-        login_check = client.post("/auth/login", json={"username": email, "password": "Student@123"})
-        assert login_check.status_code == 200, "Original password must remain intact after failed attempts"
+        login_check = client.post(
+            "/auth/login", json={"username": email, "password": "Student@123"}
+        )
+        assert login_check.status_code == 200, (
+            "Original password must remain intact after failed attempts"
+        )
 
     finally:
         _cleanup_test_user(user_id)
@@ -254,7 +274,9 @@ def test_another_student_password_remains_unchanged():
 
     try:
         # Student A logs in and changes password to Student@1234
-        login_a = client.post("/auth/login", json={"username": email_a, "password": "Student@123"})
+        login_a = client.post(
+            "/auth/login", json={"username": email_a, "password": "Student@123"}
+        )
         assert login_a.status_code == 200
         token_a = login_a.json()["access_token"]
 
@@ -271,12 +293,18 @@ def test_another_student_password_remains_unchanged():
 
         # Verify Student B's password is completely untouched and Student@123 continues to authenticate
         _clear_rate_limits()
-        login_b = client.post("/auth/login", json={"username": email_b, "password": "Student@123"})
-        assert login_b.status_code == 200, "Student B must authenticate with original password Student@123"
+        login_b = client.post(
+            "/auth/login", json={"username": email_b, "password": "Student@123"}
+        )
+        assert login_b.status_code == 200, (
+            "Student B must authenticate with original password Student@123"
+        )
 
         # Verify Student B CANNOT log in with Student A's new password
         _clear_rate_limits()
-        login_b_wrong = client.post("/auth/login", json={"username": email_b, "password": "Student@1234"})
+        login_b_wrong = client.post(
+            "/auth/login", json={"username": email_b, "password": "Student@1234"}
+        )
         assert login_b_wrong.status_code == 401
 
     finally:
@@ -310,13 +338,19 @@ def test_database_failure_does_not_produce_false_success():
     svc.save_user(test_student)
 
     try:
-        login_res = client.post("/auth/login", json={"username": email, "password": "Student@123"})
+        login_res = client.post(
+            "/auth/login", json={"username": email, "password": "Student@123"}
+        )
         assert login_res.status_code == 200
         token = login_res.json()["access_token"]
         headers = {"Authorization": f"Bearer {token}"}
 
         # Mock save_user to simulate a database failure
-        with patch.object(AuthService, "save_user", side_effect=Exception("Simulated SQLite write error")):
+        with patch.object(
+            AuthService,
+            "save_user",
+            side_effect=Exception("Simulated SQLite write error"),
+        ):
             change_res = client.post(
                 "/auth/change-password",
                 json={
@@ -331,7 +365,9 @@ def test_database_failure_does_not_produce_false_success():
 
         # Confirm old password still works
         _clear_rate_limits()
-        login_check = client.post("/auth/login", json={"username": email, "password": "Student@123"})
+        login_check = client.post(
+            "/auth/login", json={"username": email, "password": "Student@123"}
+        )
         assert login_check.status_code == 200
 
     finally:
@@ -364,7 +400,9 @@ def test_password_reset_persistence_and_hashing():
 
     try:
         # Verify initial login works
-        login_res = client.post("/auth/login", json={"username": email, "password": "Student@123"})
+        login_res = client.post(
+            "/auth/login", json={"username": email, "password": "Student@123"}
+        )
         assert login_res.status_code == 200
         old_token = login_res.json()["access_token"]
 
@@ -375,10 +413,13 @@ def test_password_reset_persistence_and_hashing():
 
         # Invalidate sessions
         from api.security import invalidate_user_sessions
+
         invalidate_user_sessions(user_id)
 
         # Verify old session token revoked
-        me_check = client.get("/auth/me", headers={"Authorization": f"Bearer {old_token}"})
+        me_check = client.get(
+            "/auth/me", headers={"Authorization": f"Bearer {old_token}"}
+        )
         assert me_check.status_code == 401
 
         # Verify fresh DB instance authenticates new password
@@ -389,12 +430,16 @@ def test_password_reset_persistence_and_hashing():
 
         # Verify old password rejected
         _clear_rate_limits()
-        old_login = client.post("/auth/login", json={"username": email, "password": "Student@123"})
+        old_login = client.post(
+            "/auth/login", json={"username": email, "password": "Student@123"}
+        )
         assert old_login.status_code == 401
 
         # Verify new password logs in via API
         _clear_rate_limits()
-        new_login = client.post("/auth/login", json={"username": email, "password": "Student@Reset123"})
+        new_login = client.post(
+            "/auth/login", json={"username": email, "password": "Student@Reset123"}
+        )
         assert new_login.status_code == 200
 
     finally:

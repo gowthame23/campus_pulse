@@ -47,7 +47,9 @@ def test_personal_chat_contacts_list(client, auth_service):
     assert "USR_STUDENT_2" not in contact_ids
 
     # Student attempts to get contacts -> 403 Forbidden
-    resp_student = client.get("/chat/users", headers=auth_header("USR_STUDENT", auth_service))
+    resp_student = client.get(
+        "/chat/users", headers=auth_header("USR_STUDENT", auth_service)
+    )
     assert resp_student.status_code == 403
     assert "not permitted" in resp_student.json()["detail"].lower()
 
@@ -55,10 +57,13 @@ def test_personal_chat_contacts_list(client, auth_service):
 def test_personal_chat_role_combinations(client, auth_service):
     """Verify chat starts between all supported role combinations."""
     combinations = [
-        ("USR_MANAGER", "USR_MANAGER_2"),         # App Manager 1 <-> App Manager 2
-        ("USR_WARDEN", "USR_EMP_A1"),             # Warden 1 <-> Coordinator 1 (Employee A1)
-        ("USR_ADMIN", "USR_MANAGER"),             # Administrator <-> App Manager 1
-        ("USR_EMP_A1", "USR_EMP_A2"),             # Coordinator 1 <-> Coordinator 2 (Employee A1 <-> A2)
+        ("USR_MANAGER", "USR_MANAGER_2"),  # App Manager 1 <-> App Manager 2
+        ("USR_WARDEN", "USR_EMP_A1"),  # Warden 1 <-> Coordinator 1 (Employee A1)
+        ("USR_ADMIN", "USR_MANAGER"),  # Administrator <-> App Manager 1
+        (
+            "USR_EMP_A1",
+            "USR_EMP_A2",
+        ),  # Coordinator 1 <-> Coordinator 2 (Employee A1 <-> A2)
     ]
 
     for sender_id, recipient_id in combinations:
@@ -67,14 +72,18 @@ def test_personal_chat_role_combinations(client, auth_service):
             json={"recipient_id": recipient_id},
             headers=auth_header(sender_id, auth_service),
         )
-        assert resp.status_code == 200, f"Failed for {sender_id} -> {recipient_id}: {resp.text}"
+        assert resp.status_code == 200, (
+            f"Failed for {sender_id} -> {recipient_id}: {resp.text}"
+        )
         data = resp.json()
         assert "conversation_id" in data
         assert data["other_user_id"] == recipient_id
         assert data["other_user"]["user_id"] == recipient_id
 
 
-def test_personal_chat_messaging_persistence_and_unread(client, auth_service, chat_service):
+def test_personal_chat_messaging_persistence_and_unread(
+    client, auth_service, chat_service
+):
     """Verify persistent message delivery, offline recipient unread counter, and reading."""
     # 1. Start conversation between Warden 1 and Coordinator 1 (Employee A1)
     start_resp = client.post(
@@ -168,7 +177,9 @@ def test_student_forbidden_from_personal_chat(client, auth_service):
     )
     assert resp_list.status_code == 200
     for conv in resp_list.json():
-        assert conv.get("item_id") is not None, "Student must only see item-linked chats"
+        assert conv.get("item_id") is not None, (
+            "Student must only see item-linked chats"
+        )
 
 
 def test_unauthorized_staff_cannot_access_other_conversation(client, auth_service):

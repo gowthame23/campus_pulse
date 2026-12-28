@@ -44,12 +44,16 @@ class TestLocationSubmissionPolicy(unittest.TestCase):
         self.assertEqual(loc_acad.public_complaint_access, "everyone")
 
         # Explicit complaint_submission_policy
-        loc_custom = Location("Special Lab", "Facility", complaint_submission_policy="location_only")
+        loc_custom = Location(
+            "Special Lab", "Facility", complaint_submission_policy="location_only"
+        )
         self.assertEqual(loc_custom.complaint_submission_policy, "location_only")
         self.assertEqual(loc_custom.public_complaint_access, "location_only")
 
         # Backward-compat: explicit public_complaint_access
-        loc_compat = Location("Auditorium", "Hall", public_complaint_access="location_only")
+        loc_compat = Location(
+            "Auditorium", "Hall", public_complaint_access="location_only"
+        )
         self.assertEqual(loc_compat.complaint_submission_policy, "location_only")
         self.assertEqual(loc_compat.public_complaint_access, "location_only")
 
@@ -241,7 +245,10 @@ class TestLocationSubmissionPolicy(unittest.TestCase):
                 description="Non member unauthorized submission",
                 visibility_type="Community",
             )
-        self.assertIn("only accepts complaints from residents or assigned students", str(ctx1.exception))
+        self.assertIn(
+            "only accepts complaints from residents or assigned students",
+            str(ctx1.exception),
+        )
 
         # 3. Unassigned student rejected with PermissionError
         with self.assertRaises(PermissionError) as ctx2:
@@ -253,7 +260,10 @@ class TestLocationSubmissionPolicy(unittest.TestCase):
                 description="Unassigned student unauthorized submission",
                 visibility_type="Private",
             )
-        self.assertIn("only accepts complaints from residents or assigned students", str(ctx2.exception))
+        self.assertIn(
+            "only accepts complaints from residents or assigned students",
+            str(ctx2.exception),
+        )
 
     def test_05_hostel_configured_with_option_a_allows_all(self):
         """If an admin explicitly sets a Hostel's policy to 'everyone', non-residents must be allowed."""
@@ -369,7 +379,10 @@ class TestLocationSubmissionPolicy(unittest.TestCase):
         }
         res_fail = self.client.post("/complaints", json=payload_fail, headers=headers)
         self.assertEqual(res_fail.status_code, 403)
-        self.assertIn("only accepts complaints from residents or assigned students", res_fail.json()["detail"])
+        self.assertIn(
+            "only accepts complaints from residents or assigned students",
+            res_fail.json()["detail"],
+        )
 
         # 2. Update location to 'everyone' -> Now same student's request must succeed with 201
         self.location_service.update_location(
@@ -424,7 +437,9 @@ class TestLocationSubmissionPolicy(unittest.TestCase):
             role="student",
             location_id="THIRD_LOC",
         )
-        self.complaint_service.add_affected_student(c_pub.complaint_id, student_other.user_id, "Also feeling heat")
+        self.complaint_service.add_affected_student(
+            c_pub.complaint_id, student_other.user_id, "Also feeling heat"
+        )
         affected_count = self.complaint_service.get_affected_count(c_pub.complaint_id)
         self.assertEqual(affected_count, 1)
 

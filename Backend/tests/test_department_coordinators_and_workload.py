@@ -1,3 +1,4 @@
+from storage import db_engine
 import pytest
 import os
 import sqlite3
@@ -11,18 +12,34 @@ client = TestClient(app)
 @pytest.fixture(scope="module", autouse=True)
 def setup_and_teardown_dept_coordinators():
     db_path = os.environ.get("DATABASE_PATH", "storage/campus_pulse.db")
-    with sqlite3.connect(db_path) as conn:
-        conn.execute("UPDATE departments SET coordinator_id = 'USR_EMP_A1', coordinator_2_id = 'USR_EMP_A2' WHERE department_id = 'DEPT_HOSTEL_ELECTRICAL'")
-        conn.execute("UPDATE departments SET coordinator_id = 'USR_EMP_B1', coordinator_2_id = 'USR_EMP_B2' WHERE department_id = 'DEPT_HOSTEL_PLUMBING'")
-        conn.execute("UPDATE teams SET coordinator_id = 'USR_EMP_A1', backup_coordinator_id = 'USR_EMP_A2' WHERE department_id = 'DEPT_HOSTEL_ELECTRICAL' OR team_id = 'TEAM_0001'")
-        conn.execute("UPDATE teams SET coordinator_id = 'USR_EMP_B1', backup_coordinator_id = 'USR_EMP_B2' WHERE department_id = 'DEPT_HOSTEL_PLUMBING' OR team_id = 'TEAM_0002'")
+    with db_engine.connect(db_path) as conn:
+        conn.execute(
+            "UPDATE departments SET coordinator_id = 'USR_EMP_A1', coordinator_2_id = 'USR_EMP_A2' WHERE department_id = 'DEPT_HOSTEL_ELECTRICAL'"
+        )
+        conn.execute(
+            "UPDATE departments SET coordinator_id = 'USR_EMP_B1', coordinator_2_id = 'USR_EMP_B2' WHERE department_id = 'DEPT_HOSTEL_PLUMBING'"
+        )
+        conn.execute(
+            "UPDATE teams SET coordinator_id = 'USR_EMP_A1', backup_coordinator_id = 'USR_EMP_A2' WHERE department_id = 'DEPT_HOSTEL_ELECTRICAL' OR team_id = 'TEAM_0001'"
+        )
+        conn.execute(
+            "UPDATE teams SET coordinator_id = 'USR_EMP_B1', backup_coordinator_id = 'USR_EMP_B2' WHERE department_id = 'DEPT_HOSTEL_PLUMBING' OR team_id = 'TEAM_0002'"
+        )
         conn.commit()
     yield
-    with sqlite3.connect(db_path) as conn:
-        conn.execute("UPDATE departments SET coordinator_id = 'USR_COORD_1', coordinator_2_id = 'USR_COORD_2' WHERE department_id = 'DEPT_HOSTEL_ELECTRICAL'")
-        conn.execute("UPDATE departments SET coordinator_id = 'USR_COORD_1', coordinator_2_id = 'USR_COORD_2' WHERE department_id = 'DEPT_HOSTEL_PLUMBING'")
-        conn.execute("UPDATE teams SET coordinator_id = 'USR_COORD_1', backup_coordinator_id = 'USR_COORD_2' WHERE department_id = 'DEPT_HOSTEL_ELECTRICAL' OR team_id = 'TEAM_0001'")
-        conn.execute("UPDATE teams SET coordinator_id = 'USR_COORD_1', backup_coordinator_id = 'USR_COORD_2' WHERE department_id = 'DEPT_HOSTEL_PLUMBING' OR team_id = 'TEAM_0002'")
+    with db_engine.connect(db_path) as conn:
+        conn.execute(
+            "UPDATE departments SET coordinator_id = 'USR_COORD_1', coordinator_2_id = 'USR_COORD_2' WHERE department_id = 'DEPT_HOSTEL_ELECTRICAL'"
+        )
+        conn.execute(
+            "UPDATE departments SET coordinator_id = 'USR_COORD_1', coordinator_2_id = 'USR_COORD_2' WHERE department_id = 'DEPT_HOSTEL_PLUMBING'"
+        )
+        conn.execute(
+            "UPDATE teams SET coordinator_id = 'USR_COORD_1', backup_coordinator_id = 'USR_COORD_2' WHERE department_id = 'DEPT_HOSTEL_ELECTRICAL' OR team_id = 'TEAM_0001'"
+        )
+        conn.execute(
+            "UPDATE teams SET coordinator_id = 'USR_COORD_1', backup_coordinator_id = 'USR_COORD_2' WHERE department_id = 'DEPT_HOSTEL_PLUMBING' OR team_id = 'TEAM_0002'"
+        )
         conn.commit()
 
 
@@ -49,7 +66,9 @@ def test_department_coordinators_retrieval_and_eligibility():
     )
 
     # Fetch eligible coordinators for DEPT_HOSTEL_ELECTRICAL
-    res = client.get("/departments/DEPT_HOSTEL_ELECTRICAL/eligible-coordinators", headers=admin_hdr)
+    res = client.get(
+        "/departments/DEPT_HOSTEL_ELECTRICAL/eligible-coordinators", headers=admin_hdr
+    )
     assert res.status_code == 200
     candidates = res.json()
     assert len(candidates) >= 6
@@ -136,7 +155,12 @@ def test_department_coordinator_routing_when_available():
     notif_res = client.get("/notifications", headers=a1_hdr)
     assert notif_res.status_code == 200
     notifs = notif_res.json()
-    assert any(n.get("complaint_id") == complaint_id or n.get("reference_id") == complaint_id or complaint_id in str(n) for n in notifs)
+    assert any(
+        n.get("complaint_id") == complaint_id
+        or n.get("reference_id") == complaint_id
+        or complaint_id in str(n)
+        for n in notifs
+    )
 
 
 def test_department_coordinator_routing_when_coord1_on_leave():
@@ -180,7 +204,12 @@ def test_department_coordinator_routing_when_coord1_on_leave():
     notif_res = client.get("/notifications", headers=a2_hdr)
     assert notif_res.status_code == 200
     notifs = notif_res.json()
-    assert any(n.get("complaint_id") == complaint_id or n.get("reference_id") == complaint_id or complaint_id in str(n) for n in notifs)
+    assert any(
+        n.get("complaint_id") == complaint_id
+        or n.get("reference_id") == complaint_id
+        or complaint_id in str(n)
+        for n in notifs
+    )
 
     # Cancel leave to keep clean state
     leave_id = leave_res.json().get("leave_id")
@@ -209,7 +238,9 @@ def test_eligible_assignees_and_cross_department_workload():
 
     # Coordinator 1 queries eligible assignees
     a1_hdr = login("employee.a1@campuspulse.edu", "Employee@123")
-    assignees_res = client.get(f"/complaints/{complaint_id}/eligible-assignees", headers=a1_hdr)
+    assignees_res = client.get(
+        f"/complaints/{complaint_id}/eligible-assignees", headers=a1_hdr
+    )
     assert assignees_res.status_code == 200
     assignees = assignees_res.json()
     assert len(assignees) >= 3
@@ -244,7 +275,10 @@ def test_eligible_assignees_and_cross_department_workload():
     # Assign work to USR_EMP_A3
     assign_res = client.post(
         f"/complaints/{complaint_id}/assign",
-        json={"assigned_to": "USR_EMP_A3", "reason": "Electrician A3 available for Hostel 1 repairs"},
+        json={
+            "assigned_to": "USR_EMP_A3",
+            "reason": "Electrician A3 available for Hostel 1 repairs",
+        },
         headers=a1_hdr,
     )
     assert assign_res.status_code == 200
@@ -252,9 +286,13 @@ def test_eligible_assignees_and_cross_department_workload():
     assert assign_res.json()["status"] in ("Assigned", "Going On")
 
     # Query eligible assignees again -> USR_EMP_A3 now has workload_state == 'assigned' and active_jobs_count == 1
-    assignees_res2 = client.get(f"/complaints/{complaint_id}/eligible-assignees", headers=a1_hdr)
+    assignees_res2 = client.get(
+        f"/complaints/{complaint_id}/eligible-assignees", headers=a1_hdr
+    )
     assert assignees_res2.status_code == 200
-    a3_data = next((a for a in assignees_res2.json() if a["user_id"] == "USR_EMP_A3"), None)
+    a3_data = next(
+        (a for a in assignees_res2.json() if a["user_id"] == "USR_EMP_A3"), None
+    )
     assert a3_data is not None
     assert a3_data["active_jobs_count"] >= 1
     assert a3_data["workload_state"] == "assigned"

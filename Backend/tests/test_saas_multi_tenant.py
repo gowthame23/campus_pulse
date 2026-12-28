@@ -1,3 +1,4 @@
+from storage import db_engine
 import os
 import sys
 import uuid
@@ -63,7 +64,7 @@ def test_tenant_db_isolation(tenant_svc):
     )
     inst_a_id = res_a["institution_id"]
     db_path_a = tenant_svc.get_tenant_db_path(inst_a_id)
-    assert os.path.exists(db_path_a)
+    assert db_engine.database_exists(db_path_a)
 
     # Onboard Tenant B
     res_b = tenant_svc.onboard_institution(
@@ -76,19 +77,23 @@ def test_tenant_db_isolation(tenant_svc):
     )
     inst_b_id = res_b["institution_id"]
     db_path_b = tenant_svc.get_tenant_db_path(inst_b_id)
-    assert os.path.exists(db_path_b)
+    assert db_engine.database_exists(db_path_b)
     assert db_path_a != db_path_b
 
     # Verify physical data isolation by querying each SQLite file directly
-    with sqlite3.connect(db_path_a) as conn_a:
+    with db_engine.connect(db_path_a) as conn_a:
         conn_a.row_factory = sqlite3.Row
-        users_a = [r["email"] for r in conn_a.execute("SELECT email FROM users").fetchall()]
+        users_a = [
+            r["email"] for r in conn_a.execute("SELECT email FROM users").fetchall()
+        ]
         assert f"admin_{code_a.lower()}@alpha.edu" in users_a
         assert f"admin_{code_b.lower()}@beta.edu" not in users_a
 
-    with sqlite3.connect(db_path_b) as conn_b:
+    with db_engine.connect(db_path_b) as conn_b:
         conn_b.row_factory = sqlite3.Row
-        users_b = [r["email"] for r in conn_b.execute("SELECT email FROM users").fetchall()]
+        users_b = [
+            r["email"] for r in conn_b.execute("SELECT email FROM users").fetchall()
+        ]
         assert f"admin_{code_b.lower()}@beta.edu" in users_b
         assert f"admin_{code_a.lower()}@alpha.edu" not in users_b
 
@@ -121,9 +126,7 @@ def test_feature_gatekeeping_and_overrides(tenant_svc):
 
     # Custom override: disable lost_and_found specifically
     tenant_svc.update_institution_package(
-        inst_id,
-        package_id="premium",
-        feature_overrides={"lost_and_found": False}
+        inst_id, package_id="premium", feature_overrides={"lost_and_found": False}
     )
     assert tenant_svc.is_feature_enabled(inst_id, "lost_and_found") is False
     assert tenant_svc.is_feature_enabled(inst_id, "anonymous_reports") is True
@@ -147,7 +150,7 @@ def test_otp_deactivation_reactivation(tenant_svc):
     req = tenant_svc.request_status_otp(
         institution_id=inst_id,
         action="deactivate",
-        superadmin_email="superadmin@example.com"
+        superadmin_email="superadmin@example.com",
     )
     assert req["status"] == "success"
     otp = req.get("_dev_otp")
@@ -158,7 +161,7 @@ def test_otp_deactivation_reactivation(tenant_svc):
             institution_id=inst_id,
             action="deactivate",
             otp_code="000000",
-            superadmin_email="superadmin@example.com"
+            superadmin_email="superadmin@example.com",
         )
     assert tenant_svc.is_institution_active(inst_id) is True
 
@@ -168,7 +171,7 @@ def test_otp_deactivation_reactivation(tenant_svc):
         action="deactivate",
         otp_code=otp,
         superadmin_email="superadmin@example.com",
-        reason="Administrative audit"
+        reason="Administrative audit",
     )
     assert res["status"] == "Inactive"
     assert tenant_svc.is_institution_active(inst_id) is False
@@ -177,7 +180,7 @@ def test_otp_deactivation_reactivation(tenant_svc):
     req2 = tenant_svc.request_status_otp(
         institution_id=inst_id,
         action="reactivate",
-        superadmin_email="superadmin@example.com"
+        superadmin_email="superadmin@example.com",
     )
     assert req2["status"] == "success"
     otp2 = req2.get("_dev_otp")
@@ -187,7 +190,7 @@ def test_otp_deactivation_reactivation(tenant_svc):
         action="reactivate",
         otp_code=otp2,
         superadmin_email="superadmin@example.com",
-        reason="Audit completed successfully"
+        reason="Audit completed successfully",
     )
     assert res2["status"] == "Active"
     assert tenant_svc.is_institution_active(inst_id) is True

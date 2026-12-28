@@ -1,3 +1,4 @@
+from storage import db_engine
 import pytest
 import os
 import sqlite3
@@ -10,12 +11,16 @@ client = TestClient(app)
 @pytest.fixture(scope="module", autouse=True)
 def setup_and_teardown_teams():
     db_path = os.environ.get("DATABASE_PATH", "storage/campus_pulse.db")
-    with sqlite3.connect(db_path) as conn:
-        conn.execute("UPDATE teams SET coordinator_id = 'USR_EMP_A1', backup_coordinator_id = 'USR_EMP_A2' WHERE team_id = 'TEAM_0001'")
+    with db_engine.connect(db_path) as conn:
+        conn.execute(
+            "UPDATE teams SET coordinator_id = 'USR_EMP_A1', backup_coordinator_id = 'USR_EMP_A2' WHERE team_id = 'TEAM_0001'"
+        )
         conn.commit()
     yield
-    with sqlite3.connect(db_path) as conn:
-        conn.execute("UPDATE teams SET coordinator_id = 'USR_COORD_1', backup_coordinator_id = 'USR_COORD_2' WHERE team_id = 'TEAM_0001'")
+    with db_engine.connect(db_path) as conn:
+        conn.execute(
+            "UPDATE teams SET coordinator_id = 'USR_COORD_1', backup_coordinator_id = 'USR_COORD_2' WHERE team_id = 'TEAM_0001'"
+        )
         conn.commit()
 
 
@@ -116,7 +121,9 @@ def test_work_memberships_crud_and_scoping():
     assert res_bad.status_code == 403
 
     # Delete membership
-    res_del = client.delete(f"/teams/work-memberships/{membership_id}", headers=mgr1_hdr)
+    res_del = client.delete(
+        f"/teams/work-memberships/{membership_id}", headers=mgr1_hdr
+    )
     assert res_del.status_code == 200
 
 
@@ -173,7 +180,9 @@ def test_complaint_job_visibility_and_actions():
         json={"status": "In Progress"},
         headers=emp3_hdr,
     )
-    assert res_start.status_code == 200, f"res_start failed: {res_start.status_code} {res_start.text}"
+    assert res_start.status_code == 200, (
+        f"res_start failed: {res_start.status_code} {res_start.text}"
+    )
     assert res_start.json()["status"] in ("In Progress", "Going On")
 
     # 5. Employee marks job resolved

@@ -1,3 +1,4 @@
+from storage import db_engine
 import pytest
 import sys
 import os
@@ -13,11 +14,13 @@ from api.dependencies import _service_cache
 
 client = TestClient(app)
 
+
 def get_db_path():
     p = os.path.join(ROOT, "storage", "campus_pulse.db")
     if os.path.exists(p):
         return p
     return "storage/campus_pulse.db"
+
 
 def _reset_limiter():
     auth_limiter._requests.clear()
@@ -25,13 +28,20 @@ def _reset_limiter():
     _service_cache.clear()
     import sqlite3
     from utils.passwords import hash_password
+
     target_db = get_db_path()
     if os.path.exists(target_db):
         try:
-            conn = sqlite3.connect(target_db)
+            conn = db_engine.connect(target_db)
             conn.execute("DELETE FROM login_attempts")
-            conn.execute("UPDATE users SET password = ?, active = 1, status = 'Active' WHERE email = ?", (hash_password("Student@123"), "student@example.com"))
-            conn.execute("UPDATE users SET password = ?, active = 1, status = 'Active' WHERE email = ?", (hash_password("Admin@123"), "admin@example.com"))
+            conn.execute(
+                "UPDATE users SET password = ?, active = 1, status = 'Active' WHERE email = ?",
+                (hash_password("Student@123"), "student@example.com"),
+            )
+            conn.execute(
+                "UPDATE users SET password = ?, active = 1, status = 'Active' WHERE email = ?",
+                (hash_password("Admin@123"), "admin@example.com"),
+            )
             conn.commit()
             conn.close()
         except Exception:
@@ -52,7 +62,10 @@ def test_workload_endpoint_rbac_and_metrics():
     student_headers = login_user("student@example.com", "Student@123")
     res_student = client.get("/complaints/workload", headers=student_headers)
     assert res_student.status_code == 403
-    assert "Students are not authorized to view staff workload." in res_student.json()["detail"]
+    assert (
+        "Students are not authorized to view staff workload."
+        in res_student.json()["detail"]
+    )
 
     # 2. Admin access should succeed
     admin_headers = login_user("admin@example.com", "Admin@123")
@@ -83,7 +96,9 @@ def test_workload_endpoint_rbac_and_metrics():
         assert "assigned" in staff
         assert "left" in staff
         assert "resolved" in staff
-        assert "unassigned" not in staff, "Unassigned must NOT be attributed to an individual staff member row"
+        assert "unassigned" not in staff, (
+            "Unassigned must NOT be attributed to an individual staff member row"
+        )
 
 
 def test_resolved_endpoint_filtering_and_lifecycle():
@@ -100,10 +115,18 @@ def test_resolved_endpoint_filtering_and_lifecycle():
         status_clean = item.get("status")
         has_resolved_at = bool(item.get("resolved_at"))
         valid = (
-            status_clean in ("Resolved", "Closed", "Closed (Auto Closed)", "Waiting for Verification")
+            status_clean
+            in (
+                "Resolved",
+                "Closed",
+                "Closed (Auto Closed)",
+                "Waiting for Verification",
+            )
             or has_resolved_at
         )
-        assert valid, f"Complaint {item['complaint_id']} with status {status_clean} should not be in resolved view"
+        assert valid, (
+            f"Complaint {item['complaint_id']} with status {status_clean} should not be in resolved view"
+        )
 
     # 2. Filter by query
     res_q = client.get("/complaints/resolved?q=CMP", headers=admin_headers)

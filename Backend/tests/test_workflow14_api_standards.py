@@ -13,9 +13,11 @@ from middleware.rate_limiter import auth_limiter
 
 client = TestClient(app)
 
+
 def _reset_limiter():
     auth_limiter._requests.clear()
     auth_limiter._lockouts.clear()
+
 
 def test_workflow_14_response_wrapper():
     resp = api_response(success=True, message="Success", data={"id": "CMP-123"})
@@ -23,6 +25,7 @@ def test_workflow_14_response_wrapper():
     assert "success" in json_data
     assert "CMP-123" in json_data
     assert "timestamp" in json_data
+
 
 def test_workflow_14_http_status_codes():
     # 200 OK root index

@@ -138,6 +138,7 @@ class TestPushNotifications:
             try:
                 from pywebpush import WebPushException
             except ImportError:
+
                 class WebPushException(Exception):
                     pass
 

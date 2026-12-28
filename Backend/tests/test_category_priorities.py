@@ -1,5 +1,9 @@
 import pytest
-from api.dependencies import get_auth_service, get_department_service, get_complaint_service
+from api.dependencies import (
+    get_auth_service,
+    get_department_service,
+    get_complaint_service,
+)
 from models.student import Student
 
 
@@ -20,7 +24,10 @@ def test_category_priorities_service():
     # Default lookup for ALL
     priorities = department_service.get_category_priorities("DEPT_MAINT")
     assert priorities.get("A/C") == "Critical"
-    assert department_service.get_effective_category_priority("DEPT_MAINT", "A/C") == "Critical"
+    assert (
+        department_service.get_effective_category_priority("DEPT_MAINT", "A/C")
+        == "Critical"
+    )
 
     # Set location-specific override
     department_service.set_category_priority(
@@ -32,14 +39,28 @@ def test_category_priorities_service():
     )
 
     # When querying for LOC_HOSTEL_1, override takes effect
-    loc_priorities = department_service.get_category_priorities("DEPT_MAINT", location_id="LOC_HOSTEL_1")
+    loc_priorities = department_service.get_category_priorities(
+        "DEPT_MAINT", location_id="LOC_HOSTEL_1"
+    )
     assert loc_priorities.get("A/C") == "Low"
-    assert department_service.get_effective_category_priority("DEPT_MAINT", "A/C", location_id="LOC_HOSTEL_1") == "Low"
+    assert (
+        department_service.get_effective_category_priority(
+            "DEPT_MAINT", "A/C", location_id="LOC_HOSTEL_1"
+        )
+        == "Low"
+    )
 
     # Other locations still see ALL default
-    other_priorities = department_service.get_category_priorities("DEPT_MAINT", location_id="LOC_ACADEMIC_1")
+    other_priorities = department_service.get_category_priorities(
+        "DEPT_MAINT", location_id="LOC_ACADEMIC_1"
+    )
     assert other_priorities.get("A/C") == "Critical"
-    assert department_service.get_effective_category_priority("DEPT_MAINT", "A/C", location_id="LOC_ACADEMIC_1") == "Critical"
+    assert (
+        department_service.get_effective_category_priority(
+            "DEPT_MAINT", "A/C", location_id="LOC_ACADEMIC_1"
+        )
+        == "Critical"
+    )
 
 
 def test_complaint_creation_uses_configured_category_priority(monkeypatch):
@@ -85,7 +106,9 @@ def test_category_priorities_api(monkeypatch):
 
     client = TestClient(app)
     # Admin login
-    admin_res = client.post("/auth/login", json={"username": "admin@example.com", "password": "Admin@123"})
+    admin_res = client.post(
+        "/auth/login", json={"username": "admin@example.com", "password": "Admin@123"}
+    )
     assert admin_res.status_code == 200
     admin_token = admin_res.json()["access_token"]
     admin_headers = {"Authorization": f"Bearer {admin_token}"}
@@ -93,14 +116,20 @@ def test_category_priorities_api(monkeypatch):
     # 1. Update priority via admin
     put_res = client.put(
         "/departments/DEPT_MAINT/category-priorities",
-        json={"category_name": "Sensor Fault", "priority": "High", "location_id": "ALL"},
+        json={
+            "category_name": "Sensor Fault",
+            "priority": "High",
+            "location_id": "ALL",
+        },
         headers=admin_headers,
     )
     assert put_res.status_code == 200, put_res.text
     assert put_res.json()["priority"] == "High"
 
     # 2. Get priorities
-    get_res = client.get("/departments/DEPT_MAINT/category-priorities", headers=admin_headers)
+    get_res = client.get(
+        "/departments/DEPT_MAINT/category-priorities", headers=admin_headers
+    )
     assert get_res.status_code == 200
     assert get_res.json()["priorities"].get("Sensor Fault") == "High"
 
@@ -114,7 +143,10 @@ def test_category_priorities_api(monkeypatch):
     # 4. App Manager scoping
     auth_limiter._requests.clear()
     auth_limiter._lockouts.clear()
-    mgr_res = client.post("/auth/login", json={"username": "manager@example.com", "password": "Manager@123"})
+    mgr_res = client.post(
+        "/auth/login",
+        json={"username": "manager@example.com", "password": "Manager@123"},
+    )
     assert mgr_res.status_code == 200
     mgr_headers = {"Authorization": f"Bearer {mgr_res.json()['access_token']}"}
 
@@ -125,18 +157,33 @@ def test_category_priorities_api(monkeypatch):
         # Allowed for assigned location
         ok_res = client.put(
             f"/departments/{first_dept['department_id']}/category-priorities",
-            json={"category_name": "A/C", "priority": "Critical", "location_id": assigned_loc},
+            json={
+                "category_name": "A/C",
+                "priority": "Critical",
+                "location_id": assigned_loc,
+            },
             headers=mgr_headers,
         )
         assert ok_res.status_code == 200, ok_res.text
 
         # Forbidden for unassigned location (must be a valid location the manager is not assigned to)
         all_locs = auth_svc.list_locations()
-        unassigned_loc = next((l.location_id for l in all_locs if not auth_svc.is_app_manager_assigned("USR_MANAGER", l.location_id)), None)
+        unassigned_loc = next(
+            (
+                l.location_id
+                for l in all_locs
+                if not auth_svc.is_app_manager_assigned("USR_MANAGER", l.location_id)
+            ),
+            None,
+        )
         if unassigned_loc:
             denied_res = client.put(
                 f"/departments/{first_dept['department_id']}/category-priorities",
-                json={"category_name": "A/C", "priority": "Low", "location_id": unassigned_loc},
+                json={
+                    "category_name": "A/C",
+                    "priority": "Low",
+                    "location_id": unassigned_loc,
+                },
                 headers=mgr_headers,
             )
             assert denied_res.status_code == 403
@@ -216,6 +263,7 @@ def test_complaint_creation_with_none_uses_old_default():
 def test_complaint_creation_fallback_and_logged_on_exception(monkeypatch, caplog):
     monkeypatch.setenv("CATEGORY_PRIORITY_ENABLED", "true")
     import logging
+
     auth_service = get_auth_service()
     department_service = get_department_service()
     complaint_service = get_complaint_service()
@@ -227,7 +275,9 @@ def test_complaint_creation_fallback_and_logged_on_exception(monkeypatch, caplog
     def mock_failing_resolve(*args, **kwargs):
         raise RuntimeError("Simulated DB lookup crash")
 
-    monkeypatch.setattr(department_service, "resolve_category_priority", mock_failing_resolve)
+    monkeypatch.setattr(
+        department_service, "resolve_category_priority", mock_failing_resolve
+    )
 
     with caplog.at_level(logging.WARNING):
         c = complaint_service.create_complaint(
@@ -243,7 +293,9 @@ def test_complaint_creation_fallback_and_logged_on_exception(monkeypatch, caplog
     assert c is not None
     assert c.priority == "Medium"
     # Exception was logged with error text
-    assert any("Simulated DB lookup crash" in record.message for record in caplog.records)
+    assert any(
+        "Simulated DB lookup crash" in record.message for record in caplog.records
+    )
 
 
 def test_feature_flag_disabled_behavior(monkeypatch):
@@ -295,7 +347,9 @@ def test_feature_flag_disabled_behavior(monkeypatch):
     auth_limiter._lockouts.clear()
     client = TestClient(app)
 
-    admin_res = client.post("/auth/login", json={"username": "admin@example.com", "password": "Admin@123"})
+    admin_res = client.post(
+        "/auth/login", json={"username": "admin@example.com", "password": "Admin@123"}
+    )
     assert admin_res.status_code == 200
     headers = {"Authorization": f"Bearer {admin_res.json()['access_token']}"}
 
@@ -305,7 +359,9 @@ def test_feature_flag_disabled_behavior(monkeypatch):
     assert status_res.json()["enabled"] is False
 
     # GET category-priorities returns empty priorities
-    get_res = client.get("/departments/DEPT_FLAG_TEST/category-priorities", headers=headers)
+    get_res = client.get(
+        "/departments/DEPT_FLAG_TEST/category-priorities", headers=headers
+    )
     assert get_res.status_code == 200
     assert get_res.json()["enabled"] is False
     assert get_res.json()["priorities"] == {}
@@ -347,7 +403,9 @@ def test_feature_flag_enabled_behavior(monkeypatch):
     auth_limiter._lockouts.clear()
     client = TestClient(app)
 
-    admin_res = client.post("/auth/login", json={"username": "admin@example.com", "password": "Admin@123"})
+    admin_res = client.post(
+        "/auth/login", json={"username": "admin@example.com", "password": "Admin@123"}
+    )
     assert admin_res.status_code == 200
     headers = {"Authorization": f"Bearer {admin_res.json()['access_token']}"}
 
@@ -359,14 +417,20 @@ def test_feature_flag_enabled_behavior(monkeypatch):
     # PUT updates successfully
     put_res = client.put(
         "/departments/DEPT_FLAG_TEST/category-priorities",
-        json={"category_name": "CustomFlagCat", "priority": "Critical", "location_id": "ALL"},
+        json={
+            "category_name": "CustomFlagCat",
+            "priority": "Critical",
+            "location_id": "ALL",
+        },
         headers=headers,
     )
     assert put_res.status_code == 200
     assert put_res.json()["priority"] == "Critical"
 
     # GET returns configured priorities
-    get_res = client.get("/departments/DEPT_FLAG_TEST/category-priorities", headers=headers)
+    get_res = client.get(
+        "/departments/DEPT_FLAG_TEST/category-priorities", headers=headers
+    )
     assert get_res.status_code == 200
     assert get_res.json()["enabled"] is True
     assert get_res.json()["priorities"].get("CustomFlagCat") == "Critical"
@@ -400,7 +464,9 @@ def test_history_row_written_on_change_and_none_on_noop():
         location_id="ALL",
         actor_id="admin_hist",
     )
-    hist = department_service.get_category_priority_history(dept_id, category_name=cat_name)
+    hist = department_service.get_category_priority_history(
+        dept_id, category_name=cat_name
+    )
     assert len(hist) == 1
     assert hist[0]["old_priority"] is None
     assert hist[0]["new_priority"] == "High"
@@ -414,7 +480,9 @@ def test_history_row_written_on_change_and_none_on_noop():
         location_id="ALL",
         actor_id="admin_hist_2",
     )
-    hist2 = department_service.get_category_priority_history(dept_id, category_name=cat_name)
+    hist2 = department_service.get_category_priority_history(
+        dept_id, category_name=cat_name
+    )
     assert len(hist2) == 2
     assert hist2[1]["old_priority"] == "High"
     assert hist2[1]["new_priority"] == "Critical"
@@ -428,7 +496,9 @@ def test_history_row_written_on_change_and_none_on_noop():
         location_id="ALL",
         actor_id="admin_hist_3",
     )
-    hist3 = department_service.get_category_priority_history(dept_id, category_name=cat_name)
+    hist3 = department_service.get_category_priority_history(
+        dept_id, category_name=cat_name
+    )
     assert len(hist3) == 2  # No new row written for no-op!
 
 
@@ -442,14 +512,20 @@ def test_invalid_location_returns_400(monkeypatch):
     auth_limiter._lockouts.clear()
     client = TestClient(app)
 
-    admin_res = client.post("/auth/login", json={"username": "admin@example.com", "password": "Admin@123"})
+    admin_res = client.post(
+        "/auth/login", json={"username": "admin@example.com", "password": "Admin@123"}
+    )
     assert admin_res.status_code == 200
     headers = {"Authorization": f"Bearer {admin_res.json()['access_token']}"}
 
     # Invalid location
     res = client.put(
         "/departments/DEPT_MAINT/category-priorities",
-        json={"category_name": "AC", "priority": "High", "location_id": "LOC_DOES_NOT_EXIST_XYZ"},
+        json={
+            "category_name": "AC",
+            "priority": "High",
+            "location_id": "LOC_DOES_NOT_EXIST_XYZ",
+        },
         headers=headers,
     )
     assert res.status_code == 400
@@ -459,7 +535,9 @@ def test_invalid_location_returns_400(monkeypatch):
 def test_long_categories_with_same_60_char_prefix_do_not_collide():
     department_service = get_department_service()
     dept_id = "DEPT_COLLISION_TEST"
-    prefix = "VeryLongCategoryNameWithIdenticalInitialPrefixCharacterSeq_" * 2  # >60 chars
+    prefix = (
+        "VeryLongCategoryNameWithIdenticalInitialPrefixCharacterSeq_" * 2
+    )  # >60 chars
     cat_a = prefix + "_SUFFIX_AAA"
     cat_b = prefix + "_SUFFIX_BBB"
 
@@ -493,7 +571,10 @@ def test_app_manager_scoping_rules(monkeypatch):
     auth_limiter._lockouts.clear()
     client = TestClient(app)
 
-    mgr_res = client.post("/auth/login", json={"username": "manager@example.com", "password": "Manager@123"})
+    mgr_res = client.post(
+        "/auth/login",
+        json={"username": "manager@example.com", "password": "Manager@123"},
+    )
     assert mgr_res.status_code == 200
     mgr_headers = {"Authorization": f"Bearer {mgr_res.json()['access_token']}"}
 
@@ -503,13 +584,24 @@ def test_app_manager_scoping_rules(monkeypatch):
     assigned_loc_id = mgr_locs[0].location_id
 
     all_locs = auth_svc.list_locations()
-    unassigned_loc = next((l for l in all_locs if not auth_svc.is_app_manager_assigned("USR_MANAGER", l.location_id)), None)
+    unassigned_loc = next(
+        (
+            l
+            for l in all_locs
+            if not auth_svc.is_app_manager_assigned("USR_MANAGER", l.location_id)
+        ),
+        None,
+    )
     assert unassigned_loc is not None, "Need at least one unassigned location for test"
 
     # App Manager cannot change a location they are not assigned to (403)
     denied = client.put(
         "/departments/DEPT_MAINT/category-priorities",
-        json={"category_name": "Projector", "priority": "High", "location_id": unassigned_loc.location_id},
+        json={
+            "category_name": "Projector",
+            "priority": "High",
+            "location_id": unassigned_loc.location_id,
+        },
         headers=mgr_headers,
     )
     assert denied.status_code == 403
@@ -518,7 +610,11 @@ def test_app_manager_scoping_rules(monkeypatch):
     # App Manager with 'ALL' only affects their own assigned locations
     all_res = client.put(
         "/departments/DEPT_MAINT/category-priorities",
-        json={"category_name": "Projector", "priority": "Critical", "location_id": "ALL"},
+        json={
+            "category_name": "Projector",
+            "priority": "Critical",
+            "location_id": "ALL",
+        },
         headers=mgr_headers,
     )
     assert all_res.status_code == 200
@@ -544,9 +640,3 @@ def test_fail_closed_seed_when_credentials_missing(monkeypatch, caplog):
     records = [r.message for r in caplog.records]
     assert any("Refusing to seed USR_ADMIN" in msg for msg in records)
     assert any("Refusing to seed USR_MANAGER" in msg for msg in records)
-
-
-
-
-
-

@@ -1,3 +1,4 @@
+from storage import db_engine
 import json
 import os
 import shutil
@@ -13,7 +14,12 @@ if ROOT not in sys.path:
 
 from fastapi.testclient import TestClient
 from api.main import app
-from api.security import create_ws_ticket, consume_ws_ticket, canonical_role, require_roles
+from api.security import (
+    create_ws_ticket,
+    consume_ws_ticket,
+    canonical_role,
+    require_roles,
+)
 from middleware.rate_limiter import (
     auth_limiter,
     check_login_lockout,
@@ -32,7 +38,9 @@ def _reset_limiter():
 
 def _get_admin_headers():
     _reset_limiter()
-    login_res = client.post("/auth/login", json={"username": "admin@example.com", "password": "Admin@123"})
+    login_res = client.post(
+        "/auth/login", json={"username": "admin@example.com", "password": "Admin@123"}
+    )
     assert login_res.status_code == 200
     token = login_res.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
@@ -40,7 +48,10 @@ def _get_admin_headers():
 
 def _get_manager_headers():
     _reset_limiter()
-    login_res = client.post("/auth/login", json={"username": "manager@example.com", "password": "Manager@123"})
+    login_res = client.post(
+        "/auth/login",
+        json={"username": "manager@example.com", "password": "Manager@123"},
+    )
     assert login_res.status_code == 200
     token = login_res.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
@@ -48,7 +59,10 @@ def _get_manager_headers():
 
 def _get_student_headers():
     _reset_limiter()
-    login_res = client.post("/auth/login", json={"username": "student@example.com", "password": "Student@123"})
+    login_res = client.post(
+        "/auth/login",
+        json={"username": "student@example.com", "password": "Student@123"},
+    )
     assert login_res.status_code == 200
     token = login_res.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
@@ -56,19 +70,32 @@ def _get_student_headers():
 
 def _get_coordinator_headers():
     _reset_limiter()
-    login_res = client.post("/auth/login", json={"username": "coordinator@example.com", "password": "Coord@123"})
+    login_res = client.post(
+        "/auth/login",
+        json={"username": "coordinator@example.com", "password": "Coord@123"},
+    )
     assert login_res.status_code == 200
     token = login_res.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
 
 
-# =========================================================================
-# 3.1 SAFE DATABASE RESTORE TESTS
-# =========================================================================
+# 3.1 safe database restore tests
+_SQLITE_ONLY = pytest.mark.skipif(
+    db_engine.is_postgres(),
+    reason="SQLite file restore (staged file swapped in on restart); Postgres restores in place, "
+    "see test_postgres_restore_applies_immediately",
+)
+
+
+@_SQLITE_ONLY
 def test_safe_database_restore_staging_and_startup_apply():
     admin_headers = _get_admin_headers()
     # 1. Create a backup first
-    create_res = client.post("/settings/backup", json={"backup_name": "TestPhase3Backup"}, headers=admin_headers)
+    create_res = client.post(
+        "/settings/backup",
+        json={"backup_name": "TestPhase3Backup"},
+        headers=admin_headers,
+    )
     assert create_res.status_code == 200
     b_id = create_res.json()["backup_id"]
 
@@ -108,9 +135,7 @@ def test_safe_database_restore_staging_and_startup_apply():
     assert not os.path.exists(pending_db)
 
 
-# =========================================================================
-# 3.2 SQLITE LOGIN RATE LIMITER ACROSS WORKERS
-# =========================================================================
+# 3.2 sqlite login rate limiter across workers
 def test_sqlite_login_rate_limiting_across_workers():
     test_ip = "192.168.1.105"
     test_email = f"test_rate_limit_{uuid.uuid4().hex[:6]}@example.com"
@@ -142,7 +167,7 @@ def test_sqlite_login_rate_limiting_across_workers():
 def test_sqlite_rate_limit_pruning():
     db_path = os.environ.get("DATABASE_PATH", "storage/campus_pulse.db")
     old_time = time.time() - 1000  # older than 15 minutes
-    with sqlite3.connect(db_path) as conn:
+    with db_engine.connect(db_path) as conn:
         conn.execute(
             "INSERT INTO login_rate_limits (ip, email, attempted_at) VALUES ('1.1.1.1', 'old@test.com', ?)",
             (old_time,),
@@ -151,14 +176,14 @@ def test_sqlite_rate_limit_pruning():
 
     prune_login_rate_limits(db_path=db_path)
 
-    with sqlite3.connect(db_path) as conn:
-        row = conn.execute("SELECT COUNT(*) FROM login_rate_limits WHERE email = 'old@test.com'").fetchone()[0]
+    with db_engine.connect(db_path) as conn:
+        row = conn.execute(
+            "SELECT COUNT(*) FROM login_rate_limits WHERE email = 'old@test.com'"
+        ).fetchone()[0]
         assert row == 0
 
 
-# =========================================================================
-# 3.3 SINGLE-USE WEBSOCKET TICKETS
-# =========================================================================
+# 3.3 single-use websocket tickets
 def test_websocket_single_use_ticket_flow():
     admin_headers = _get_admin_headers()
     # 1. Fetch single-use ticket via POST /api/ws-ticket
@@ -186,9 +211,7 @@ def test_websocket_ticket_auth_endpoint():
     assert "ticket" in res.json()
 
 
-# =========================================================================
-# 3.4 ROLE ALIASES AND PERMISSION MATRIX
-# =========================================================================
+# 3.4 role aliases and permission matrix
 def test_role_alias_normalization():
     assert canonical_role("admin") == "administrator"
     assert canonical_role("manager") == "app_manager"
@@ -210,7 +233,11 @@ def test_coordinator_forbidden_from_changing_priority():
     coord_headers = _get_coordinator_headers()
     admin_headers = _get_admin_headers()
     comps_res = client.get("/complaints", headers=admin_headers)
-    cid = comps_res.json()[0]["complaint_id"] if (comps_res.status_code == 200 and comps_res.json()) else "CP-2026-001"
+    cid = (
+        comps_res.json()[0]["complaint_id"]
+        if (comps_res.status_code == 200 and comps_res.json())
+        else "CP-2026-001"
+    )
     patch_res = client.patch(
         f"/complaints/{cid}/priority",
         json={"priority": "High", "reason": "Attempt by coordinator"},
@@ -226,7 +253,11 @@ def test_coordinator_forbidden_from_reassigning():
     student_headers = _get_student_headers()
     admin_headers = _get_admin_headers()
     comps_res = client.get("/complaints", headers=admin_headers)
-    cid = comps_res.json()[0]["complaint_id"] if (comps_res.status_code == 200 and comps_res.json()) else "CP-2026-001"
+    cid = (
+        comps_res.json()[0]["complaint_id"]
+        if (comps_res.status_code == 200 and comps_res.json())
+        else "CP-2026-001"
+    )
     assign_res = client.post(
         f"/complaints/{cid}/assign",
         json={"coordinator_id": "USR_COORDINATOR"},
@@ -235,9 +266,7 @@ def test_coordinator_forbidden_from_reassigning():
     assert assign_res.status_code == 403
 
 
-# =========================================================================
-# 3.5 & 3.6 HEALTH AND ERRORS
-# =========================================================================
+# 3.5 and 3.6 health and errors
 def test_health_endpoint_details():
     res = client.get("/api/health")
     assert res.status_code == 200
@@ -247,11 +276,14 @@ def test_health_endpoint_details():
     assert "scheduler_last_run" in data
 
 
+@_SQLITE_ONLY
 def test_cli_restore_script():
     from scripts.restore_db import restore_db_cli
 
     admin_headers = _get_admin_headers()
-    create_res = client.post("/settings/backup", json={"backup_name": "TestCliBackup"}, headers=admin_headers)
+    create_res = client.post(
+        "/settings/backup", json={"backup_name": "TestCliBackup"}, headers=admin_headers
+    )
     assert create_res.status_code == 200
     b_id = create_res.json()["backup_id"]
 
@@ -273,10 +305,57 @@ def test_cli_restore_script():
 
 
 def test_non_blocking_email():
-    from utils.email import send_notification_email, send_otp_email, send_password_changed_email, send_activation_email
+    from utils.email import (
+        send_notification_email,
+        send_otp_email,
+        send_password_changed_email,
+        send_activation_email,
+    )
 
     # None of these should raise an exception even without SMTP configured
-    assert send_notification_email("test@example.com", "Test Subject", "Test Message") in (True, False)
+    assert send_notification_email(
+        "test@example.com", "Test Subject", "Test Message"
+    ) in (True, False)
     assert send_otp_email("test@example.com", "123456") in (True, False)
     assert send_password_changed_email("test@example.com", "Student") in (True, False)
-    assert send_activation_email("test@example.com", "/activate?token=abc", "Student") in (True, False)
+    assert send_activation_email(
+        "test@example.com", "/activate?token=abc", "Student"
+    ) in (True, False)
+
+
+@pytest.mark.skipif(not db_engine.is_postgres(), reason="Postgres-only restore path")
+def test_postgres_restore_applies_immediately():
+    """Postgres: restore reloads every table from the SQLite backup file in one transaction."""
+    admin_headers = _get_admin_headers()
+    create_res = client.post(
+        "/settings/backup", json={"backup_name": "TestPgRestore"}, headers=admin_headers
+    )
+    assert create_res.status_code == 200
+    b_id = create_res.json()["backup_id"]
+
+    # Change data after the backup was taken.
+    db_path = os.environ.get("DATABASE_PATH", "storage/campus_pulse.db")
+    with db_engine.connect(db_path) as conn:
+        conn.execute(
+            "INSERT INTO system_settings (setting_id, setting_key, setting_value, created_at, updated_at) "
+            "VALUES ('SET_PG_PROBE', 'pg_restore_probe', 'after-backup', '2026-01-01 00:00:00', '2026-01-01 00:00:00')"
+        )
+
+    rst_res = client.post(f"/backups/{b_id}/restore", headers=admin_headers)
+    assert rst_res.status_code == 202
+    data = rst_res.json()
+    assert data["status"] == "Completed"
+
+    with db_engine.connect(db_path) as conn:
+        probe = conn.execute(
+            "SELECT 1 FROM system_settings WHERE setting_key = 'pg_restore_probe'"
+        ).fetchone()
+        assert probe is None  # data went back to the backup's state
+        listed = conn.execute(
+            "SELECT 1 FROM backups WHERE backup_id = ?", (b_id,)
+        ).fetchone()
+        assert listed is not None  # the backup is still listed after restoring it
+        history = conn.execute(
+            "SELECT status FROM restore_history WHERE backup_id = ?", (b_id,)
+        ).fetchone()
+        assert history["status"] == "Completed"

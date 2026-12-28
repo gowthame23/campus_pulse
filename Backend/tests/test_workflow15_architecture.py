@@ -11,6 +11,7 @@ from services.domain.sla_service import SLAService
 from services.domain.matching_service import MatchingService
 from services.domain.file_storage_service import FileStorageService
 
+
 def test_workflow_15_domain_services():
     # 1. SLA Service
     sla = SLAService()
@@ -29,7 +30,9 @@ def test_workflow_15_domain_services():
 
     # 3. Duplicate Detection Service
     dupe_service = DuplicateDetectionService()
-    dupes = dupe_service.find_potential_duplicates("Water leakage in room", "LOC_1", "DEP_1")
+    dupes = dupe_service.find_potential_duplicates(
+        "Water leakage in room", "LOC_1", "DEP_1"
+    )
     assert isinstance(dupes, list)
 
     # 4. Matching Service
