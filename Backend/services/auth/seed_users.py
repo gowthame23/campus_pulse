@@ -29,7 +29,50 @@ from services.auth.constants import DEMO_ACCOUNTS, is_demo_mode
 logger = get_logger(__name__)
 
 
+def _is_other_college_db(db_path):
+    """True for a college added later (storage/institutes/INST_XYZ.db).
+    Those colleges get their own admin at onboarding and nothing else."""
+    from pathlib import Path
+
+    p = Path(str(db_path))
+    stem = p.stem.upper()
+    return (
+        p.parent.name == "institutes"
+        and stem.startswith("INST_")
+        and stem != "INST_ABC"
+    )
+
+
+def _lock_copied_demo_users(data):
+    """Older versions copied the public demo logins into every new college.
+    Any copy still on its public password gets a random one instead."""
+    changed = False
+    demo_by_id = {d["user_id"]: d for d in DEMO_ACCOUNTS}
+    demo_by_id["USR_SUPER_ADMIN"] = {"password": _OLD_PUBLIC_SUPER_ADMIN_PASSWORD}
+    for u in data.get("users") or []:
+        demo = demo_by_id.get(u.get("user_id"))
+        if demo and verify_password(demo["password"], u.get("password") or ""):
+            u["password"] = hash_password(generate_temp_password())
+            changed = True
+    return changed
+
+
 def seed_default_users(auth_service, data, changed=False):
+    if _is_other_college_db(getattr(auth_service, "db_path", "")):
+        if "users" not in data or data["users"] is None:
+            data["users"] = []
+        if _lock_copied_demo_users(data):
+            auth_service.repository.save(data)
+            for u_dict in data["users"]:
+                try:
+                    auth_service.save_user(auth_service._user_from_dict(u_dict))
+                except Exception:
+                    pass
+            return True
+        if changed:
+            auth_service.repository.save(data)
+        return changed
+
     seed_users_spec = [
         {
             "id": "USR_SUPER_ADMIN",
@@ -354,6 +397,16 @@ def seed_default_users(auth_service, data, changed=False):
 
                 changed = True
 
+    if _lock_super_admin(user_by_id.get("USR_SUPER_ADMIN"), allow_demo_passwords):
+        changed = True
+        # Anyone still signed in with the old password is signed out.
+        try:
+            from api.security import invalidate_user_sessions
+
+            invalidate_user_sessions("USR_SUPER_ADMIN")
+        except Exception:
+            logger.warning("Could not sign out old super admin sessions.")
+
     data["users"] = existing_users
 
     if changed:
@@ -368,3 +421,41 @@ def seed_default_users(auth_service, data, changed=False):
         except Exception:
             pass
     return changed
+
+
+# The old public demo password. A super admin still using it (e.g. on a demo
+# database made before the super admin left the demo list) is locked.
+_OLD_PUBLIC_SUPER_ADMIN_PASSWORD = "Superadmin@123"
+
+
+def _lock_super_admin(user, allow_demo_passwords):
+    """Keep the super admin's password private.
+
+    If SUPER_ADMIN_PASSWORD (or SEED_USR_SUPER_ADMIN_PASSWORD) is set, the
+    stored password follows it. Otherwise a password that is still the old
+    public one is replaced by a random one, unless local demo passwords are
+    allowed. Returns True when the stored user changed.
+    """
+    if not user:
+        return False
+    private = os.environ.get("SUPER_ADMIN_PASSWORD") or os.environ.get(
+        "SEED_USR_SUPER_ADMIN_PASSWORD"
+    )
+    stored = user.get("password") or ""
+    if private:
+        if verify_password(private, stored):
+            return False
+        user["password"] = hash_password(private)
+        user["first_login"] = False
+        user["status"] = "Active"
+        return True
+    if allow_demo_passwords:
+        return False
+    if verify_password(_OLD_PUBLIC_SUPER_ADMIN_PASSWORD, stored):
+        user["password"] = hash_password(generate_temp_password())
+        logger.warning(
+            "Super admin still had the old public password, so it was locked. "
+            "Set SUPER_ADMIN_PASSWORD to sign in as super admin."
+        )
+        return True
+    return False

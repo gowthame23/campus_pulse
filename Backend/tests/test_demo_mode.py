@@ -21,14 +21,42 @@ def test_demo_accounts_endpoint_hidden_without_demo_mode(monkeypatch):
     assert res.json() == {"enabled": False, "accounts": []}
 
 
-def test_demo_accounts_endpoint_lists_ten_accounts(monkeypatch):
+def test_demo_accounts_endpoint_lists_nine_accounts(monkeypatch):
     monkeypatch.setenv("DEMO_MODE", "true")
     res = client.get("/auth/demo-accounts")
     assert res.status_code == 200
     body = res.json()
     assert body["enabled"] is True
-    assert len(body["accounts"]) == 10
+    assert len(body["accounts"]) == 9
     assert all(a["email"].endswith("@campuspulse.edu") for a in body["accounts"])
+    # The super admin is never handed out on the public demo.
+    assert not any("superadmin" in a["email"] for a in body["accounts"])
+
+
+def test_demo_super_admin_old_public_password_is_locked(monkeypatch, tmp_path):
+    monkeypatch.setenv("DEMO_MODE", "true")
+    monkeypatch.setenv("ALLOW_DEMO_SEED_PASSWORDS", "true")
+    monkeypatch.delenv("SUPER_ADMIN_PASSWORD", raising=False)
+    monkeypatch.delenv("SEED_USR_SUPER_ADMIN_PASSWORD", raising=False)
+    db = str(tmp_path / "demo.db")
+    # An older demo database where the super admin has the public password.
+    old = AuthService(db_path=db)
+    assert verify_password("Superadmin@123", old.get_user("USR_SUPER_ADMIN").password)
+
+    monkeypatch.setenv("ALLOW_DEMO_SEED_PASSWORDS", "false")
+    svc = AuthService(db_path=db)
+    assert not verify_password("Superadmin@123", svc.get_user("USR_SUPER_ADMIN").password)
+    # The other demo logins still work.
+    assert verify_password("Student@123", svc.get_user("USR_STUDENT").password)
+
+
+def test_super_admin_uses_private_password(monkeypatch, tmp_path):
+    monkeypatch.setenv("DEMO_MODE", "true")
+    monkeypatch.setenv("SUPER_ADMIN_PASSWORD", "Private#Owner-2026")
+    svc = AuthService(db_path=str(tmp_path / "demo.db"))
+    stored = svc.get_user("USR_SUPER_ADMIN").password
+    assert verify_password("Private#Owner-2026", stored)
+    assert not verify_password("Superadmin@123", stored)
 
 
 def test_demo_mode_seeds_all_demo_accounts_in_production(monkeypatch, tmp_path):

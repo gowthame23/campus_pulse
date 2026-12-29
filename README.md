@@ -20,7 +20,8 @@ Demo logins:
 | Warden | warden1@campuspulse.edu | Warden@123 |
 | Manager | manager1@campuspulse.edu | Manager@123 |
 | Admin | admin@campuspulse.edu | Admin@123 |
-| Super admin | superadmin@campuspulse.edu | Superadmin@123 |
+
+The super admin screens exist (they manage colleges), but the super admin login is not public. Its password is set privately with `SUPER_ADMIN_PASSWORD`.
 
 | Student | Coordinator |
 | :---: | :---: |
@@ -93,7 +94,7 @@ pip install -r requirements-dev.txt
 pytest tests -q
 ```
 
-Last run: 376 passed on SQLite, 375 passed on PostgreSQL 16. The frontend has 32 tests (`npm test`). A browser test opened all 78 pages for all six roles with no errors.
+Last run: 388 passed on SQLite, 387 passed on PostgreSQL 16. The frontend has 32 tests (`npm test`). A browser test opened all 78 pages for all six roles with no errors.
 
 The Postgres test run deletes every table first, so it only runs against a database on your own machine.
 

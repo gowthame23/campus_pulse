@@ -80,6 +80,14 @@ class AdminContactResponse(BaseModel):
     message: Optional[str] = None
 
 
+def _ensure_can_view(announcement_id, current_user, ann_service):
+    """404 unless this user may see the announcement (same rule as the list)."""
+    if not ann_service.get_announcement(announcement_id, user=current_user):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Announcement not found."
+        )
+
+
 def _ensure_can_manage(announcement_id, current_user, ann_service):
     ann = ann_service.get_announcement(announcement_id)
     if not ann:
@@ -378,6 +386,7 @@ def get_attachments(
     current_user=Depends(get_current_user),
     ann_service=Depends(get_announcement_service),
 ):
+    _ensure_can_view(announcement_id, current_user, ann_service)
     return ann_service.get_attachments(announcement_id)
 
 
@@ -406,6 +415,7 @@ def mark_read(
     current_user=Depends(get_current_user),
     ann_service=Depends(get_announcement_service),
 ):
+    _ensure_can_view(announcement_id, current_user, ann_service)
     client_ip = request.client.host if request.client else "unknown"
     return ann_service.mark_read(
         announcement_id,
@@ -435,6 +445,7 @@ def acknowledge_announcement(
     current_user=Depends(get_current_user),
     ann_service=Depends(get_announcement_service),
 ):
+    _ensure_can_view(announcement_id, current_user, ann_service)
     remarks = payload.remarks if payload else ""
     return ann_service.acknowledge(
         announcement_id, user_id=current_user.user_id, remarks=remarks

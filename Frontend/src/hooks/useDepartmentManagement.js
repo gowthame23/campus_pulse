@@ -6,7 +6,6 @@ import { departmentService } from "../services/departmentService.js";
 import { userService } from "../services/userService.js";
 import { locationService } from "../services/locationService.js";
 import { useAuth } from "../context/AuthContext.jsx";
-import { ROLES } from "../utils/constants.js";
 import { getApiError } from "../api/axios.js";
 
 export function useDepartmentManagement() {
@@ -249,7 +248,6 @@ export function useDepartmentManagement() {
     register,
     handleSubmit,
     reset,
-    watch,
     formState: { errors, isSubmitting },
   } = useForm();
 
@@ -681,7 +679,7 @@ export function useDepartmentManagement() {
         newLocId === "ALL" ? undefined : newLocId,
       );
       if (res?.data?.priorities) {
-        setCategoryPriorities((prev) => ({
+        setCategoryPriorities(() => ({
           ...(categoryModalDept.category_priorities || {}),
           ...res.data.priorities,
         }));
@@ -763,6 +761,7 @@ export function useDepartmentManagement() {
 
   return {
     navigate,
+    assignCoordinator,
     isAdmin,
     isAppManager,
     data,

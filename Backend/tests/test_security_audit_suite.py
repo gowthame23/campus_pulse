@@ -507,11 +507,19 @@ def test_security_platform_institution_onboarding():
     data = res.json()
     assert data["institution_id"] == "INST_TIT"
 
-    # Verify administrator was created and can authenticate
+    # The new admin lives only in the new college: logging in without choosing
+    # that college must fail, and choosing it must work.
+    _reset_limiter()
+    wrong_college = client.post(
+        "/auth/login",
+        json={"username": "admin_tit@tit.edu", "password": "TitAdminPassword123!"},
+    )
+    assert wrong_college.status_code == 401
     _reset_limiter()
     admin_login = client.post(
         "/auth/login",
         json={"username": "admin_tit@tit.edu", "password": "TitAdminPassword123!"},
+        headers={"X-Institute-ID": "INST_TIT"},
     )
     assert admin_login.status_code == 200
     assert admin_login.json()["user"]["role"] == "administrator"

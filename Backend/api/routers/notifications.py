@@ -10,7 +10,7 @@ from fastapi import (
     status,
 )
 
-from api.dependencies import get_notification_service
+from api.dependencies import get_notification_service, services_for_institution
 from api.schemas import (
     NotificationCreateRequest,
     NotificationPreferencesRequest,
@@ -207,7 +207,6 @@ def clear_notifications(
 async def websocket_endpoint(
     websocket: WebSocket,
     target_id: str,
-    notification_service=Depends(get_notification_service),
 ):
     """WebSocket endpoint for real-time notification updates per user or role.
     This endpoint requires a single-use ticket (?ticket=WST-...) or fallback token (?token=...)
@@ -227,7 +226,11 @@ async def websocket_endpoint(
         await websocket.close(code=4001 if ticket else 1008)
         return
 
-    await manager.connect(websocket, target_id)
+    # Everything below stays inside the user's own college: the connection
+    # is filed under it, and offline messages come from its database.
+    college = user.institution_id
+    notification_service = services_for_institution(college)["notification"]
+    await manager.connect(websocket, target_id, college)
 
     # Deliver pending notifications that arrived while user was offline
     try:
@@ -245,4 +248,4 @@ async def websocket_endpoint(
             if data == "ping":
                 await websocket.send_text("pong")
     except WebSocketDisconnect:
-        manager.disconnect(websocket, target_id)
+        manager.disconnect(websocket, target_id, college)

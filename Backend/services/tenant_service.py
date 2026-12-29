@@ -437,7 +437,8 @@ class TenantService:
                 INSERT INTO users (
                     user_id, name, email, password, role, first_login, status, active, created_at
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(user_id) DO UPDATE SET email = excluded.email, password = excluded.password
+                ON CONFLICT(user_id) DO UPDATE SET email = excluded.email, password = excluded.password,
+                    first_login = excluded.first_login
                 """,
                 (
                     admin_uid,
@@ -445,7 +446,7 @@ class TenantService:
                     clean_email,
                     hash_password(admin_password),
                     "administrator",
-                    0,
+                    1,  # the super admin chose this password: change it on first login
                     "Active",
                     1,
                     now,

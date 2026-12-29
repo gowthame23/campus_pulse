@@ -25,7 +25,8 @@ class QuestionCreateRequest(BaseModel):
     question: str
     question_type: str = "Rating"
     required: bool = True
-    display_order: int = 0
+    # Bounded: a huge number overflowed the database integer and crashed.
+    display_order: int = Field(0, ge=0, le=10000)
 
 
 class AnswerItem(BaseModel):

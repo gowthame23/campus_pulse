@@ -1,11 +1,22 @@
 import asyncio
-from typing import Dict, Set
+from contextvars import ContextVar
+from typing import Dict, Optional, Set
 
 from fastapi import WebSocket
 
 from utils.logger import get_logger
 
 logger = get_logger(__name__)
+
+# The college the current request works in. The session middleware in
+# api/main.py sets it for every HTTP request, so a push made while handling a
+# request only reaches people of that same college.
+current_college: ContextVar[str] = ContextVar("current_college", default="INST_ABC")
+
+
+def _key(target_id: str, college: Optional[str] = None) -> str:
+    college = (college or current_college.get() or "INST_ABC").upper()
+    return f"{college}:{(target_id or '').lower()}"
 
 
 class ConnectionManager:
@@ -25,28 +36,34 @@ class ConnectionManager:
         nothing to schedule the broadcast onto and the push is dropped."""
         self._loop = loop
 
-    def is_online(self, target_id: str) -> bool:
-        key = (target_id or "").lower()
+    def is_online(self, target_id: str, college: Optional[str] = None) -> bool:
+        key = _key(target_id, college)
         return key in self.active_connections and len(self.active_connections[key]) > 0
 
-    async def connect(self, websocket: WebSocket, target_id: str):
+    async def connect(
+        self, websocket: WebSocket, target_id: str, college: Optional[str] = None
+    ):
         await websocket.accept()
-        key = target_id.lower()
+        key = _key(target_id, college)
         if key not in self.active_connections:
             self.active_connections[key] = set()
         self.active_connections[key].add(websocket)
         logger.info(f"WebSocket connected: {key}")
 
-    def disconnect(self, websocket: WebSocket, target_id: str):
-        key = target_id.lower()
+    def disconnect(
+        self, websocket: WebSocket, target_id: str, college: Optional[str] = None
+    ):
+        key = _key(target_id, college)
         if key in self.active_connections:
             self.active_connections[key].discard(websocket)
             if not self.active_connections[key]:
                 del self.active_connections[key]
         logger.info(f"WebSocket disconnected: {key}")
 
-    async def broadcast_to_target(self, target_id: str, message: dict):
-        key = target_id.lower()
+    async def broadcast_to_target(
+        self, target_id: str, message: dict, college: Optional[str] = None
+    ):
+        key = _key(target_id, college)
         if key in self.active_connections:
             to_remove = set()
             for connection in self.active_connections[key]:
@@ -58,8 +75,10 @@ class ConnectionManager:
             for dead in to_remove:
                 self.active_connections[key].discard(dead)
 
-    def push_sync(self, target_id: str, message: dict):
+    def push_sync(self, target_id: str, message: dict, college: Optional[str] = None):
         """Thread-safe synchronous push to a specific target_id (user_id or role)."""
+        # Read the college here, in the caller's context, before handing off.
+        college = (college or current_college.get()).upper()
         loop = self._loop
         if loop is None or loop.is_closed():
             try:
@@ -79,18 +98,22 @@ class ConnectionManager:
         try:
             if loop.is_running():
                 asyncio.run_coroutine_threadsafe(
-                    self.broadcast_to_target(target_id, message), loop
+                    self.broadcast_to_target(target_id, message, college), loop
                 )
             else:
-                loop.run_until_complete(self.broadcast_to_target(target_id, message))
+                loop.run_until_complete(
+                    self.broadcast_to_target(target_id, message, college)
+                )
         except Exception as err:
             logger.warning(f"WS push to '{target_id}' failed: {err}")
 
-    async def broadcast_all(self, message: dict):
-        """Broadcasts a message to all currently connected WebSocket clients across all roles."""
+    async def broadcast_all(self, message: dict, college: Optional[str] = None):
+        """Sends a message to every connected client of one college."""
+        prefix = _key("", college)
         all_conns = set()
-        for conns in self.active_connections.values():
-            all_conns.update(conns)
+        for key, conns in self.active_connections.items():
+            if key.startswith(prefix):
+                all_conns.update(conns)
         to_remove = set()
         for connection in all_conns:
             try:
@@ -102,8 +125,9 @@ class ConnectionManager:
             for conns in self.active_connections.values():
                 conns.discard(dead)
 
-    def broadcast_sync(self, message: dict):
-        """Thread-safe synchronous push to all connected WebSocket clients."""
+    def broadcast_sync(self, message: dict, college: Optional[str] = None):
+        """Thread-safe synchronous push to all connected clients of one college."""
+        college = (college or current_college.get()).upper()
         loop = self._loop
         if loop is None or loop.is_closed():
             try:
@@ -119,9 +143,11 @@ class ConnectionManager:
 
         try:
             if loop.is_running():
-                asyncio.run_coroutine_threadsafe(self.broadcast_all(message), loop)
+                asyncio.run_coroutine_threadsafe(
+                    self.broadcast_all(message, college), loop
+                )
             else:
-                loop.run_until_complete(self.broadcast_all(message))
+                loop.run_until_complete(self.broadcast_all(message, college))
         except Exception as err:
             logger.warning(f"WS broadcast_sync failed: {err}")
 

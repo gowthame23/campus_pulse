@@ -192,7 +192,10 @@ def me(current_user=Depends(get_current_user)):
 def create_websocket_ticket(current_user=Depends(get_current_user)):
     from api.security import create_ws_ticket
 
-    ticket = create_ws_ticket(current_user.user_id)
+    ticket = create_ws_ticket(
+        current_user.user_id,
+        institution_id=getattr(current_user, "institution_id", None),
+    )
     return {"ticket": ticket, "expires_in": 60}
 
 

@@ -13,6 +13,7 @@ from api.dependencies import (
     get_auth_service,
     get_chat_service,
     get_notification_service,
+    services_for_institution,
 )
 from api.security import get_current_user, get_ws_user
 from utils.websocket_manager import manager
@@ -394,8 +395,9 @@ async def chat_ws(websocket: WebSocket, conversation_id: str, user_id: str):
         await websocket.close(code=4001 if ticket else 1008)
         return
 
-    # ensure user is participant of the conversation
-    chat_service = get_chat_service()
+    # ensure user is participant of the conversation (in the user's own college)
+    college = user.institution_id
+    chat_service = services_for_institution(college)["chat"]
     if not chat_service.is_participant(conversation_id, user_id):
         await websocket.close(code=1008)
         return
@@ -408,11 +410,11 @@ async def chat_ws(websocket: WebSocket, conversation_id: str, user_id: str):
             await websocket.close(code=1008)
             return
 
-    await manager.connect(websocket, user_id)
+    await manager.connect(websocket, user_id, college)
     try:
         while True:
             data = await websocket.receive_text()
             if data == "ping":
                 await websocket.send_text("pong")
     except WebSocketDisconnect:
-        manager.disconnect(websocket, user_id)
+        manager.disconnect(websocket, user_id, college)

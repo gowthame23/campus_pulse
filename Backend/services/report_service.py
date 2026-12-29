@@ -159,7 +159,7 @@ class ReportService:
                     tid,
                     template_name.strip(),
                     report_type,
-                    description.strip(),
+                    (description or "").strip(),
                     now,
                     now,
                 ),
@@ -706,8 +706,9 @@ class ReportService:
         query = "SELECT * FROM lost_found_items WHERE (is_deleted = 0 OR is_deleted IS NULL)"
         params = []
         if location_id:
-            query += " AND (location_id = ? OR building_id = ?)"
-            params.extend([location_id, location_id])
+            # lost_found_items has no location_id column; the place is building_id.
+            query += " AND building_id = ?"
+            params.append(location_id)
         if from_date:
             query += " AND created_at >= ?"
             params.append(from_date)

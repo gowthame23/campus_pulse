@@ -217,7 +217,10 @@ def create_location_from_spot(
     audit_service=Depends(get_audit_service),
 ):
     """One-tap creates a child location inheriting parent's warden and coordinator mappings."""
-    parent = location_service.get_location(payload.location_id)
+    try:
+        parent = location_service.get_location(payload.location_id)
+    except ValueError:
+        parent = None
     if not parent:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Parent location not found."

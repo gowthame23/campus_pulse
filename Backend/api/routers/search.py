@@ -1,6 +1,6 @@
 from typing import Any, Dict, Optional
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel
 
 from api.dependencies import get_global_search_service
@@ -111,6 +111,9 @@ def delete_saved_search(
     current_user=Depends(get_current_user),
     search_service=Depends(get_global_search_service),
 ):
-    return search_service.delete_saved_search(
+    result = search_service.delete_saved_search(
         saved_search_id=saved_search_id, user_id=current_user.user_id
     )
+    if result is None:
+        raise HTTPException(status_code=404, detail="Saved search not found.")
+    return result

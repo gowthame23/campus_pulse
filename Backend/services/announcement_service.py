@@ -134,18 +134,9 @@ class AnnouncementService:
 
         # Role & Targeting Scoping
         if user:
-            role = (user.role or "").lower()
-            if role == "student":
-                query += """ AND a.status = 'Published' AND (
-                    a.visibility = 'Public' OR
-                    a.announcement_id IN (
-                        SELECT announcement_id FROM announcement_targets
-                        WHERE target_value IN ('All', 'Student', ?, ?, ?)
-                    )
-                )"""
-                dept = getattr(user, "department_id", "") or ""
-                loc = getattr(user, "location_id", "") or ""
-                params.extend([user.user_id, dept, loc])
+            clause, extra = self._student_scope(user)
+            query += clause
+            params.extend(extra)
 
         if category:
             query += " AND LOWER(a.category) = LOWER(?)"
@@ -180,12 +171,37 @@ class AnnouncementService:
                 announcements.append(ann)
             return announcements
 
+    @staticmethod
+    def _student_scope(user):
+        """SQL that limits a student to published announcements meant for them.
+        Staff see everything. Used by the list and by every single-item read,
+        so opening an announcement by id can't show more than the list does."""
+        role = (getattr(user, "role", "") or "").lower()
+        if role != "student":
+            return "", []
+        clause = """ AND a.status = 'Published' AND (
+                    a.visibility = 'Public' OR
+                    a.announcement_id IN (
+                        SELECT announcement_id FROM announcement_targets
+                        WHERE target_value IN ('All', 'Student', ?, ?, ?)
+                    )
+                )"""
+        dept = getattr(user, "department_id", "") or ""
+        loc = getattr(user, "location_id", "") or ""
+        return clause, [user.user_id, dept, loc]
+
     def get_announcement(self, announcement_id, user=None):
+        query = (
+            "SELECT a.* FROM announcements a WHERE a.announcement_id = ? "
+            "AND (a.is_deleted = 0 OR a.is_deleted IS NULL)"
+        )
+        params = [announcement_id]
+        if user:
+            clause, extra = self._student_scope(user)
+            query += clause
+            params.extend(extra)
         with self._connect() as conn:
-            row = conn.execute(
-                "SELECT * FROM announcements WHERE announcement_id = ? AND (is_deleted = 0 OR is_deleted IS NULL)",
-                (announcement_id,),
-            ).fetchone()
+            row = conn.execute(query, params).fetchone()
             if not row:
                 return None
             ann = self._row_to_dict(row)

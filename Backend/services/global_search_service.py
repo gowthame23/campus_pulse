@@ -429,8 +429,11 @@ class GlobalSearchService:
 
     def delete_saved_search(self, saved_search_id, user_id):
         with self._connect() as conn:
-            conn.execute(
+            cursor = conn.execute(
                 "DELETE FROM saved_searches WHERE saved_search_id = ? AND user_id = ?",
                 (saved_search_id, user_id),
             )
+            if cursor.rowcount == 0:
+                # Not there, or someone else's: say so instead of "deleted".
+                return None
         return {"message": "Saved search deleted."}

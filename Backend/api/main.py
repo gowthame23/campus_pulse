@@ -159,6 +159,51 @@ app.middleware("http")(rate_limit_middleware)
 
 
 @app.middleware("http")
+async def bind_college_to_session(request: Request, call_next):
+    """A logged-in request always works in the college its session was opened
+    in. This runs before any route code, so every database lookup for the
+    request (including the user lookup in get_current_user) uses that college.
+    A header naming a different college is refused instead of being followed.
+    Logging in starts a new session, so the login route is left alone: an old
+    cookie in the browser must not decide which college the new login is for.
+    """
+    from fastapi.concurrency import run_in_threadpool
+    from fastapi.responses import JSONResponse
+    from api.dependencies import normalize_institution_id
+    from api.security import session_institution
+
+    auth = request.headers.get("authorization") or ""
+    token = auth[7:].strip() if auth.lower().startswith("bearer ") else None
+    token = token or request.cookies.get("session_token")
+    if token and request.url.path.rstrip("/") != "/auth/login":
+        session_inst = await run_in_threadpool(session_institution, token)
+        if session_inst:
+            asked = normalize_institution_id(
+                request.headers.get("X-Institute-ID")
+                or request.headers.get("X-Tenant-ID")
+            )
+            if asked and asked != session_inst:
+                return JSONResponse(
+                    status_code=400,
+                    content={
+                        "detail": "This session belongs to a different institution."
+                    },
+                )
+            request.state.institution_id = session_inst
+    # Live updates sent while handling this request go only to this college.
+    from utils.websocket_manager import current_college
+
+    current_college.set(
+        getattr(request.state, "institution_id", None)
+        or normalize_institution_id(
+            request.headers.get("X-Institute-ID") or request.headers.get("X-Tenant-ID")
+        )
+        or "INST_ABC"
+    )
+    return await call_next(request)
+
+
+@app.middleware("http")
 async def log_request_middleware(request: Request, call_next):
     start_time = time.time()
 

@@ -2,7 +2,7 @@ from typing import Optional
 from pydantic import BaseModel, Field, EmailStr
 from fastapi import APIRouter, Depends, HTTPException, status
 from services.tenant_service import get_tenant_service
-from api.dependencies import get_platform_service, get_auth_service
+from api.dependencies import get_platform_service
 from api.security import require_roles, require_super_admin
 from services.platform_service import PlatformService
 from models.user import User
@@ -32,11 +32,12 @@ class InstitutionOnboardRequest(BaseModel):
 
 
 class SupportTicketCreate(BaseModel):
-    module: Optional[str] = "General"
+    # No null here: the database needs a module and a priority.
+    module: str = Field("General", min_length=1, max_length=60)
     title: str = Field(..., min_length=3)
     description: str = Field(..., min_length=5)
     error_reference: Optional[str] = None
-    priority: Optional[str] = "Medium"
+    priority: str = Field("Medium", min_length=1, max_length=20)
 
 
 class SupportTicketUpdate(BaseModel):
@@ -77,7 +78,6 @@ def onboard_institution(
     payload: InstitutionOnboardRequest,
     current_user: User = Depends(require_super_admin()),
     platform_service: PlatformService = Depends(get_platform_service),
-    auth_service=Depends(get_auth_service),
 ):
     try:
         tenant_svc = get_tenant_service()
@@ -93,9 +93,10 @@ def onboard_institution(
         )
         # Also ensure platform service has metadata mirror
         try:
-            platform_service.onboard_institution(
-                payload.dict(), auth_service=auth_service
-            )
+            # Metadata only. The new college's admin already lives in the
+            # college's own database (created above); passing auth_service here
+            # would also copy that admin into the platform's default college.
+            platform_service.onboard_institution(payload.dict())
         except Exception:
             pass
         return tenant_inst

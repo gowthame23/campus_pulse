@@ -13,17 +13,13 @@ _DUMMY_PASSWORD_HASH = hash_password("timing-equalization-only")
 logger = get_logger(__name__)
 
 
-# Public demo accounts. With DEMO_MODE=true these ten users are recreated on
+# Public demo accounts. With DEMO_MODE=true these nine users are recreated on
 # every start with exactly these emails and passwords (overriding any
 # *_EMAIL / *_PASSWORD env vars), and GET /auth/demo-accounts lists them so the
 # login page can show them. Never enable DEMO_MODE on a deployment with real data.
+# The super admin is left out on purpose: it can switch whole colleges off, so its
+# password stays private (SUPER_ADMIN_PASSWORD) even on the public demo.
 DEMO_ACCOUNTS = [
-    {
-        "user_id": "USR_SUPER_ADMIN",
-        "label": "Super Admin",
-        "email": "superadmin@campuspulse.edu",
-        "password": "Superadmin@123",
-    },
     {
         "user_id": "USR_ADMIN",
         "label": "Admin",

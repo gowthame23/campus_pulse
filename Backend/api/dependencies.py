@@ -1,6 +1,7 @@
 from storage import db_engine
 from fastapi import Request
 import os
+from typing import Optional
 
 from services.analytics_service import AnalyticsService
 from services.announcement_service import AnnouncementService
@@ -66,27 +67,60 @@ def get_db_path() -> str:
     return str(p)
 
 
-def _resolve_db_path(request: Request = None) -> str:
-    """Resolves the isolated database path for the requesting tenant.
-    If authenticated, uses the verified user's institution_id.
-    Falls back to system default database if no specific tenant is resolved.
+DEFAULT_INSTITUTION_ID = "INST_ABC"
+
+
+def normalize_institution_id(raw) -> Optional[str]:
+    """'oth', ' INST_OTH ' -> 'INST_OTH'; empty -> None."""
+    if raw is None or not str(raw).strip():
+        return None
+    clean = str(raw).strip().upper()
+    if not clean.startswith("INST_"):
+        clean = f"INST_{clean}"
+    return clean
+
+
+def _resolve_institution(request: Request = None):
+    """Which college (and database) this request works in.
+
+    A logged-in request uses the college saved on its session at login; the
+    session middleware in api/main.py puts it on request.state before any
+    route code runs. The X-Institute-ID header only picks the college for
+    requests without a session, such as the login itself.
     """
+    inst_id = None
     if request:
         inst_id = getattr(request.state, "institution_id", None)
-        if not inst_id and hasattr(request.state, "user"):
-            inst_id = getattr(request.state.user, "institution_id", None)
         if not inst_id:
             inst_id = request.headers.get("X-Institute-ID") or request.headers.get(
                 "X-Tenant-ID"
             )
-        if inst_id and str(inst_id).strip().upper() != "INST_ABC":
-            clean_id = str(inst_id).strip().upper()
-            from services.tenant_service import get_tenant_service
+    return institution_and_db(inst_id)
 
-            tenant_db = get_tenant_service().get_tenant_db_path(clean_id)
-            if db_engine.database_exists(tenant_db):
-                return tenant_db
-    return get_db_path()
+
+def institution_and_db(raw_institution_id):
+    """(college id, database path) for a college id; unknown -> the default."""
+    clean_id = normalize_institution_id(raw_institution_id)
+    if clean_id and clean_id != DEFAULT_INSTITUTION_ID:
+        from services.tenant_service import get_tenant_service
+
+        tenant_db = get_tenant_service().get_tenant_db_path(clean_id)
+        if db_engine.database_exists(tenant_db):
+            return clean_id, tenant_db
+    return DEFAULT_INSTITUTION_ID, get_db_path()
+
+
+def services_for_institution(raw_institution_id):
+    """All services of one college, for code that has no request (WebSockets)."""
+    return _get_services_for_db(institution_and_db(raw_institution_id)[1])
+
+
+def resolve_institution_id(request: Request = None) -> str:
+    return _resolve_institution(request)[0]
+
+
+def _resolve_db_path(request: Request = None) -> str:
+    return _resolve_institution(request)[1]
 
 
 _service_cache = {}
