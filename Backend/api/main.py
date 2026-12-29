@@ -84,7 +84,7 @@ if not cors_origins:
     cors_origins = [
         "http://127.0.0.1:5173",
         "http://localhost:5173",
-        "https://campuspulse-frontend-wlws.onrender.com",
+        "https://campuspulse-gowtham.vercel.app",
     ]
 
 app.add_middleware(

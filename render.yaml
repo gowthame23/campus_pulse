@@ -22,11 +22,17 @@ services:
       # falls back to SQLite files, which Render's free disk wipes on redeploy.
       - key: DATABASE_URL
         sync: false
-      # The frontend's address, e.g. https://campuspulse-frontend-xxxx.onrender.com
+      # The frontend's address, e.g. https://campuspulse-gowtham.vercel.app
       # (set both after the frontend is created, then redeploy).
       - key: CORS_ORIGINS
         sync: false
       - key: FRONTEND_URL
+        sync: false
+      # "true" for the public demo (creates the shared demo logins)
+      - key: DEMO_MODE
+        sync: false
+      # Private super admin password (never a public demo login)
+      - key: SUPER_ADMIN_PASSWORD
         sync: false
       - key: BREVO_API_KEY
         sync: false
@@ -45,6 +51,7 @@ services:
 
   # -------------------------------------------------------------
   # 2. Frontend Static Site (React + Vite SPA)
+  #    Optional: the live frontend runs on Vercel (Frontend/vercel.json).
   # -------------------------------------------------------------
   - type: web
     name: campuspulse-frontend

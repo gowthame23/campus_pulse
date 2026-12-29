@@ -6,7 +6,8 @@ Built with FastAPI (Python) and React.
 
 ## Try it
 
-- App: https://campuspulse-frontend-wlws.onrender.com
+- App: https://campuspulse-gowtham.vercel.app
+- API docs: https://campuspulse-backend-g2us.onrender.com/docs
 - Project page: https://gowthame23.github.io/campus_pulse/
 
 The free server sleeps when nobody uses it, so the first load can take about a minute.
@@ -45,7 +46,7 @@ The super admin screens exist (they manage colleges), but the super admin login 
 | Frontend | React 19, Vite, Tailwind CSS |
 | Backend | Python 3.11, FastAPI |
 | Database | PostgreSQL in production, SQLite on your laptop |
-| Hosting | Render |
+| Hosting | Vercel (frontend), Render (backend), Neon (PostgreSQL) |
 | Tests | pytest, Vitest, Playwright |
 
 ```mermaid
