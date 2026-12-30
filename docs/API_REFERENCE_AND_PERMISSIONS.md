@@ -1,6 +1,6 @@
 # CampusPulse API
 
-Every endpoint, and which roles can use it. Checked against the app's route list (22 routers and 2 WebSockets).
+The main endpoints, and which roles can use them. Every row was checked against the code on 31 Dec 2026. The full list (about 390) is on the live API page: https://campuspulse-backend-g2us.onrender.com/docs
 
 ---
 
@@ -33,9 +33,12 @@ Code: [`Backend/api/routers/auth.py`](../Backend/api/routers/auth.py)
 | `GET` | `/auth/demo-accounts` | Lists the public demo logins for the login page (empty unless `DEMO_MODE=true`) | Public | No | None | 200 |
 | `GET` | `/auth/me` | Fetches active caller profile | Any | Yes | None | 200, 401 |
 | `POST` | `/auth/change-password` | Updates password & revokes other sessions | Any | Yes | `PasswordChangeRequest(old_password, new_password)` | 200, 400, 401 |
-| `POST` | `/auth/forgot-password` | Requests password reset email link | Public | No | `ForgotPasswordRequest(email)` | 200, 404 |
+| `POST` | `/auth/password-reset/request` | Emails a password reset code | Public | No | `PasswordResetStartRequest(email)` | 200 |
+| `POST` | `/auth/password-reset/verify` | Checks the reset code | Public | No | `PasswordResetVerifyRequest(reset_id, otp)` | 200, 400 |
+| `POST` | `/auth/password-reset/complete` | Sets the new password | Public | No | `PasswordResetCompleteRequest(...)` | 200, 400 |
 | `POST` | `/auth/reset-password` | Resets password via token | Public | No | `ResetPasswordRequest(token, new_password)` | 200, 400 |
-| `POST` | `/auth/activate` | Activates account & sets initial password | Public | No | `ActivateAccountRequest(token, password)` | 200, 400 |
+| `GET` | `/auth/activate/verify` | Checks an account activation link | Public | No | `?token=` | 200, 400 |
+| `POST` | `/auth/activate/complete` | Activates account & sets initial password | Public | No | `AccountActivationRequest(token, password)` | 200, 400 |
 | `POST` | `/auth/ws-ticket` | Issues single-use 60s ticket for WebSocket authentication | Any | Yes | None (Bearer Token) | 200, 401 |
 
 ---
@@ -49,8 +52,7 @@ Code: [`Backend/api/routers/users.py`](../Backend/api/routers/users.py)
 | `POST` | `/users` | Creates a single user account | Admin, App Manager | Yes | `UserCreateRequest(...)` | 201, 400, 403 |
 | `GET` | `/users/{user_id}` | Retrieves full user profile | Admin, Manager, Self | Yes | Path: `user_id` | 200, 404 |
 | `PUT` | `/users/{user_id}` | Updates user information | Admin, Manager | Yes | `UserUpdateRequest(...)` | 200, 400, 403 |
-| `PUT` | `/users/{user_id}/deactivate`| Deactivates account & revokes sessions | Admin, Manager | Yes | Path: `user_id` | 200, 403, 404 |
-| `PUT` | `/users/{user_id}/activate` | Reactivates inactive account | Admin, Manager | Yes | Path: `user_id` | 200, 403, 404 |
+| `PATCH` | `/users/{user_id}/status` | Turns an account on or off (off also ends its sessions) | Admin, Manager | Yes | `UserStatusUpdateRequest(status)` | 200, 403, 404 |
 | `DELETE`| `/users/{user_id}` | Soft-deletes user (if no audit ties) | Admin | Yes | Path: `user_id` | 200, 403, 404 |
 | `POST` | `/users/import` | Batch imports students from CSV/XLSX | Admin, Manager | Yes | `UploadFile` (multipart) | 200, 400, 403 |
 
@@ -77,7 +79,7 @@ Code: [`Backend/api/routers/departments.py`](../Backend/api/routers/departments.
 | `GET` | `/departments` | Lists all service departments | Any | Yes | `?status=` | 200, 401 |
 | `POST` | `/departments` | Creates service department | Admin, Manager | Yes | `DepartmentCreateRequest(...)` | 201, 400, 403 |
 | `GET` | `/departments/{dept_id}` | Gets department details | Any | Yes | Path: `dept_id` | 200, 404 |
-| `PUT` | `/departments/{dept_id}` | Updates department configuration | Admin, Manager | Yes | `DepartmentUpdateRequest(...)` | 200, 400, 403 |
+| `PATCH` | `/departments/{dept_id}` | Updates department configuration | Admin, Manager | Yes | `DepartmentUpdateRequest(...)` | 200, 400, 403 |
 | `DELETE`| `/departments/{dept_id}` | Deactivates department | Admin | Yes | Path: `dept_id` | 200, 400, 403 |
 
 ---
@@ -90,16 +92,15 @@ Code: [`Backend/api/routers/complaints.py`](../Backend/api/routers/complaints.py
 | `GET` | `/complaints` | Lists complaints scoped to caller role | Any | Yes | `?status=&priority=&location_id=&q=` | 200, 401 |
 | `POST` | `/complaints` | Lodges new student complaint | Student, Warden | Yes | `ComplaintCreateRequest(...)` | 201, 400, 403 |
 | `GET` | `/complaints/{id}` | Gets full complaint detail & comments | Author, Staff | Yes | Path: `id` | 200, 403, 404 |
-| `PUT` | `/complaints/{id}/status` | Updates complaint status | Staff, Admin | Yes | `StatusUpdateRequest(status)` | 200, 400, 403 |
-| `PUT` | `/complaints/{id}/assign` | Reassigns complaint to coordinator | Admin, Manager, Warden| Yes | `AssignRequest(assigned_to)` | 200, 400, 403 |
+| `PATCH` | `/complaints/{id}/status` | Updates complaint status | Coordinator, Admin | Yes | `ComplaintStatusRequest(status)` | 200, 400, 403 |
+| `POST` | `/complaints/{id}/assign` | Reassigns complaint to coordinator | Admin, Manager, Warden| Yes | `ComplaintAssignRequest(assigned_to)` | 200, 400, 403 |
 | `PUT` | `/complaints/{id}/resolve`| Marks complaint resolved with proof (coordinator only) | Coordinator, Admin, Manager | Yes | `ResolveRequest(notes, proof_url)` | 200, 400, 403 |
 | `POST` | `/complaints/{id}/accept` | Atomically accepts complaint from department pool | Coordinator | Yes | Path: `id` | 200, 400, 409 |
-| `GET` | `/complaints/{id}/two-tier-status` | Retrieves two-tier verification status and timers | Author, Staff | Yes | Path: `id` | 200, 403, 404 |
-| `POST` | `/complaints/{id}/spot-check-decision`| Warden approves or rejects spot-check resolution | Warden | Yes | `SpotCheckDecisionRequest(decision, notes)` | 200, 400, 403 |
+| `POST` | `/complaints/{id}/warden-verify`| Warden approves or rejects the fix after checking it | Warden, Admin | Yes | `WardenVerifyRequest(...)` | 200, 400, 403 |
 | `PUT` | `/complaints/{id}/verify` | Approves resolution & closes issue | Complainant Student | Yes | `VerifyRequest(rating, comments)` | 200, 400, 403 |
 | `POST` | `/complaints/{id}/reopen` | Reopens unsatisfactory resolution (max 3 times) | Complainant Student | Yes | `ReopenRequest(reason)` | 200, 400, 403 |
 | `POST` | `/complaints/{id}/comments`| Appends discussion comment | Author, Staff | Yes | `CommentCreateRequest(content)` | 201, 400, 403 |
-| `POST` | `/complaints/{id}/upvote` | Upvotes public complaint | Student | Yes | Path: `id` | 200, 400 |
+| `POST` | `/complaints/{id}/affected` | Marks "this affects me too" on a complaint | Student, Warden | Yes | Path: `id` | 200, 404 |
 
 ---
 
@@ -125,16 +126,16 @@ Code: [`Backend/api/routers/lost_found.py`](../Backend/api/routers/lost_found.py
 
 | Method | Endpoint | Description | Roles | Auth Required | Request Body / Params | Status Codes |
 | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
-| `GET` | `/lost-found` | Lists lost & found items | Any | Yes | `?category=&type=&status=&q=` | 200, 401 |
-| `POST` | `/lost-found` | Registers lost or found item | Any | Yes | `LostFoundCreateRequest(...)` | 201, 400 |
-| `POST` | `/lost-found/upload` | Uploads photographic evidence | Any | Yes | `UploadFile` (multipart) | 200, 400 |
-| `GET` | `/lost-found/{id}` | Gets item detail & claim info | Any | Yes | Path: `id` | 200, 404 |
-| `PUT` | `/lost-found/{id}` | Updates item or marks claimed | Author, Admin | Yes | `LostFoundUpdateRequest(...)` | 200, 403, 404 |
-| `DELETE`| `/lost-found/{id}` | Deletes record & attached photos | Author, Admin | Yes | Path: `id` | 200, 403, 404 |
+| `GET` | `/lost-found/items` | Lists lost & found items | Any | Yes | `?category=&type=&status=&q=` | 200, 401 |
+| `POST` | `/lost-found/items` | Registers lost or found item | Any | Yes | `ReportItemPayload(...)` | 201, 400 |
+| `POST` | `/lost-found/items/{id}/images` | Adds a photo to an item | Any | Yes | `ImageUploadRequest(...)` | 201, 400 |
+| `GET` | `/lost-found/items/{id}` | Gets item detail & claim info | Any | Yes | Path: `id` | 200, 404 |
+| `PUT` | `/lost-found/items/{id}` | Updates item or marks claimed | Author, Admin | Yes | `ItemUpdateRequest(...)` | 200, 403, 404 |
+| `DELETE`| `/lost-found/items/{id}` | Deletes record & attached photos | Author, Admin | Yes | Path: `id` | 200, 403, 404 |
 
 ---
 
-### Notifications (`/notifications`, `/ws`)
+### Notifications (`/notifications`, `/push`)
 Code: [`Backend/api/routers/notifications.py`](../Backend/api/routers/notifications.py)
 
 | Method | Endpoint | Description | Roles | Auth Required | Request Body / Params | Status Codes |
@@ -143,11 +144,10 @@ Code: [`Backend/api/routers/notifications.py`](../Backend/api/routers/notificati
 | `PUT` | `/notifications/{id}/read`| Marks notification as read | Caller | Yes | Path: `id` | 200, 404 |
 | `PUT` | `/notifications/read-all` | Marks all notifications as read | Caller | Yes | None | 200, 401 |
 | `DELETE`| `/notifications/{id}` | Dismisses notification | Caller | Yes | Path: `id` | 200, 404 |
-| `GET` | `/notifications/push/vapid-public-key` | Gets public VAPID key for Web Push | Any | Yes | None | 200, 401 |
-| `POST` | `/notifications/push/subscribe` | Registers browser Web Push subscription | Any | Yes | `PushSubscriptionPayload(...)` | 201, 400, 401 |
-| `POST` | `/notifications/push/unsubscribe` | Removes browser Web Push subscription | Any | Yes | `PushUnsubscribePayload(...)` | 200, 400, 401 |
-| `POST` | `/notifications/push/test` | Triggers a test push notification | Admin | Yes | None | 200, 401, 403 |
-| `WS` | `/ws/{user_id}` | WebSocket stream for live alerts (uses single-use ticket) | Caller | Ticket Query (`?ticket=`) | WS Connection | 101, 403 |
+| `GET` | `/push/vapid-public-key` | Gets public VAPID key for Web Push | Any | Yes | None | 200, 401 |
+| `POST` | `/push/subscribe` | Registers browser Web Push subscription | Any | Yes | `PushSubscriptionPayload(...)` | 201, 400, 401 |
+| `POST` | `/push/unsubscribe` | Removes browser Web Push subscription | Any | Yes | `PushUnsubscribeRequest(endpoint)` | 200, 400, 401 |
+| `WS` | `/notifications/ws/{user_id}` | WebSocket stream for live alerts (uses single-use ticket) | Caller | Ticket Query (`?ticket=`) | WS Connection | 101, 403 |
 
 ---
 
@@ -159,22 +159,22 @@ Code: [`Backend/api/routers/notifications.py`](../Backend/api/routers/notificati
 | `GET` | `/backups` | Lists database backups on disk | Admin, Manager | Yes | None | 200, 403 |
 | `POST` | `/backups` | Takes an immediate backup (portable SQLite file) | Admin, Manager | Yes | None | 201, 500 |
 | `POST` | `/backups/{id}/restore`| Schedules offline restore marker (`restore_pending.json`) | Admin | Yes | Path: `id` | 200, 403, 500 |
-| `GET` | `/superadmin/backups/pending-restore`| Checks if offline restore marker is pending | Admin, Super Admin | Yes | None | 200, 403 |
+| `GET` | `/backups/restore-history`| Lists past restores | Admin, Manager | Yes | None | 200, 403 |
 | `GET` | `/settings` | Retrieves system configuration keys | Admin | Yes | None | 200, 403 |
 | `PUT` | `/settings` | Updates institutional configurations | Admin | Yes | `SettingsUpdateRequest(...)` | 200, 403 |
 
 ---
 
-### Colleges and super admin (`/platform`, `/superadmin`)
+### Colleges and super admin (`/platform`)
 Code: [`Backend/api/routers/platform.py`](../Backend/api/routers/platform.py)  
 Each college has its own database (a SQLite file or a PostgreSQL schema). These endpoints add and manage colleges.
 
 | Method | Endpoint | Description | Roles | Auth Required | Request Body / Params | Status Codes |
 | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
-| `GET` | `/superadmin/institutions` | Lists all campus tenant institutions | Super Admin | Yes | None | 200, 403 |
-| `POST` | `/superadmin/institutions` | Registers new university institution | Super Admin | Yes | `InstitutionCreateRequest(...)` | 201, 400, 403 |
-| `GET` | `/superadmin/health` | Health of all colleges | Super Admin | Yes | None | 200, 403 |
-| `GET` | `/superadmin/support` | Global cross-institution support tickets | Super Admin | Yes | None | 200, 403 |
+| `GET` | `/platform/institutions` | Lists all campus tenant institutions | Super Admin | Yes | None | 200, 403 |
+| `POST` | `/platform/institutions` | Registers new university institution | Super Admin | Yes | `InstitutionOnboardRequest(...)` | 201, 400, 403 |
+| `GET` | `/platform/health` | Health of all colleges | Super Admin | Yes | None | 200, 403 |
+| `GET` | `/platform/support` | Support tickets (all colleges for the super admin, own college for an admin) | Super Admin, Admin | Yes | None | 200, 403 |
 
 ---
 
@@ -200,5 +200,5 @@ Code: [`Backend/api/routers/safety_reports.py`](../Backend/api/routers/safety_re
 | `PUT` | `/users/{user_id}/responsibility-and-role` | Updates employee role and coordinator responsibilities | Admin, Manager | Yes | `{"role": "...", "coordinator_responsibilities": [...]}` | 200, 400, 403 |
 | `POST` | `/users/import` | Batch user import supporting form-data and query parameters with aliasing | Admin, Manager | Yes | `UploadFile` (CSV/XLSX) | 200, 400, 403 |
 | `GET` | `/teams` | Lists departmental maintenance teams | Admin, Manager | Yes | `?department_id=` | 200, 401, 403 |
-| `POST` | `/teams/{team_id}/members` | Adds member to maintenance team | Admin, Manager | Yes | `{"user_id": "..."}` | 200, 400, 403 |
+| `GET` | `/teams/{team_id}/members` | Lists the members of a team | Admin, Manager | Yes | Path: `team_id` | 200, 403, 404 |
 

@@ -1,27 +1,27 @@
 location_key,institute_id,location_id,location_name,location_type
-1,INST_5,LOC_5_COMM,Student Activity Center,Facility
-2,INST_2,LOC_2_H1,Doctors Residence Block,Hostel
-3,INST_1,LOC_1_LAB,Advanced Computing Facility,Facility
-4,INST_2,LOC_2_H2,Nurses Hostel,Hostel
-5,INST_1,LOC_1_ENG_A,Engineering Block A,Academic
-6,INST_2,LOC_2_HOSP,Teaching Hospital OPD,Facility
-7,INST_1,LOC_1_H3,Kaveri Hostel,Hostel
-8,INST_1,LOC_1_H1,Mandakini Hostel (Old Block),Hostel
-9,INST_5,LOC_5_H2,Pine Valley Hostel,Hostel
-10,INST_5,LOC_5_H3,Maple Court Hostel,Hostel
-11,INST_1,LOC_1_MESS,Central Dining Hall,Facility
-12,INST_2,LOC_2_LAB,Pathology & Research Labs,Facility
-13,INST_3,LOC_3_HUM,Humanities Complex,Academic
-14,INST_1,LOC_1_ENG_B,Engineering Block B,Academic
-15,INST_2,LOC_2_CLIN_A,Clinical Sciences Wing,Academic
-16,INST_5,LOC_5_ACAD,Central Lecture Complex,Academic
-17,INST_1,LOC_1_LIB,Central Technical Library,Academic
-18,INST_1,LOC_1_H2,Brahmaputra Hostel,Hostel
-19,INST_5,LOC_5_H4,Cedar Grove Hostel,Hostel
-20,INST_4,LOC_4_EXEC,Executive MBA Center,Academic
-21,INST_3,LOC_3_H1,Marian Hall (Hostel),Hostel
-22,INST_4,LOC_4_H1,Postgraduate Residences,Hostel
-23,INST_4,LOC_4_INC,Innovation & Incubator Hub,Facility
-24,INST_5,LOC_5_H1,Oak Ridge Hostel,Hostel
-25,INST_3,LOC_3_SCI,Natural Sciences Wing,Academic
-26,INST_3,LOC_3_AUD,Main Auditorium & Quad,Facility
+1,INST_1,LOC_1_ENG_A,Engineering Block A,Academic
+2,INST_1,LOC_1_ENG_B,Engineering Block B,Academic
+3,INST_1,LOC_1_H1,Mandakini Hostel (Old Block),Hostel
+4,INST_1,LOC_1_H2,Brahmaputra Hostel,Hostel
+5,INST_1,LOC_1_H3,Kaveri Hostel,Hostel
+6,INST_1,LOC_1_LAB,Advanced Computing Facility,Facility
+7,INST_1,LOC_1_LIB,Central Technical Library,Academic
+8,INST_1,LOC_1_MESS,Central Dining Hall,Facility
+9,INST_2,LOC_2_CLIN_A,Clinical Sciences Wing,Academic
+10,INST_2,LOC_2_H1,Doctors Residence Block,Hostel
+11,INST_2,LOC_2_H2,Nurses Hostel,Hostel
+12,INST_2,LOC_2_HOSP,Teaching Hospital OPD,Facility
+13,INST_2,LOC_2_LAB,Pathology & Research Labs,Facility
+14,INST_3,LOC_3_AUD,Main Auditorium & Quad,Facility
+15,INST_3,LOC_3_H1,Marian Hall (Hostel),Hostel
+16,INST_3,LOC_3_HUM,Humanities Complex,Academic
+17,INST_3,LOC_3_SCI,Natural Sciences Wing,Academic
+18,INST_4,LOC_4_EXEC,Executive MBA Center,Academic
+19,INST_4,LOC_4_H1,Postgraduate Residences,Hostel
+20,INST_4,LOC_4_INC,Innovation & Incubator Hub,Facility
+21,INST_5,LOC_5_ACAD,Central Lecture Complex,Academic
+22,INST_5,LOC_5_COMM,Student Activity Center,Facility
+23,INST_5,LOC_5_H1,Oak Ridge Hostel,Hostel
+24,INST_5,LOC_5_H2,Pine Valley Hostel,Hostel
+25,INST_5,LOC_5_H3,Maple Court Hostel,Hostel
+26,INST_5,LOC_5_H4,Cedar Grove Hostel,Hostel

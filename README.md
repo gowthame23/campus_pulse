@@ -62,6 +62,8 @@ A few choices worth explaining:
 - **Logins can be cancelled.** After login, the server keeps only a hash of the session token. Logging out or changing your password ends the session right away.
 - **Moving to PostgreSQL found real bugs.** SQLite had quietly allowed things like comparing text with numbers. Postgres flagged four such bugs, and all four are fixed.
 
+More detail: [API endpoints and who can use them](docs/API_REFERENCE_AND_PERMISSIONS.md), [database tables](docs/DATABASE_AND_DATA_MODEL.md).
+
 ## Run it on your laptop
 
 You need Python 3.11 and Node.js 24. No database install is needed.
@@ -101,7 +103,7 @@ The Postgres test run deletes every table first, so it only runs against a datab
 
 ## Good to know
 
-- The `analytics/` folder uses made-up (synthetic) data: 50,000 fake complaints across 5 fake colleges. Its numbers show that the method works, not facts about a real college.
+- The `analytics/` folder uses made-up (synthetic) data: 50,000 fake complaints across 5 fake colleges. Its numbers show that the method works, not facts about a real college. How to run it: [analytics/README.md](analytics/README.md).
 - The lost and found "claim" step is switched off.
 - On a laptop, emails are printed in the terminal instead of being sent.
 

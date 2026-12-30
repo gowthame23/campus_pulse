@@ -202,7 +202,7 @@ def build_star_schema(install_demo=False):
         UNIQUE(institute_id, location_id)
     );
     """)
-    unique_locs = list(set(all_locations))
+    unique_locs = sorted(set(all_locations), key=lambda t: tuple(map(str, t)))
     wh_cur.executemany(
         "INSERT OR IGNORE INTO dim_location (institute_id, location_id, location_name, location_type) VALUES (?, ?, ?, ?)",
         unique_locs,
@@ -217,7 +217,7 @@ def build_star_schema(install_demo=False):
         UNIQUE(institute_id, department_id)
     );
     """)
-    unique_depts = list(set(all_departments))
+    unique_depts = sorted(set(all_departments), key=lambda t: tuple(map(str, t)))
     wh_cur.executemany(
         "INSERT OR IGNORE INTO dim_department (institute_id, department_id, department_name) VALUES (?, ?, ?)",
         unique_depts,
@@ -233,7 +233,7 @@ def build_star_schema(install_demo=False):
         UNIQUE(institute_id, coordinator_id)
     );
     """)
-    unique_coords = list(set(all_coordinators))
+    unique_coords = sorted(set(all_coordinators), key=lambda t: tuple(map(str, t)))
     wh_cur.executemany(
         "INSERT OR IGNORE INTO dim_coordinator (institute_id, coordinator_id, coordinator_name, department_id) VALUES (?, ?, ?, ?)",
         unique_coords,
@@ -245,7 +245,7 @@ def build_star_schema(install_demo=False):
         category_name TEXT UNIQUE
     );
     """)
-    cats = list(set(r[6] for r in all_complaints))
+    cats = sorted(set(r[6] for r in all_complaints), key=str)
     wh_cur.executemany(
         "INSERT OR IGNORE INTO dim_category (category_name) VALUES (?)",
         [(c,) for c in cats],

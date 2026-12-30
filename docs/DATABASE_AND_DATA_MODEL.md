@@ -13,7 +13,7 @@ CampusPulse runs on PostgreSQL or SQLite. One setting decides which:
 
 All queries go through `Backend/storage/db_engine.py`. On SQLite it hands back a normal connection. On PostgreSQL it hands back a connection that takes the same SQLite-style queries and converts them (for example `?` to `%s`, and `INSERT OR IGNORE` to `ON CONFLICT DO NOTHING`). So the rest of the code doesn't need to know which database is running.
 
-The app uses about 39 tables. About 135 unused tables from early drafts were removed.
+The code creates about 90 tables (core, features, colleges and migrations). This page covers the main ones. About 135 unused tables from early drafts were removed.
 
 ```mermaid
 erDiagram
