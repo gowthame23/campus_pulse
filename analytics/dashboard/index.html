@@ -67,6 +67,8 @@
   </div>
 
   <script>
+    // Hide the chart toolbar: it covered the chart titles
+    Plotly.setPlotConfig({displayModeBar: false});
     const darkLayout = {
       paper_bgcolor: '#1e293b',
       plot_bgcolor: '#1e293b',
@@ -94,6 +96,7 @@
       y: ['Raised', 'Going On', 'Fixed', 'Closed'],
       x: [50000, 49160, 44000, 37414],
       textinfo: 'value+percent initial',
+      textfont: { color: '#ffffff' },
       marker: { color: ['#3b82f6', '#06b6d4', '#10b981', '#6366f1'] }
     }], {
       ...darkLayout,
@@ -115,7 +118,7 @@
     });
 
     // Feature Importance Chart
-    const feats = ["category_name_Window Glass Crack", "category_name_Door Latch Broken", "Priority: High", "category_name_Roof Seepage", "Priority: Low", "Priority: Medium", "Dept: Civil Infrastructure & Carpentry", "Priority: Critical"];
+    const feats = ["Category: Window Glass Crack", "Category: Door Latch Broken", "Priority: High", "Category: Roof Seepage", "Priority: Low", "Priority: Medium", "Dept: Civil Infrastructure & Carpentry", "Priority: Critical"];
     const imps = [2.71, 3.32, 3.54, 3.58, 4.09, 7.53, 13.84, 50.89];
     Plotly.newPlot('featChart', [{
       x: imps,
@@ -127,6 +130,10 @@
       ...darkLayout,
       title: '<b>Top Predictors of SLA Breaches (Feature Importance %)</b>',
       xaxis: { title: 'Relative Importance (%)' }
+    });
+    // Give axis labels room so long names are not cut off
+    document.querySelectorAll('.js-plotly-plot').forEach(function (el) {
+      if (el._fullLayout && el._fullLayout.xaxis) Plotly.relayout(el, { 'xaxis.automargin': true, 'yaxis.automargin': true });
     });
   </script>
 </body>

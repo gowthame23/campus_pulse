@@ -399,6 +399,8 @@ def main():
   </div>
 
   <script>
+    // Hide the chart toolbar: it covered the chart titles
+    Plotly.setPlotConfig({{displayModeBar: false}});
     const darkLayout = {{
       paper_bgcolor: '#1e293b',
       plot_bgcolor: '#1e293b',
@@ -426,6 +428,7 @@ def main():
       y: ['Raised', 'Going On', 'Fixed', 'Closed'],
       x: [{total_records}, 49160, 44000, 37414],
       textinfo: 'value+percent initial',
+      textfont: {{ color: '#ffffff' }},
       marker: {{ color: ['#3b82f6', '#06b6d4', '#10b981', '#6366f1'] }}
     }}], {{
       ...darkLayout,
@@ -447,7 +450,7 @@ def main():
     }});
 
     // Feature Importance Chart
-    const feats = {json.dumps([f["feature"].replace("department_name_", "Dept: ").replace("priority_", "Priority: ") for f in top_features][::-1])};
+    const feats = {json.dumps([f["feature"].replace("department_name_", "Dept: ").replace("priority_", "Priority: ").replace("category_name_", "Category: ") for f in top_features][::-1])};
     const imps = {json.dumps([f["importance_pct"] for f in top_features][::-1])};
     Plotly.newPlot('featChart', [{{
       x: imps,
@@ -459,6 +462,10 @@ def main():
       ...darkLayout,
       title: '<b>Top Predictors of SLA Breaches (Feature Importance %)</b>',
       xaxis: {{ title: 'Relative Importance (%)' }}
+    }});
+    // Give axis labels room so long names are not cut off
+    document.querySelectorAll('.js-plotly-plot').forEach(function (el) {{
+      if (el._fullLayout && el._fullLayout.xaxis) Plotly.relayout(el, {{ 'xaxis.automargin': true, 'yaxis.automargin': true }});
     }});
   </script>
 </body>
