@@ -61,8 +61,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Campus Pulse API",
-    description="REST backend for Campus Pulse complaint management.",
+    title="CampusPulse API",
+    description="REST backend for CampusPulse complaint management.",
     version="1.0.0",
     lifespan=lifespan,
 )
@@ -231,7 +231,7 @@ async def log_request_middleware(request: Request, call_next):
 @app.get("/", tags=["root"])
 def root_index():
     return {
-        "message": "Campus Pulse API is running",
+        "message": "CampusPulse API is running",
         "docs": "http://127.0.0.1:8000/docs",
         "redoc": "http://127.0.0.1:8000/redoc",
         "health": "http://127.0.0.1:8000/health",

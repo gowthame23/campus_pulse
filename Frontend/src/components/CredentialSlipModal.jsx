@@ -16,7 +16,7 @@ export default function CredentialSlipModal({ slip, slips = [], onClose }) {
   if (!items || items.length === 0) return null;
 
   const handleCopy = (item) => {
-    const text = `Campus Pulse Login Slip\nName: ${item.name}\nRole: ${item.role || "Employee"}\nPhone: ${item.phone}\nTemporary Password: ${item.temporary_password}\nLogin at: ${window.location.origin}/login`;
+    const text = `CampusPulse Login Slip\nName: ${item.name}\nRole: ${item.role || "Employee"}\nPhone: ${item.phone}\nTemporary Password: ${item.temporary_password}\nLogin at: ${window.location.origin}/login`;
     navigator.clipboard?.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -63,7 +63,7 @@ export default function CredentialSlipModal({ slip, slips = [], onClose }) {
               <div className="flex justify-between items-start">
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-wider text-primary">
-                    Campus Pulse &bull; Staff Access
+                    CampusPulse &bull; Staff Access
                   </span>
                   <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 mt-0.5">
                     {item.name}

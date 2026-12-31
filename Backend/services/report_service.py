@@ -122,7 +122,7 @@ class ReportService:
                 if not os.path.exists(doc_path):
                     with open(doc_path, "w", encoding="utf-8") as f:
                         f.write(
-                            "%PDF-1.4 Official Campus Pulse IT Security & Facility Guidelines Document."
+                            "%PDF-1.4 Official CampusPulse IT Security & Facility Guidelines Document."
                         )
 
                 conn.execute(

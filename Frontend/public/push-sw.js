@@ -1,15 +1,15 @@
-// Campus Pulse - Push Notification & Service Worker Event Handlers
+// CampusPulse - Push Notification & Service Worker Event Handlers
 self.addEventListener('push', (event) => {
   let data = {};
   if (event.data) {
     try {
       data = event.data.json();
     } catch (e) {
-      data = { title: 'Campus Pulse', body: event.data.text() };
+      data = { title: 'CampusPulse', body: event.data.text() };
     }
   }
 
-  const title = data.title || 'Campus Pulse';
+  const title = data.title || 'CampusPulse';
   const options = {
     body: data.body || 'You have a new campus notification.',
     icon: '/pwa-192x192.png',

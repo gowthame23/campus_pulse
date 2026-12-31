@@ -1,4 +1,4 @@
-"""Campus Pulse — one database layer for SQLite and PostgreSQL.
+"""CampusPulse — one database layer for SQLite and PostgreSQL.
 
 The app was written against SQLite, and every service opens its database with
 a *path* (one file per institution). This module keeps that interface:

@@ -119,7 +119,7 @@ export default function ActivateAccountPage() {
             <ShieldCheck className="h-6 w-6" />
           </div>
           <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            Campus Pulse
+            CampusPulse
           </h1>
           <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
             Account Activation & Password Setup

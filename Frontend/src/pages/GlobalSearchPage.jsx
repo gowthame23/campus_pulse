@@ -195,7 +195,7 @@ export default function GlobalSearchPage() {
     <div className="grid gap-6 max-w-6xl">
       <PageHeader
         title="Global Search Engine"
-        description="Unified search across all Campus Pulse entities, complaints, work orders, visitor passes, and asset registries."
+        description="Unified search across all CampusPulse entities, complaints, work orders, visitor passes, and asset registries."
         actions={
           isStaffAdmin && (
             <Button
@@ -312,7 +312,7 @@ export default function GlobalSearchPage() {
         <div className="lg:col-span-3 grid gap-3">
           {loading ? (
             <Loader
-              label="Searching across Campus Pulse..."
+              label="Searching across CampusPulse..."
               variant="skeleton"
             />
           ) : results.length === 0 ? (

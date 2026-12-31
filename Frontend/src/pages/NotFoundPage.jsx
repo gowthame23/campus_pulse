@@ -15,7 +15,7 @@ export default function NotFoundPage() {
         </h1>
         <p className="mt-2 text-sm text-slate-500 leading-relaxed">
           The page you are looking for doesn't exist, has been moved, or is
-          temporarily unavailable in Campus Pulse.
+          temporarily unavailable in CampusPulse.
         </p>
 
         <div className="mt-8">

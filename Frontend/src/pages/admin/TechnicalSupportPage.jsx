@@ -76,7 +76,7 @@ export default function TechnicalSupportPage() {
     <div className="space-y-6">
       <PageHeader
         title="Technical Support & Platform Escalation"
-        description="Report technical issues, error references, or platform queries directly to Campus Pulse Super Admin."
+        description="Report technical issues, error references, or platform queries directly to CampusPulse Super Admin."
         actions={
           <Button
             onClick={() => setModalOpen(true)}

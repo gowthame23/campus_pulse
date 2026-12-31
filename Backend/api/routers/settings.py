@@ -62,7 +62,7 @@ def get_about_info(
     current_user=Depends(require_roles(Administrator.ROLE)),
 ):
     return {
-        "application_name": "Campus Pulse",
+        "application_name": "CampusPulse",
         "version": "1.0.0",
         "release_date": "2026-08-06",
         "database_version": "SQLite 3",

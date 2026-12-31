@@ -1,4 +1,4 @@
-"""Campus Pulse — Idempotent Database Migrations
+"""CampusPulse — Idempotent Database Migrations
 
 Automatically checks existing SQLite schema at startup, adds required columns,
 creates operational tables, normalizes priorities, and ensures data consistency

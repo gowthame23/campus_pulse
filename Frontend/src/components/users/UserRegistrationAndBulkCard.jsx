@@ -81,7 +81,7 @@ export default function UserRegistrationAndBulkCard({
               {activeCategoryTab === "staff" &&
                 "Create an employee account for department complaints and maintenance operations."}
               {activeCategoryTab === "all" &&
-                "Create a new institutional user account manually for Campus Pulse."}
+                "Create a new institutional user account manually for CampusPulse."}
             </p>
           </div>
 

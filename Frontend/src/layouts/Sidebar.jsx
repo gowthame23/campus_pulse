@@ -573,7 +573,7 @@ export default function Sidebar({ isOpen, onClose }) {
         </div>
         <div className="min-w-0">
           <div className="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100 truncate">
-            Campus Pulse
+            CampusPulse
           </div>
           <div className="text-[11px] font-normal text-slate-400 dark:text-slate-500 truncate">
             Campus Operations
@@ -655,7 +655,7 @@ export default function Sidebar({ isOpen, onClose }) {
       <ConfirmDialog
         open={confirmLogout}
         title="Logout"
-        message="Are you sure you want to logout of Campus Pulse?"
+        message="Are you sure you want to logout of CampusPulse?"
         confirmLabel="Logout"
         tone="danger"
         onCancel={() => setConfirmLogout(false)}

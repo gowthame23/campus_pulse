@@ -1,4 +1,4 @@
-"""Campus Pulse — Core System Constants
+"""CampusPulse — Core System Constants
 
 Single source of truth for statuses, priorities, roles, SLA timers, and configuration thresholds.
 """

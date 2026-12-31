@@ -1,4 +1,4 @@
-# Power BI Guide: Campus Operations Analytics (Synthetic Data)
+# Power BI Guide: CampusPulse (Synthetic Data)
 
 > **Dashboard Status:** No `.pbix` file exists in this repository. A `.pbip` semantic model project is present under `dashboard/pbip/`, but report pages were **not** built in Power BI (only the landslide project has built `.pbip` report pages). No Tableau workbook exists (`dashboard/tableau/calculated_fields.txt` contains reference formulas only). A standalone interactive HTML/Plotly summary is generated in `dashboard/index.html`. Do not treat the `.pbip` folder as a finished dashboard.
 

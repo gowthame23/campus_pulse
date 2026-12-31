@@ -569,7 +569,7 @@ export default function Navbar({ onMenuClick }) {
       <ConfirmDialog
         open={confirmLogout}
         title="Logout"
-        message="Are you sure you want to logout of Campus Pulse?"
+        message="Are you sure you want to logout of CampusPulse?"
         confirmLabel="Logout"
         tone="danger"
         onCancel={() => setConfirmLogout(false)}

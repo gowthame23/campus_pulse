@@ -9,8 +9,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['offline.html', 'pwa-192x192.png', 'pwa-512x512.png', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Campus Pulse',
-        short_name: 'Campus Pulse',
+        name: 'CampusPulse',
+        short_name: 'CampusPulse',
         description: 'Campus Complaint Management and Resolution System',
         theme_color: '#0284c7',
         background_color: '#0f172a',

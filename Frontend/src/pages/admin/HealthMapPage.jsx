@@ -294,7 +294,7 @@ export default function HealthMapPage({ tvModeOverride = false }) {
 
         {/* TV Footer */}
         <div className="border-t border-slate-800 pt-4 flex items-center justify-between text-xs text-slate-500">
-          <span>Campus Pulse Operations & Incident Response System</span>
+          <span>CampusPulse Operations & Incident Response System</span>
           <button
             onClick={() => navigate("/health-map")}
             className="hover:text-slate-300 transition-colors"

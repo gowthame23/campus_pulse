@@ -64,7 +64,7 @@ export default function ChangePasswordPage() {
         )}
         <PageHeader
           title="Change Password"
-          description="Update your current password to keep your Campus Pulse account secure."
+          description="Update your current password to keep your CampusPulse account secure."
         />
       </div>
 

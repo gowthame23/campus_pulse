@@ -28,5 +28,5 @@ if __name__ == "__main__":
         port = 8000
     reload = os.environ.get("RELOAD", "false").lower() in ("true", "1", "yes")
 
-    print(f"Starting Campus Pulse API on {host}:{port} (reload={reload})...")
+    print(f"Starting CampusPulse API on {host}:{port} (reload={reload})...")
     uvicorn.run("api.main:app", host=host, port=port, reload=reload)

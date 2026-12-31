@@ -180,7 +180,7 @@ export default function LoginPage() {
             CP
           </div>
           <h2 className="mt-4 text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-            {t("auth.sign_in_title", "Sign in to Campus Pulse")}
+            {t("auth.sign_in_title", "Sign in to CampusPulse")}
           </h2>
           <p className="mt-1.5 text-xs font-medium text-slate-400 dark:text-slate-400">
             {t(

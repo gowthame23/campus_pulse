@@ -1,6 +1,6 @@
 {
-  "app_title": "Campus Pulse",
-  "welcome": "Welcome to Campus Pulse",
+  "app_title": "CampusPulse",
+  "welcome": "Welcome to CampusPulse",
   "speech_tip": "Tip: Use the 🎤 on your keyboard to speak instead of typing",
   "continue": "Continue",
   "common": {
@@ -198,7 +198,7 @@
     "save_changes": "Save Changes"
   },
   "auth": {
-    "sign_in_title": "Sign in to Campus Pulse",
+    "sign_in_title": "Sign in to CampusPulse",
     "sign_in_subtitle": "Enter your credentials to manage campus operations",
     "email_or_phone": "College Email or Phone",
     "email_placeholder": "name@campus.edu or 10-digit phone",

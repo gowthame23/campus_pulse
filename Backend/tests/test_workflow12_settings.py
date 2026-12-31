@@ -43,7 +43,7 @@ def test_workflow_12_admin_settings_access():
     # 3. Get about info
     about_res = client.get("/settings/about", headers=admin_headers)
     assert about_res.status_code == 200
-    assert about_res.json()["application_name"] == "Campus Pulse"
+    assert about_res.json()["application_name"] == "CampusPulse"
 
     # 4. Export backup
     bup_res = client.post("/settings/backup", headers=admin_headers)

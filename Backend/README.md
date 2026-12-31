@@ -1,6 +1,6 @@
-# Campus Pulse - FastAPI Backend
+# CampusPulse - FastAPI Backend
 
-REST and WebSocket backend for the Campus Pulse multi-tenant complaint management platform. See the root `README.md` for full setup and deployment notes.
+REST and WebSocket backend for the CampusPulse multi-tenant complaint management platform. See the root `README.md` for full setup and deployment notes.
 
 ## Install API Dependencies
 

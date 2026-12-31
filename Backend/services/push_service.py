@@ -173,7 +173,7 @@ def send_web_push_for_notification(
             )
 
             payload = {
-                "title": notification.get("title") or "Campus Pulse",
+                "title": notification.get("title") or "CampusPulse",
                 "body": notification.get("message") or "",
                 "data": {
                     "notification_id": notification.get("notification_id"),

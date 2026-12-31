@@ -141,7 +141,7 @@ def restore_db_cli(backup_id: str, db_path: str = None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="Campus Pulse offline database restore CLI"
+        description="CampusPulse offline database restore CLI"
     )
     parser.add_argument(
         "backup_id", help="Backup ID, file name, or backup name to restore"

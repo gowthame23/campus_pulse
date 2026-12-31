@@ -1,4 +1,4 @@
-"""Campus Pulse — database connections.
+"""CampusPulse — database connections.
 
 Each institution has its own database (see services/tenant_service.py): a SQLite
 file locally, or its own PostgreSQL schema when DATABASE_URL points to Postgres

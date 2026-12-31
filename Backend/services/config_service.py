@@ -23,7 +23,7 @@ class ConfigService:
         # General Settings
         (
             "app_name",
-            "Campus Pulse",
+            "CampusPulse",
             "String",
             "General",
             "Application Name displayed across system headers",

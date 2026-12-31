@@ -1,4 +1,4 @@
-# Campus Pulse — Production Docker Compose Stack
+# CampusPulse — Production Docker Compose Stack
 # Two containers: FastAPI backend (SQLite files on a mounted volume) and React frontend.
 
 services:
