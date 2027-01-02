@@ -588,10 +588,10 @@ def _migrate_phase5_tables(conn: sqlite3.Connection):
 
     # 7. Default system settings for safety and health map
     default_settings = [
-        ("setting_safety_reports_enabled", "safety_reports_enabled", "false", "boolean", "safety", "Enable safety reports module", 1),
-        ("setting_safety_emergency_numbers", "safety_emergency_numbers", "112", "string", "safety", "Campus emergency contact numbers", 1),
-        ("setting_show_health_map_to_students", "show_health_map_to_students", "false", "boolean", "features", "Expose campus health map to students", 1),
-        ("setting_health_map_pattern_threshold", "health_map_pattern_threshold", "5", "integer", "features", "Threshold for recurring problem pattern alerts", 1),
+        ("setting_safety_reports_enabled", "safety_reports_enabled", "false", "Boolean", "Safety", "Allow students to submit confidential anonymous safety reports", 1),
+        ("setting_safety_emergency_numbers", "safety_emergency_numbers", "112", "String", "Safety", "Campus emergency helpline numbers shown on the safety page", 1),
+        ("setting_show_health_map_to_students", "show_health_map_to_students", "false", "Boolean", "Features", "Allow students to view the Campus Health Map", 1),
+        ("setting_health_map_pattern_threshold", "health_map_pattern_threshold", "5", "Integer", "Features", "Minimum complaints in 21 days to flag a recurring pattern alert", 1),
     ]
     for s_id, s_key, s_val, s_type, s_cat, s_desc, is_edit in default_settings:
         conn.execute("""

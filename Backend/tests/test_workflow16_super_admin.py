@@ -120,6 +120,8 @@ def test_sa_09_health_endpoint():
     data = res.json()
     assert data["application_status"] == "Healthy"
     assert data["database_connectivity"] is True
+    assert data["runtime_limits"]["login_max_failed_attempts"] == 5
+    assert data["runtime_limits"]["max_upload_file_size_mb"] == 10
 
 
 def test_sa_10_version_endpoint():

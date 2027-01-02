@@ -160,6 +160,67 @@ export default function PlatformHealthPage() {
               </div>
             </Card>
           )}
+
+          {health?.runtime_limits && (
+            <Card className="lg:col-span-2">
+              <div className="space-y-4">
+                <h3 className="text-sm font-bold text-gray-900 dark:text-white">
+                  Runtime Security, Rate Limiter & App Limits (Platform Owned)
+                </h3>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  Enforced by backend middleware and server configuration rather than per-college admin settings so shared campus Wi-Fi networks cannot be accidentally locked out.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+                  <div className="p-3 rounded-lg border border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/40">
+                    <div className="text-gray-500 dark:text-gray-400">
+                      Failed Login Lockout
+                    </div>
+                    <div className="font-bold text-gray-900 dark:text-white mt-1">
+                      {health.runtime_limits.login_max_failed_attempts} failed tries /{" "}
+                      {Math.round(
+                        (health.runtime_limits.login_lockout_seconds || 900) / 60,
+                      )}{" "}
+                      min lock
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-lg border border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/40">
+                    <div className="text-gray-500 dark:text-gray-400">
+                      Auth Burst Rate Limit
+                    </div>
+                    <div className="font-bold text-gray-900 dark:text-white mt-1">
+                      {health.runtime_limits.auth_rate_limit_max_requests} req /{" "}
+                      {health.runtime_limits.auth_rate_limit_window_seconds}s
+                      {" "}({health.runtime_limits.auth_rate_limit_lockout_seconds}s cooldown)
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-lg border border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/40">
+                    <div className="text-gray-500 dark:text-gray-400">
+                      Max Upload File Size
+                    </div>
+                    <div className="font-bold text-gray-900 dark:text-white mt-1">
+                      {health.runtime_limits.max_upload_file_size_mb} MB per attachment
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-lg border border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/40">
+                    <div className="text-gray-500 dark:text-gray-400">
+                      Active Database Engine
+                    </div>
+                    <div className="font-bold text-gray-900 dark:text-white mt-1 uppercase">
+                      {health.runtime_limits.database_engine}
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-lg border border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/40">
+                    <div className="text-gray-500 dark:text-gray-400">
+                      Background Scheduler
+                    </div>
+                    <div className="font-bold text-gray-900 dark:text-white mt-1">
+                      {health.runtime_limits.scheduler_enabled ? "Running" : "Disabled"}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </Card>
+          )}
         </div>
       )}
     </div>

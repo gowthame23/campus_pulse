@@ -108,8 +108,20 @@ class SQLitePersistenceMixin:
             try:
                 rows = connection.execute("SELECT * FROM system_settings").fetchall()
                 for r in rows:
+                    row_dict = dict(r)
                     data["system_settings"].append(
-                        {"key": r["setting_key"], "value": r["setting_value"]}
+                        {
+                            "setting_id": row_dict.get("setting_id"),
+                            "key": row_dict.get("setting_key"),
+                            "setting_key": row_dict.get("setting_key"),
+                            "value": row_dict.get("setting_value"),
+                            "setting_value": row_dict.get("setting_value"),
+                            "setting_type": row_dict.get("setting_type", "String"),
+                            "category": row_dict.get("category", "General"),
+                            "description": row_dict.get("description"),
+                            "is_editable": row_dict.get("is_editable", 1),
+                            "requires_restart": row_dict.get("requires_restart", 0),
+                        }
                     )
             except Exception:
                 pass
@@ -279,15 +291,36 @@ class SQLitePersistenceMixin:
                 )
             if "system_settings" in data:
                 connection.execute("DELETE FROM system_settings")
+                settings_rows = []
+                for s in data.get("system_settings", []):
+                    s_key = s.get("setting_key") or s["key"]
+                    s_val = (
+                        s["setting_value"]
+                        if "setting_value" in s
+                        else s.get("value", "")
+                    )
+                    settings_rows.append(
+                        (
+                            s.get("setting_id") or f"SET_{s_key}",
+                            s_key,
+                            str(s_val),
+                            s.get("setting_type") or "String",
+                            s.get("category") or "General",
+                            s.get("description"),
+                            int(s.get("is_editable", 1)),
+                            int(s.get("requires_restart", 0)),
+                        )
+                    )
                 connection.executemany(
                     """
-                    INSERT INTO system_settings (setting_id, setting_key, setting_value, created_at, updated_at)
-                    VALUES ('SET_' || ?, ?, ?, datetime('now'), datetime('now'))
+                    INSERT INTO system_settings (
+                        setting_id, setting_key, setting_value, setting_type,
+                        category, description, is_editable, requires_restart,
+                        created_at, updated_at
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
                     """,
-                    [
-                        (s["key"], s["key"], s["value"])
-                        for s in data.get("system_settings", [])
-                    ],
+                    settings_rows,
                 )
             if "attachments" in data:
                 connection.execute("DELETE FROM attachments")

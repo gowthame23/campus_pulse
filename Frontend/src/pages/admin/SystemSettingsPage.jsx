@@ -1,63 +1,134 @@
 import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import {
-  Settings,
   ArrowLeft,
-  Save,
-  RotateCcw,
-  AlertTriangle,
-  ShieldCheck,
-  Database,
-  FileText,
   Bell,
-  BarChart2,
-  Wrench,
-  Lock,
+  PhoneCall,
+  RefreshCw,
+  Shield,
+  ShieldCheck,
+  Activity,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
 import Card from "../../components/Card.jsx";
 import Button from "../../components/Button.jsx";
-import Input from "../../components/Input.jsx";
 import Toast from "../../components/Toast.jsx";
 import PageHeader from "../../components/PageHeader.jsx";
 import Loader from "../../components/Loader.jsx";
-import Modal from "../../components/Modal.jsx";
 import { settingsService } from "../../services/settingsService.js";
+import { getApiError } from "../../api/axios.js";
+
+const CAMPUS_POLICY_SECTIONS = [
+  {
+    id: "safety",
+    title: "Safety & Anonymous Reporting",
+    description:
+      "Control whether students can submit sealed anonymous safety reports and which emergency number is shown.",
+    icon: Shield,
+    items: [
+      {
+        key: "safety_reports_enabled",
+        label: "Anonymous Safety Reports",
+        description:
+          "Turn On to allow students to file confidential safety reports and exchange anonymous messages by case code.",
+        type: "boolean",
+        defaultValue: "false",
+        actionLink: { to: "/admin/safety-reports", label: "Open Safety Reports" },
+      },
+      {
+        key: "safety_emergency_numbers",
+        label: "Emergency Helpline Number",
+        description:
+          "Shown to students on the Safety Reports page for urgent emergencies.",
+        type: "string",
+        defaultValue: "112",
+        placeholder: "112",
+      },
+    ],
+  },
+  {
+    id: "visibility",
+    title: "Student Visibility & Alerts",
+    description:
+      "Decide what live campus insights students can see and when recurring hotspots trigger warnings.",
+    icon: Activity,
+    items: [
+      {
+        key: "show_health_map_to_students",
+        label: "Show Campus Health Map to Students",
+        description:
+          "Turn On to let students view location health indicators on the Campus Health Map.",
+        type: "boolean",
+        defaultValue: "false",
+        actionLink: { to: "/health-map", label: "Preview Health Map" },
+      },
+      {
+        key: "health_map_pattern_threshold",
+        label: "Recurring Pattern Alert Threshold",
+        description:
+          "Minimum complaints of the same category in 21 days before a building is flagged as a recurring pattern.",
+        type: "integer",
+        defaultValue: "5",
+        min: 1,
+        max: 100,
+      },
+    ],
+  },
+  {
+    id: "digest",
+    title: "Scheduled Campus Digest",
+    description: "Toggle automated summary reports for campus leadership.",
+    icon: Bell,
+    items: [
+      {
+        key: "enable_weekly_analytics_digest",
+        label: "Weekly Analytics Summary Digest",
+        description:
+          "Run the scheduled weekly complaint and SLA analytics summary digest job.",
+        type: "boolean",
+        defaultValue: "false",
+      },
+    ],
+  },
+];
+
+const isTruthySetting = (val) =>
+  ["true", "1", "yes"].includes(String(val ?? "").trim().toLowerCase());
 
 export default function SystemSettingsPage() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
-  const [groupedSettings, setGroupedSettings] = useState({});
-  const [activeCategory, setActiveCategory] = useState("General");
-  const [stagedChanges, setStagedChanges] = useState({});
-
-  const [toastMessage, setToastMessage] = useState("");
-  const [toastTone, setToastTone] = useState("success");
-  const [saving, setSaving] = useState(false);
-  const [showConfirmModal, setShowConfirmModal] = useState(false);
-  const [adminPassword, setAdminPassword] = useState("");
-
-  const categoryIcons = {
-    General: Settings,
-    Complaint: FileText,
-    Security: ShieldCheck,
-    Notification: Bell,
-    "File Upload": Database,
-    Authentication: Lock,
-    Analytics: BarChart2,
-    Maintenance: Wrench,
-  };
+  const [valuesByKey, setValuesByKey] = useState({});
+  const [draftValues, setDraftValues] = useState({});
+  const [busyKey, setBusyKey] = useState("");
+  const [toast, setToast] = useState(null);
 
   const loadSettings = async () => {
     setLoading(true);
     try {
       const response = await settingsService.getAll();
-      setGroupedSettings(response.data);
-      setStagedChanges({});
+      const grouped = response.data || {};
+      const flat = {};
+      Object.values(grouped).forEach((list) => {
+        if (Array.isArray(list)) {
+          list.forEach((item) => {
+            if (item?.setting_key) {
+              const rawVal =
+                item.setting_value !== undefined
+                  ? item.setting_value
+                  : item.value;
+              flat[item.setting_key.toLowerCase()] =
+                rawVal !== undefined && rawVal !== null ? String(rawVal) : "";
+            }
+          });
+        }
+      });
+      setValuesByKey(flat);
+      setDraftValues(flat);
     } catch (err) {
-      showToast(
-        err?.response?.data?.detail || "Failed to load system settings.",
-        "danger",
-      );
+      setToast({
+        tone: "danger",
+        message: getApiError(err, "Failed to load campus settings."),
+      });
     } finally {
       setLoading(false);
     }
@@ -67,354 +138,311 @@ export default function SystemSettingsPage() {
     loadSettings();
   }, []);
 
-  const showToast = (message, tone = "success") => {
-    setToastMessage(message);
-    setToastTone(tone);
+  const getSavedValue = (item) => {
+    const val = valuesByKey[item.key];
+    return val !== undefined ? val : item.defaultValue;
   };
 
-  const handleFieldChange = (key, val) => {
-    setStagedChanges((prev) => ({
-      ...prev,
-      [key]: val,
-    }));
+  const getDraftValue = (item) => {
+    const val = draftValues[item.key];
+    return val !== undefined ? val : getSavedValue(item);
   };
 
-  const getCurrentVal = (setting) => {
-    if (stagedChanges[setting.setting_key] !== undefined) {
-      return stagedChanges[setting.setting_key];
-    }
-    return setting.setting_value !== undefined
-      ? setting.setting_value
-      : setting.value;
-  };
-
-  const handleBulkSave = async () => {
-    if (Object.keys(stagedChanges).length === 0) {
-      showToast("No setting changes staged.", "warning");
-      return;
-    }
-    setShowConfirmModal(true);
-  };
-
-  const executeBulkSave = async () => {
-    setSaving(true);
+  const handleToggleBoolean = async (item) => {
+    const currentOn = isTruthySetting(getSavedValue(item));
+    const nextVal = currentOn ? "false" : "true";
+    setBusyKey(item.key);
     try {
-      const bulkPayload = Object.entries(stagedChanges).map(([key, val]) => ({
-        setting_key: key,
-        setting_value: val,
-      }));
-      await settingsService.bulkUpdate({
-        settings: bulkPayload,
-        admin_password: adminPassword || undefined,
+      await settingsService.updateKey(item.key, {
+        setting_value: nextVal,
+        reason: `Admin switched ${item.label} ${currentOn ? "off" : "on"}`,
       });
-      showToast("System configuration changes saved successfully.");
-      setShowConfirmModal(false);
-      setAdminPassword("");
-      loadSettings();
+      setValuesByKey((prev) => ({ ...prev, [item.key]: nextVal }));
+      setDraftValues((prev) => ({ ...prev, [item.key]: nextVal }));
+      setToast({
+        tone: "success",
+        message: `${item.label} turned ${currentOn ? "OFF" : "ON"}.`,
+      });
     } catch (err) {
-      showToast(
-        err?.response?.data?.detail || "Failed to save settings.",
-        "danger",
-      );
+      setToast({
+        tone: "danger",
+        message: getApiError(err, `Failed to update ${item.label}.`),
+      });
     } finally {
-      setSaving(false);
+      setBusyKey("");
     }
   };
 
-  const handleResetCategory = async () => {
-    if (
-      !window.confirm(
-        `Reset all settings in ${activeCategory} to factory defaults?`,
-      )
-    )
+  const handleSaveField = async (item) => {
+    const raw = String(getDraftValue(item)).trim();
+    if (!raw) {
+      setToast({
+        tone: "warning",
+        message: `${item.label} cannot be empty.`,
+      });
       return;
-    setSaving(true);
+    }
+    if (item.type === "integer") {
+      const num = Number(raw);
+      if (!Number.isInteger(num) || num < (item.min ?? 1)) {
+        setToast({
+          tone: "warning",
+          message: `Enter a whole number of at least ${item.min ?? 1}.`,
+        });
+        return;
+      }
+    }
+
+    setBusyKey(item.key);
     try {
-      await settingsService.resetCategory(activeCategory);
-      showToast(`Category '${activeCategory}' reset to default values.`);
-      loadSettings();
+      await settingsService.updateKey(item.key, {
+        setting_value: raw,
+        reason: `Admin updated ${item.label}`,
+      });
+      setValuesByKey((prev) => ({ ...prev, [item.key]: raw }));
+      setDraftValues((prev) => ({ ...prev, [item.key]: raw }));
+      setToast({
+        tone: "success",
+        message: `${item.label} updated.`,
+      });
     } catch (err) {
-      showToast(
-        err?.response?.data?.detail || "Failed to reset category.",
-        "danger",
-      );
+      setToast({
+        tone: "danger",
+        message: getApiError(err, `Failed to update ${item.label}.`),
+      });
     } finally {
-      setSaving(false);
+      setBusyKey("");
     }
   };
 
-  const handleResetAll = async () => {
-    if (
-      !window.confirm(
-        "WARNING: Reset ALL system configurations across all categories to defaults?",
-      )
-    )
-      return;
-    setSaving(true);
-    try {
-      await settingsService.resetAll();
-      showToast("All system settings reset to factory defaults.");
-      loadSettings();
-    } catch (err) {
-      showToast(
-        err?.response?.data?.detail || "Failed to reset settings.",
-        "danger",
-      );
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  if (loading)
-    return (
-      <Loader label="Loading administration settings..." variant="skeleton" />
-    );
-
-  const currentCategorySettings = groupedSettings[activeCategory] || [];
-  const categoriesList = Object.keys(groupedSettings);
-  const hasStaged = Object.keys(stagedChanges).length > 0;
+  if (loading) {
+    return <Loader label="Loading campus settings..." variant="skeleton" />;
+  }
 
   return (
-    <div className="grid gap-6 max-w-5xl">
-      <div className="flex items-center justify-between border-b border-slate-200/60 pb-4">
-        <div className="flex items-center gap-3">
+    <div className="space-y-6 max-w-4xl">
+      {toast && (
+        <Toast
+          message={toast.message}
+          tone={toast.tone}
+          onClose={() => setToast(null)}
+        />
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/70 dark:border-slate-800 pb-4">
+        <div className="flex items-start gap-3">
           <button
+            type="button"
             onClick={() =>
               // Fall back to the dashboard when this is the first page in the
               // session, so Back never leaves the app to a blank tab.
-              window.history.state?.idx > 0 ? navigate(-1) : navigate("/")
+              window.history.state?.idx > 0 ? navigate(-1) : navigate("/admin")
             }
-            className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 transition-colors mt-1.5 cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
             Back
           </button>
           <PageHeader
-            title="System Configuration & Administration"
-            description="Centralized settings panel for SLA days, security policies, uploads, and maintenance mode."
+            title="Campus Policy Settings"
+            description="Simple On/Off switches and campus policies for the College Admin. Server health, rate limits, and platform limits are managed separately under Super Admin."
           />
         </div>
 
-        <div className="flex items-center gap-2">
-          {hasStaged && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setStagedChanges({})}
-              className="font-semibold"
-            >
-              Discard Changes
-            </Button>
-          )}
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={handleBulkSave}
-            disabled={!hasStaged}
-            className="font-bold flex items-center gap-1.5"
-          >
-            <Save className="h-4 w-4" />
-            Save Staged ({Object.keys(stagedChanges).length})
-          </Button>
-        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={loadSettings}
+          className="text-xs font-semibold flex items-center gap-1.5"
+        >
+          <RefreshCw className="h-3.5 w-3.5" />
+          Refresh
+        </Button>
       </div>
 
-      <Toast
-        message={toastMessage}
-        tone={toastTone}
-        onClose={() => setToastMessage("")}
-      />
-
-      {/* Category Selection Grid */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {categoriesList.map((cat) => {
-          const IconComponent = categoryIcons[cat] || Settings;
-          const isActive = activeCategory === cat;
-
+      <div className="space-y-5">
+        {CAMPUS_POLICY_SECTIONS.map((section) => {
+          const SectionIcon = section.icon;
           return (
-            <button
-              key={cat}
-              onClick={() => setActiveCategory(cat)}
-              className={`flex items-center gap-3 p-3.5 rounded-xl border text-left transition-all ${
-                isActive
-                  ? "border-primary bg-primary/5 shadow-xs"
-                  : "border-slate-200 bg-white hover:border-slate-300"
-              }`}
-            >
-              <div
-                className={`p-2 rounded-lg ${isActive ? "bg-primary text-white" : "bg-slate-100 text-slate-500"}`}
-              >
-                <IconComponent className="h-5 w-5" />
-              </div>
-              <div>
-                <div className="text-xs font-bold text-slate-900">{cat}</div>
-                <div className="text-[10px] font-semibold text-slate-400">
-                  {groupedSettings[cat]?.length || 0} Configs
+            <Card key={section.id} className="p-5 space-y-4">
+              <div className="flex items-start gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
+                <div className="p-2 rounded-xl bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 shrink-0">
+                  <SectionIcon className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    {section.title}
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    {section.description}
+                  </p>
                 </div>
               </div>
-            </button>
+
+              <div className="space-y-3">
+                {section.items.map((item) => {
+                  const savedVal = getSavedValue(item);
+                  const draftVal = getDraftValue(item);
+                  const isBusy = busyKey === item.key;
+
+                  if (item.type === "boolean") {
+                    const isOn = isTruthySetting(savedVal);
+                    return (
+                      <div
+                        key={item.key}
+                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/30"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                              {item.label}
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                isOn
+                                  ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                                  : "bg-slate-200/80 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
+                              }`}
+                            >
+                              {isOn ? "On" : "Off"}
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            {item.description}
+                          </p>
+                          {item.actionLink && (
+                            <Link
+                              to={item.actionLink.to}
+                              className="inline-block text-[11px] font-semibold text-primary hover:underline pt-0.5"
+                            >
+                              {item.actionLink.label} →
+                            </Link>
+                          )}
+                        </div>
+
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={isOn}
+                          aria-label={item.label}
+                          disabled={isBusy}
+                          onClick={() => handleToggleBoolean(item)}
+                          className={`inline-flex items-center gap-2.5 pl-1.5 pr-3 py-1 rounded-full border transition-all shrink-0 self-start sm:self-center cursor-pointer disabled:opacity-50 ${
+                            isOn
+                              ? "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"
+                              : "border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                          }`}
+                        >
+                          <span
+                            className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                              isOn
+                                ? "bg-emerald-600"
+                                : "bg-slate-300 dark:bg-slate-600"
+                            }`}
+                          >
+                            <span
+                              className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${
+                                isOn ? "translate-x-4.5" : "translate-x-1"
+                              }`}
+                            />
+                          </span>
+                          <span className="text-xs font-bold">
+                            {isBusy ? "Saving..." : isOn ? "Enabled" : "Disabled"}
+                          </span>
+                        </button>
+                      </div>
+                    );
+                  }
+
+                  const isDirty = draftVal.trim() !== savedVal.trim();
+                  return (
+                    <div
+                      key={item.key}
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/30"
+                    >
+                      <div className="space-y-0.5">
+                        <label
+                          htmlFor={`setting-${item.key}`}
+                          className="text-xs font-bold text-slate-900 dark:text-slate-100 block"
+                        >
+                          {item.label}
+                        </label>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          {item.description}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <input
+                          id={`setting-${item.key}`}
+                          type={item.type === "integer" ? "number" : "text"}
+                          min={item.min}
+                          max={item.max}
+                          placeholder={item.placeholder}
+                          value={draftVal}
+                          onChange={(e) =>
+                            setDraftValues((prev) => ({
+                              ...prev,
+                              [item.key]: e.target.value,
+                            }))
+                          }
+                          className="w-32 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:border-primary"
+                        />
+                        <Button
+                          size="sm"
+                          variant={isDirty ? "primary" : "outline"}
+                          disabled={!isDirty || isBusy}
+                          onClick={() => handleSaveField(item)}
+                          className="text-xs font-semibold"
+                        >
+                          {isBusy ? "Saving..." : "Save"}
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </Card>
           );
         })}
       </div>
 
-      {/* Active Category Settings Form */}
-      <Card className="grid gap-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-          <div>
-            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <Settings className="h-5 w-5 text-primary" />
-              {activeCategory} Settings
-            </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Configure system parameters for {activeCategory} behavior.
+      {/* Shortcuts & Responsibility Boundary */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Card className="p-4 flex items-start gap-3">
+          <div className="p-2 rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 shrink-0">
+            <PhoneCall className="h-4 w-4" />
+          </div>
+          <div className="space-y-1 text-xs">
+            <div className="font-bold text-slate-900 dark:text-slate-100">
+              Security Desk & Night Hours
+            </div>
+            <p className="text-slate-500 dark:text-slate-400">
+              Campus security contact details and day/night emergency escalation hours live in Emergency Setup.
+            </p>
+            <Link
+              to="/admin/emergency"
+              className="inline-block font-semibold text-primary hover:underline pt-0.5"
+            >
+              Open Emergency Setup →
+            </Link>
+          </div>
+        </Card>
+
+        <Card className="p-4 flex items-start gap-3">
+          <div className="p-2 rounded-xl bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 shrink-0">
+            <ShieldCheck className="h-4 w-4" />
+          </div>
+          <div className="space-y-1 text-xs">
+            <div className="font-bold text-slate-900 dark:text-slate-100">
+              App Health & Rate Limits
+            </div>
+            <p className="text-slate-500 dark:text-slate-400">
+              Login rate limiters, upload file size limits, and database health are handled by server configuration and Super Admin so campus-wide shared networks stay safe.
             </p>
           </div>
-
-          <div className="flex items-center gap-2">
-            <Button
-              variant="subtle"
-              size="sm"
-              onClick={handleResetCategory}
-              className="text-xs font-semibold text-slate-600"
-            >
-              <RotateCcw className="h-3.5 w-3.5 mr-1" />
-              Reset Category
-            </Button>
-            <Button
-              variant="danger"
-              size="sm"
-              onClick={handleResetAll}
-              className="text-xs font-semibold"
-            >
-              Reset All System Defaults
-            </Button>
-          </div>
-        </div>
-
-        <div className="grid gap-5">
-          {currentCategorySettings.map((setting) => {
-            const val = getCurrentVal(setting);
-            const isStaged = stagedChanges[setting.setting_key] !== undefined;
-
-            return (
-              <div
-                key={setting.setting_key}
-                className={`p-4 rounded-xl border transition-all ${isStaged ? "border-amber-300 bg-amber-50/20" : "border-slate-100 bg-slate-50/30"}`}
-              >
-                <div className="flex flex-wrap items-start justify-between gap-2 mb-1.5">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-slate-900">
-                      {setting.setting_key}
-                    </span>
-                    {setting.requires_restart === 1 && (
-                      <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-700 text-[9px] font-bold uppercase tracking-wider">
-                        Restart Required
-                      </span>
-                    )}
-                    {isStaged && (
-                      <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-bold uppercase tracking-wider">
-                        Modified
-                      </span>
-                    )}
-                  </div>
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                    {setting.setting_type}
-                  </span>
-                </div>
-
-                <p className="text-xs text-slate-500 mb-3">
-                  {setting.description}
-                </p>
-
-                {setting.setting_type === "Boolean" ? (
-                  <select
-                    value={String(val).toLowerCase()}
-                    onChange={(e) =>
-                      handleFieldChange(setting.setting_key, e.target.value)
-                    }
-                    className="w-full max-w-xs px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none"
-                  >
-                    <option value="true">Enabled (true)</option>
-                    <option value="false">Disabled (false)</option>
-                  </select>
-                ) : (
-                  <Input
-                    type={
-                      setting.setting_type === "Integer" ||
-                      setting.setting_type === "Float"
-                        ? "number"
-                        : "text"
-                    }
-                    value={val}
-                    onChange={(e) =>
-                      handleFieldChange(setting.setting_key, e.target.value)
-                    }
-                    className="max-w-md bg-white text-xs font-bold text-slate-800"
-                  />
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="flex justify-end pt-2 border-t border-slate-100">
-          <Button
-            onClick={handleBulkSave}
-            disabled={!hasStaged}
-            className="font-bold flex items-center gap-1.5"
-          >
-            <Save className="h-4 w-4" />
-            Save Staged Settings ({Object.keys(stagedChanges).length})
-          </Button>
-        </div>
-      </Card>
-
-      {/* Confirmation Modal */}
-      {showConfirmModal && (
-        <Modal
-          title="Confirm System Configuration Update"
-          isOpen={showConfirmModal}
-          onClose={() => setShowConfirmModal(false)}
-        >
-          <div className="grid gap-4 text-xs">
-            <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 flex items-start gap-2.5 text-amber-800">
-              <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 mt-0.5" />
-              <div>
-                <div className="font-bold">Save Configuration Changes?</div>
-                <div className="mt-0.5">
-                  You are applying {Object.keys(stagedChanges).length}{" "}
-                  configuration change(s). Sensitive security settings require
-                  Admin authentication.
-                </div>
-              </div>
-            </div>
-
-            <Input
-              label="Confirm Admin Password"
-              type="password"
-              placeholder="Enter your admin password..."
-              value={adminPassword}
-              onChange={(e) => setAdminPassword(e.target.value)}
-            />
-
-            <div className="flex justify-end gap-2 pt-2">
-              <Button
-                variant="secondary"
-                onClick={() => setShowConfirmModal(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                onClick={executeBulkSave}
-                disabled={saving}
-                className="font-bold"
-              >
-                {saving ? "Applying..." : "Confirm & Apply"}
-              </Button>
-            </div>
-          </div>
-        </Modal>
-      )}
+        </Card>
+      </div>
     </div>
   );
 }

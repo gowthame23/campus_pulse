@@ -1,6 +1,8 @@
+import os
 import sqlite3
 from storage import db_engine
 from pathlib import Path
+from services.domain.file_storage_service import FileStorageService
 from utils.helper import generate_id, now_string
 from utils.logger import get_logger
 
@@ -318,6 +320,23 @@ class PlatformService:
             "application_version": self.PLATFORM_VERSION,
             "deployment_id": self.DEPLOYMENT_ID,
             "last_health_check": now_string(),
+            "runtime_limits": {
+                "database_engine": db_engine.engine_name(),
+                "auth_rate_limit_max_requests": int(
+                    os.getenv("RATE_LIMIT_MAX_REQUESTS", "30")
+                ),
+                "auth_rate_limit_window_seconds": int(
+                    os.getenv("RATE_LIMIT_WINDOW_SECONDS", "60")
+                ),
+                "auth_rate_limit_lockout_seconds": int(
+                    os.getenv("RATE_LIMIT_LOCKOUT_SECONDS", "60")
+                ),
+                "login_max_failed_attempts": 5,
+                "login_lockout_seconds": 900,
+                "max_upload_file_size_mb": FileStorageService.MAX_FILE_SIZE_MB,
+                "scheduler_enabled": os.getenv("RUN_SCHEDULER", "true").lower()
+                in ("true", "1", "yes"),
+            },
         }
 
     def get_version_info(self):

@@ -222,7 +222,11 @@ export default function Sidebar({ isOpen, onClose }) {
             },
             { to: "/admin/audit", label: "Audit Log", icon: Shield },
             { to: "/backups", label: "Backups", icon: Activity },
-            { to: "/system/settings", label: "Settings", icon: Settings },
+            {
+              to: "/system/settings",
+              label: "Campus Settings",
+              icon: Settings,
+            },
             {
               to: "/admin/support",
               label: "Technical Support",

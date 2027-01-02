@@ -50,13 +50,48 @@ def test_workflow_12_admin_settings_access():
     assert bup_res.status_code == 200
     assert "data" in bup_res.json()
 
-    # 5. Update single setting
+    # 5. Update single setting (case-insensitive key matching)
     upd_res = client.put(
         "/settings/key/AUTO_CLOSE_DAYS",
         json={"setting_value": "7"},
         headers=admin_headers,
     )
     assert upd_res.status_code == 200
+    assert upd_res.json()["setting_value"] == "7"
+
+
+def test_workflow_12_config_repairs_stale_metadata_without_overwriting_values(tmp_path):
+    from services.auth_service import AuthService
+    from services.config_service import ConfigService
+
+    db_file = str(tmp_path / "stale_settings.db")
+    AuthService(db_path=db_file)
+
+    # Simulate legacy rows restored without category/type/description metadata
+    svc = ConfigService(db_path=db_file)
+    with svc._connect() as conn:
+        conn.execute(
+            """
+            UPDATE system_settings
+            SET setting_value = 'true',
+                setting_type = 'String',
+                category = 'General',
+                description = NULL
+            WHERE setting_key = 'safety_reports_enabled'
+            """
+        )
+        conn.commit()
+
+    repaired = ConfigService(db_path=db_file)
+    row = repaired.get_setting_dict("safety_reports_enabled")
+    assert row is not None
+    assert row["setting_value"] == "true"  # Saved institution choice preserved
+    assert row["setting_type"] == "Boolean"
+    assert row["category"] == "Safety"
+    assert row["description"]
+
+    # Case-insensitive boolean validation must also succeed
+    repaired.validate_value("false", "boolean")
 
 
 def test_workflow_12_non_admin_forbidden():

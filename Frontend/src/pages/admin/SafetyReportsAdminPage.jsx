@@ -7,6 +7,7 @@ import {
   Send,
   ArrowLeft,
   RefreshCw,
+  Shield,
 } from "lucide-react";
 import Card from "../../components/Card.jsx";
 import Button from "../../components/Button.jsx";
@@ -15,6 +16,7 @@ import Loader from "../../components/Loader.jsx";
 import Modal from "../../components/Modal.jsx";
 import Toast from "../../components/Toast.jsx";
 import { safetyReportService } from "../../services/safetyReportService.js";
+import { settingsService } from "../../services/settingsService.js";
 import { getApiError } from "../../api/axios.js";
 import { formatDate } from "../../utils/dateFormatter.js";
 
@@ -48,6 +50,14 @@ export default function SafetyReportsAdminPage() {
   const [error, setError] = useState("");
   const [toast, setToast] = useState(null);
 
+  // Module status & helpline switch state
+  const [safetyEnabled, setSafetyEnabled] = useState(false);
+  const [statusLoaded, setStatusLoaded] = useState(false);
+  const [togglingStatus, setTogglingStatus] = useState(false);
+  const [emergencyNumbers, setEmergencyNumbers] = useState("112");
+  const [savedEmergencyNumbers, setSavedEmergencyNumbers] = useState("112");
+  const [savingEmergency, setSavingEmergency] = useState(false);
+
   // Chat reply state
   const [replyBody, setReplyBody] = useState("");
   const [sendingReply, setSendingReply] = useState(false);
@@ -67,8 +77,23 @@ export default function SafetyReportsAdminPage() {
     setLoading(true);
     setError("");
     try {
-      const res = await safetyReportService.list();
-      setReports(res.data || []);
+      const [listOutcome, statusOutcome] = await Promise.allSettled([
+        safetyReportService.list(),
+        safetyReportService.getStatus(),
+      ]);
+      if (statusOutcome.status === "fulfilled") {
+        const st = statusOutcome.value?.data || {};
+        setSafetyEnabled(Boolean(st.enabled));
+        const nums = st.emergency_numbers || "112";
+        setEmergencyNumbers(nums);
+        setSavedEmergencyNumbers(nums);
+        setStatusLoaded(true);
+      }
+      if (listOutcome.status === "fulfilled") {
+        setReports(listOutcome.value?.data || []);
+      } else {
+        throw listOutcome.reason;
+      }
       if (selectedCase) {
         const updated = await safetyReportService.getByCaseCode(
           selectedCase.case_code,
@@ -79,6 +104,52 @@ export default function SafetyReportsAdminPage() {
       setError(getApiError(err, "Failed to load safety reports."));
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleToggleSafetyModule = async () => {
+    const nextEnabled = !safetyEnabled;
+    setTogglingStatus(true);
+    setError("");
+    try {
+      await settingsService.updateKey("safety_reports_enabled", {
+        setting_value: nextEnabled ? "true" : "false",
+        reason: "Toggled from Safety Reports admin page",
+      });
+      setSafetyEnabled(nextEnabled);
+      setToast({
+        tone: "success",
+        message: nextEnabled
+          ? "Anonymous safety reporting is now ON for students."
+          : "Anonymous safety reporting is now OFF for students.",
+      });
+    } catch (err) {
+      setError(getApiError(err, "Failed to update safety reports status."));
+    } finally {
+      setTogglingStatus(false);
+    }
+  };
+
+  const handleSaveEmergencyNumbers = async (e) => {
+    e.preventDefault();
+    const clean = emergencyNumbers.trim() || "112";
+    setSavingEmergency(true);
+    setError("");
+    try {
+      await settingsService.updateKey("safety_emergency_numbers", {
+        setting_value: clean,
+        reason: "Updated emergency helpline from Safety Reports admin page",
+      });
+      setEmergencyNumbers(clean);
+      setSavedEmergencyNumbers(clean);
+      setToast({
+        tone: "success",
+        message: "Campus emergency helpline updated.",
+      });
+    } catch (err) {
+      setError(getApiError(err, "Failed to update emergency helpline."));
+    } finally {
+      setSavingEmergency(false);
     }
   };
 
@@ -217,6 +288,110 @@ export default function SafetyReportsAdminPage() {
           {error}
         </div>
       )}
+
+      {/* Admin On/Off Control Card */}
+      <Card className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 border border-slate-200 dark:border-slate-800">
+        <div className="flex items-start gap-3">
+          <div
+            className={`p-2.5 rounded-xl shrink-0 ${
+              safetyEnabled
+                ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+            }`}
+          >
+            <Shield className="h-5 w-5" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                Student Safety Reporting
+              </span>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                  safetyEnabled
+                    ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300"
+                    : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
+                }`}
+              >
+                {safetyEnabled ? "On" : "Off"}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              {safetyEnabled
+                ? "Students can submit anonymous safety reports and check replies with a case code."
+                : "Disabled for students. They see an emergency-only screen with the helpline below."}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <form
+            onSubmit={handleSaveEmergencyNumbers}
+            className="flex items-center gap-1.5"
+          >
+            <label
+              htmlFor="safety-helpline-input"
+              className="text-[11px] font-semibold text-slate-500 dark:text-slate-400"
+            >
+              Helpline:
+            </label>
+            <input
+              id="safety-helpline-input"
+              type="text"
+              value={emergencyNumbers}
+              onChange={(e) => setEmergencyNumbers(e.target.value)}
+              placeholder="112"
+              className="w-28 h-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:border-primary"
+            />
+            {emergencyNumbers.trim() !== savedEmergencyNumbers.trim() && (
+              <Button
+                type="submit"
+                size="xs"
+                variant="outline"
+                disabled={savingEmergency}
+                className="text-xs font-semibold"
+              >
+                {savingEmergency ? "Saving..." : "Save"}
+              </Button>
+            )}
+          </form>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={safetyEnabled}
+            aria-label="Enable anonymous safety reports"
+            disabled={!statusLoaded || togglingStatus}
+            onClick={handleToggleSafetyModule}
+            className={`inline-flex items-center gap-2.5 pl-1.5 pr-3 py-1 rounded-full border transition-all cursor-pointer disabled:opacity-50 ${
+              safetyEnabled
+                ? "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"
+                : "border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            }`}
+          >
+            <span
+              className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                safetyEnabled
+                  ? "bg-emerald-600"
+                  : "bg-slate-300 dark:bg-slate-600"
+              }`}
+            >
+              <span
+                className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${
+                  safetyEnabled ? "translate-x-4.5" : "translate-x-1"
+                }`}
+              />
+            </span>
+            <span className="text-xs font-bold">
+              {togglingStatus
+                ? "Updating..."
+                : safetyEnabled
+                  ? "Enabled"
+                  : "Disabled"}
+            </span>
+          </button>
+        </div>
+      </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Reports List */}

@@ -9,6 +9,8 @@ from utils.helper import generate_id, now_string
 class ConfigService:
     CATEGORIES = (
         "General",
+        "Safety",
+        "Features",
         "Complaint",
         "Security",
         "Notification",
@@ -497,6 +499,52 @@ class ConfigService:
             1,
             0,
         ),
+        # Active Safety & Feature Switches
+        (
+            "safety_reports_enabled",
+            "false",
+            "Boolean",
+            "Safety",
+            "Allow students to submit confidential anonymous safety reports",
+            1,
+            0,
+        ),
+        (
+            "safety_emergency_numbers",
+            "112",
+            "String",
+            "Safety",
+            "Campus emergency helpline numbers shown on the safety page",
+            1,
+            0,
+        ),
+        (
+            "show_health_map_to_students",
+            "false",
+            "Boolean",
+            "Features",
+            "Allow students to view the Campus Health Map",
+            1,
+            0,
+        ),
+        (
+            "health_map_pattern_threshold",
+            "5",
+            "Integer",
+            "Features",
+            "Minimum complaints in 21 days to flag a recurring pattern alert",
+            1,
+            0,
+        ),
+        (
+            "enable_weekly_analytics_digest",
+            "false",
+            "Boolean",
+            "Analytics",
+            "Send weekly complaint and SLA analytics summary digest",
+            1,
+            0,
+        ),
     ]
 
     def __init__(self, db_path="storage/campus_pulse.db"):
@@ -513,7 +561,7 @@ class ConfigService:
         with self._connect() as conn:
             for key, val, stype, cat, desc, edit, restart in self.DEFAULTS:
                 row = conn.execute(
-                    "SELECT setting_key FROM system_settings WHERE setting_key = ?",
+                    "SELECT setting_key, setting_type, category, description FROM system_settings WHERE LOWER(setting_key) = LOWER(?)",
                     (key,),
                 ).fetchone()
                 if not row:
@@ -525,27 +573,43 @@ class ConfigService:
                         """,
                         (sid, key, val, stype, cat, desc, edit, restart, now, now),
                     )
+                elif (
+                    row["setting_type"] != stype
+                    or row["category"] != cat
+                    or not row["description"]
+                ):
+                    # Self-heal stale metadata from restored backups or earlier schemas
+                    # without altering the institution's saved setting_value.
+                    conn.execute(
+                        """
+                        UPDATE system_settings
+                        SET setting_type = ?, category = ?, description = ?, is_editable = ?, requires_restart = ?
+                        WHERE LOWER(setting_key) = LOWER(?)
+                        """,
+                        (stype, cat, desc, edit, restart, key),
+                    )
 
     # Validation
     def validate_value(self, val_str, setting_type):
-        if setting_type == "Integer":
+        normalized_type = str(setting_type or "String").strip().lower()
+        if normalized_type == "integer":
             try:
                 int(val_str)
             except (ValueError, TypeError):
                 raise ValueError(f"Value '{val_str}' must be a valid integer.")
-        elif setting_type == "Float":
+        elif normalized_type == "float":
             try:
                 float(val_str)
             except (ValueError, TypeError):
                 raise ValueError(
                     f"Value '{val_str}' must be a valid floating-point number."
                 )
-        elif setting_type == "Boolean":
-            if str(val_str).lower() not in ("true", "false", "1", "0"):
+        elif normalized_type == "boolean":
+            if str(val_str).strip().lower() not in ("true", "false", "1", "0"):
                 raise ValueError(
                     f"Value '{val_str}' must be a boolean ('true' or 'false')."
                 )
-        elif setting_type == "JSON":
+        elif normalized_type == "json":
             try:
                 json.loads(val_str)
             except Exception:
@@ -624,11 +688,12 @@ class ConfigService:
         )
         now = now_string()
 
+        canonical_key = target["setting_key"]
         with self._connect() as conn:
             # Update setting
             conn.execute(
-                "UPDATE system_settings SET setting_value = ?, updated_at = ?, updated_by = ? WHERE setting_key = ?",
-                (val_str, now, performer_id, key),
+                "UPDATE system_settings SET setting_value = ?, updated_at = ?, updated_by = ? WHERE LOWER(setting_key) = LOWER(?)",
+                (val_str, now, performer_id, canonical_key),
             )
 
             # Insert immutable audit log record
@@ -638,10 +703,10 @@ class ConfigService:
                 INSERT INTO setting_audit_logs (audit_id, setting_key, old_value, new_value, changed_by, changed_at, ip_address, reason)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (aid, key, old_val, val_str, performer_id, now, ip_address, reason),
+                (aid, canonical_key, old_val, val_str, performer_id, now, ip_address, reason),
             )
 
-        return self.get_setting_dict(key)
+        return self.get_setting_dict(canonical_key)
 
     def bulk_update(
         self, settings_list, performer_id="system", ip_address=None, reason=""
@@ -651,7 +716,11 @@ class ConfigService:
         validated_items = []
         for item in settings_list:
             key = item.get("setting_key") or item.get("key")
-            val = item.get("setting_value") or item.get("value")
+            val = (
+                item["setting_value"]
+                if "setting_value" in item
+                else item.get("value", "")
+            )
             if not key:
                 raise ValueError("Each bulk update item must specify setting_key.")
 
@@ -668,14 +737,14 @@ class ConfigService:
                 if "setting_value" in target
                 else target.get("value", "")
             )
-            validated_items.append((key, old_val, val_str))
+            validated_items.append((target["setting_key"], old_val, val_str))
 
         # 2. Execute transactional update
         now = now_string()
         with self._connect() as conn:
             for key, old_val, val_str in validated_items:
                 conn.execute(
-                    "UPDATE system_settings SET setting_value = ?, updated_at = ?, updated_by = ? WHERE setting_key = ?",
+                    "UPDATE system_settings SET setting_value = ?, updated_at = ?, updated_by = ? WHERE LOWER(setting_key) = LOWER(?)",
                     (val_str, now, performer_id, key),
                 )
                 aid = generate_id("AUD")
